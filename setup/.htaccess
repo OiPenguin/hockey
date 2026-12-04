@@ -1,4 +1,5 @@
 # Blokker direktetilgang til SQL-filer og setup.lock
 <FilesMatch "\.(sql|lock)$">
-    Require all denied
+    Order allow,deny
+    Deny from all
 </FilesMatch>

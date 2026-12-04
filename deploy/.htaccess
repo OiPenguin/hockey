@@ -1,4 +1,8 @@
 # Kun webhook.php skal være tilgjengelig
-<FilesMatch "^(?!webhook\.php$)">
-    Require all denied
-</FilesMatch>
+Order allow,deny
+Deny from all
+
+<Files "webhook.php">
+    Order allow,deny
+    Allow from all
+</Files>

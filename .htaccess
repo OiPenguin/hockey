@@ -1,26 +1,25 @@
 Options -Indexes
 Options -MultiViews
 
-RewriteEngine On
-RewriteBase /hockey/
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /hockey/
 
-# Eksisterende filer og kataloger sendes direkte (nødvendig for LiteSpeed)
-RewriteCond %{REQUEST_FILENAME} -f
-RewriteRule ^ - [L]
+    # Eksisterende filer og kataloger sendes direkte (nødvendig for LiteSpeed)
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^ - [L]
 
-RewriteCond %{REQUEST_FILENAME} -d
-RewriteRule ^ - [L]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
 
-# Virtuelle stier → hockey-router
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(.*)$ index.php?rute=$1 [QSA,L]
+    # Virtuelle stier → hockey-router
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php?rute=$1 [QSA,L]
+</IfModule>
 
 # Beskytt sensitive filer
-<FilesMatch "^(config\.php|\.env|\.git)">
-    Require all denied
+<FilesMatch "^(config\.php|\.env|\.git)$">
+    Order allow,deny
+    Deny from all
 </FilesMatch>
-
-# PHP-feillogging (ikke vis feil til bruker i produksjon)
-php_flag display_errors Off
-php_flag log_errors On

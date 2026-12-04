@@ -2,6 +2,15 @@
 declare(strict_types=1);
 
 return [
+    '0.1.1' => [
+        'dato'    => '2026-12-04',
+        'tittel'  => 'Fiks: .htaccess-kompatibilitet',
+        'endringer' => [
+            ['tekst' => 'Fjernet php_flag-direktiver (ikke støttet av LSPHP FastCGI)', 'type' => 'fikset'],
+            ['tekst' => 'Byttet Require all denied → Order allow,deny/Deny from all (Apache 2.2-kompatibel syntax)', 'type' => 'fikset'],
+            ['tekst' => 'La til IfModule-wrapper rundt RewriteEngine', 'type' => 'fikset'],
+        ],
+    ],
     '0.1.0' => [
         'dato'    => '2026-12-03',
         'tittel'  => 'Første versjon',

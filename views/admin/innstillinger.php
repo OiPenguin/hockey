@@ -1,0 +1,118 @@
+<?php
+declare(strict_types=1);
+krev_rolle(3);
+
+$pdo  = db();
+$feil = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_verifiser();
+
+    $felter = [
+        'sitenavn'       => trim($_POST['sitenavn']       ?? ''),
+        'slogan'         => trim($_POST['slogan']         ?? ''),
+        'farge_primaer'  => trim($_POST['farge_primaer']  ?? '#1a5276'),
+        'farge_aksent'   => trim($_POST['farge_aksent']   ?? '#e74c3c'),
+        'farge_bakgrunn' => trim($_POST['farge_bakgrunn'] ?? '#f4f6f8'),
+        'lag_a_navn'     => trim($_POST['lag_a_navn']     ?? 'Lag A'),
+        'lag_b_navn'     => trim($_POST['lag_b_navn']     ?? 'Lag B'),
+    ];
+
+    if (!$felter['sitenavn']) $feil[] = 'Sitenavn er påkrevd.';
+
+    // Valider hex-farger
+    foreach (['farge_primaer', 'farge_aksent', 'farge_bakgrunn'] as $f) {
+        if (!preg_match('/^#[0-9a-fA-F]{3,6}$/', $felter[$f])) {
+            $feil[] = "Ugyldig fargekode for «{$f}». Bruk hex-format, f.eks. #1a5276.";
+        }
+    }
+
+    if (empty($feil)) {
+        foreach ($felter as $k => $v) {
+            innstilling_sett($k, $v);
+        }
+        flash_sett('ok', 'Innstillinger lagret.');
+        redirect('admin/innstillinger');
+    }
+}
+
+$sidetittel = 'Innstillinger';
+require __DIR__ . '/../../includes/header.php';
+?>
+<div class="side-innhold side-innhold--bred">
+    <div class="admin-layout">
+        <?php require __DIR__ . '/sidemeny.php'; ?>
+        <div>
+            <h1>Innstillinger</h1>
+
+            <?php if (!empty($feil)): ?>
+                <div class="melding melding--feil">
+                    <?php foreach ($feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <form method="POST" class="kort">
+                <?= csrf_felt() ?>
+
+                <h2>Nettsted</h2>
+                <div class="felt">
+                    <label for="sitenavn">Sitenavn *</label>
+                    <input type="text" id="sitenavn" name="sitenavn"
+                           value="<?= h($_POST['sitenavn'] ?? innstilling('sitenavn', 'Hockey-app')) ?>">
+                    <div class="hint">Vises i toppmeny, nettleserfane og footer.</div>
+                </div>
+                <div class="felt">
+                    <label for="slogan">Slogan</label>
+                    <input type="text" id="slogan" name="slogan"
+                           value="<?= h($_POST['slogan'] ?? innstilling('slogan', '')) ?>">
+                    <div class="hint">Kort undertittel som vises ved siden av logoen.</div>
+                </div>
+
+                <h2 style="margin-top:1.5rem">Lag</h2>
+                <div class="felt-rad">
+                    <div class="felt">
+                        <label for="lag_a_navn">Lag A – navn</label>
+                        <input type="text" id="lag_a_navn" name="lag_a_navn"
+                               value="<?= h($_POST['lag_a_navn'] ?? innstilling('lag_a_navn', 'Lag A')) ?>">
+                        <div class="hint">Brukes som standard lagnavn i rekke-editoren.</div>
+                    </div>
+                    <div class="felt">
+                        <label for="lag_b_navn">Lag B – navn</label>
+                        <input type="text" id="lag_b_navn" name="lag_b_navn"
+                               value="<?= h($_POST['lag_b_navn'] ?? innstilling('lag_b_navn', 'Lag B')) ?>">
+                    </div>
+                </div>
+
+                <h2 style="margin-top:1.5rem">Farger</h2>
+                <div class="felt-rad">
+                    <?php
+                    $farger = [
+                        'farge_primaer'  => ['Primærfarge', '#1a5276'],
+                        'farge_aksent'   => ['Aksentfarge', '#e74c3c'],
+                        'farge_bakgrunn' => ['Bakgrunnsfarge', '#f4f6f8'],
+                    ];
+                    foreach ($farger as $key => [$etikett, $standard]): ?>
+                    <div class="felt">
+                        <label for="<?= $key ?>"><?= $etikett ?></label>
+                        <div style="display:flex;gap:0.5rem;align-items:center">
+                            <input type="color" id="<?= $key ?>_farge"
+                                   value="<?= h($_POST[$key] ?? innstilling($key, $standard)) ?>"
+                                   oninput="document.getElementById('<?= $key ?>').value = this.value"
+                                   style="height:2.5rem;width:3rem;cursor:pointer;border:1px solid var(--gra-200);border-radius:4px">
+                            <input type="text" id="<?= $key ?>" name="<?= $key ?>"
+                                   value="<?= h($_POST[$key] ?? innstilling($key, $standard)) ?>"
+                                   oninput="document.getElementById('<?= $key ?>_farge').value = this.value"
+                                   style="width:120px">
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="knapp-rad">
+                    <button type="submit" class="knapp knapp--primaer">Lagre innstillinger</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php require __DIR__ . '/../../includes/footer.php'; ?>

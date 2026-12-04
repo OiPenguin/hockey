@@ -1,0 +1,85 @@
+<?php
+declare(strict_types=1);
+krev_rolle(2);
+
+$pdo = db();
+
+// Enkel paginering
+$side  = max(1, (int)($_GET['side'] ?? 1));
+$per_s = 30;
+$offset = ($side - 1) * $per_s;
+
+$totalt    = (int)$pdo->query('SELECT COUNT(*) FROM treninger')->fetchColumn();
+$sider     = (int)ceil($totalt / $per_s);
+
+$treninger = $pdo->prepare(
+    'SELECT t.*, s.navn AS sted_navn,
+            COUNT(DISTINCT d.id) AS ant_deltakere,
+            COUNT(DISTINCT r.id) AS ant_rekker
+     FROM treninger t
+     LEFT JOIN steder s ON s.id = t.sted_id
+     LEFT JOIN deltakelse d ON d.trening_id = t.id
+     LEFT JOIN rekker r ON r.trening_id = t.id
+     GROUP BY t.id
+     ORDER BY t.dato DESC, t.id DESC
+     LIMIT ? OFFSET ?'
+);
+$treninger->execute([$per_s, $offset]);
+$treninger = $treninger->fetchAll();
+
+$sidetittel = 'Treningsarkiv';
+require __DIR__ . '/../../../includes/header.php';
+?>
+<div class="side-innhold">
+    <div class="sidetopp">
+        <h1 class="sidetopp__tittel">Treningsarkiv (<?= $totalt ?>)</h1>
+        <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
+    </div>
+
+    <div class="tabell-wrapper">
+        <table class="tabell">
+            <thead>
+                <tr>
+                    <th>Dato</th>
+                    <th>Tid</th>
+                    <th>Sted</th>
+                    <th>Deltakere</th>
+                    <th>Rekker</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($treninger as $t): ?>
+                <tr>
+                    <td><strong><?= h(dato_no($t['dato'])) ?></strong></td>
+                    <td><?= $t['starttid'] ? h(substr($t['starttid'], 0, 5)) : '–' ?></td>
+                    <td><?= $t['sted_navn'] ? h($t['sted_navn']) : '–' ?></td>
+                    <td><?= (int)$t['ant_deltakere'] ?></td>
+                    <td>
+                        <?php if ($t['ant_rekker'] > 0): ?>
+                            <span class="merke merke--ok">Ja</span>
+                        <?php else: ?>
+                            <span class="merke merke--gra">Nei</span>
+                        <?php endif; ?>
+                    </td>
+                    <td>
+                        <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">Åpne</a>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+                <?php if (empty($treninger)): ?>
+                    <tr><td colspan="6" style="text-align:center;color:var(--gra-400);padding:2rem">Ingen treninger registrert ennå.</td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+
+    <?php if ($sider > 1): ?>
+    <div style="display:flex;gap:0.5rem;margin-top:1.5rem;flex-wrap:wrap">
+        <?php for ($i = 1; $i <= $sider; $i++): ?>
+            <a href="?side=<?= $i ?>" class="knapp <?= $i === $side ? 'knapp--primaer' : 'knapp--sekunder' ?> knapp--liten"><?= $i ?></a>
+        <?php endfor; ?>
+    </div>
+    <?php endif; ?>
+</div>
+<?php require __DIR__ . '/../../../includes/footer.php'; ?>

@@ -1,0 +1,268 @@
+<?php
+declare(strict_types=1);
+
+// ─── PDO-tilkobling ───────────────────────────────────────────────────────────
+
+function db(): PDO {
+    static $pdo = null;
+    if ($pdo !== null) return $pdo;
+    try {
+        $pdo = new PDO(
+            'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4',
+            DB_USER,
+            DB_PASS,
+            [
+                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES   => false,
+            ]
+        );
+    } catch (PDOException $e) {
+        error_log('Databasefeil: ' . $e->getMessage());
+        die('Tjenesten er midlertidig utilgjengelig. Prøv igjen senere.');
+    }
+    return $pdo;
+}
+
+// ─── Sesjonshåndtering ────────────────────────────────────────────────────────
+
+function sesjon_start_sikker(): void {
+    if (session_status() !== PHP_SESSION_NONE) return;
+    session_name(SESJON_NAVN);
+    ini_set('session.gc_maxlifetime', '86400');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'secure'   => isset($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
+// ─── Auth ────────────────────────────────────────────────────────────────────
+
+function er_innlogget(): bool {
+    return !empty($_SESSION['bruker_id']) && isset($_SESSION['bruker_rolle']);
+}
+
+function innlogget_bruker(): ?array {
+    return $_SESSION['bruker'] ?? null;
+}
+
+function har_rolle(int $krev): bool {
+    return (int)($_SESSION['bruker_rolle'] ?? 0) >= $krev;
+}
+
+function krev_rolle(int $krev): void {
+    if (!er_innlogget()) {
+        header('Location: ' . url('logg-inn') . '?redir=' . urlencode($_SERVER['REQUEST_URI']));
+        exit;
+    }
+    if (!har_rolle($krev)) {
+        http_response_code(403);
+        require __DIR__ . '/../views/403.php';
+        exit;
+    }
+}
+
+function logg_inn_bruker(array $bruker): void {
+    session_regenerate_id(true);
+    $_SESSION['bruker_id']    = (int)$bruker['id'];
+    $_SESSION['bruker_rolle'] = (int)$bruker['rolle'];
+    $_SESSION['bruker']       = [
+        'id'    => (int)$bruker['id'],
+        'navn'  => $bruker['navn'],
+        'epost' => $bruker['epost'],
+        'rolle' => (int)$bruker['rolle'],
+    ];
+    $_SESSION['innlogget_tid']   = time();
+    $_SESSION['siste_aktivitet'] = time();
+}
+
+function logg_ut(): void {
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+    }
+    session_destroy();
+}
+
+// Rollenavn for visning
+function rollenavn(int $rolle): string {
+    return match($rolle) {
+        3       => 'Superadmin',
+        2       => 'Admin',
+        1       => 'Bruker',
+        default => 'Ukjent',
+    };
+}
+
+// ─── CSRF ────────────────────────────────────────────────────────────────────
+
+function csrf_generer(): string {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrf_valider(): bool {
+    $token = $_POST['csrf_token'] ?? '';
+    return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
+}
+
+function csrf_verifiser(): void {
+    if (!csrf_valider()) {
+        http_response_code(403);
+        die('Ugyldig forespørsel. Last siden på nytt og prøv igjen.');
+    }
+}
+
+function csrf_felt(): string {
+    return '<input type="hidden" name="csrf_token" value="' . h(csrf_generer()) . '">';
+}
+
+// ─── Flash-meldinger ─────────────────────────────────────────────────────────
+
+function flash_sett(string $type, string $melding): void {
+    $_SESSION['flash'][$type][] = $melding;
+}
+
+function flash_hent(): array {
+    $flash = $_SESSION['flash'] ?? [];
+    unset($_SESSION['flash']);
+    return $flash;
+}
+
+function flash_vis(): string {
+    $flash = flash_hent();
+    if (empty($flash)) return '';
+    $html = '';
+    foreach ($flash as $type => $meldinger) {
+        $klasse = match($type) {
+            'ok'    => 'melding--ok',
+            'feil'  => 'melding--feil',
+            'adv'   => 'melding--advarsel',
+            default => 'melding--info',
+        };
+        foreach ($meldinger as $m) {
+            $html .= '<div class="melding ' . $klasse . '">' . h($m) . '</div>';
+        }
+    }
+    return $html;
+}
+
+// ─── Hjelpe-funksjoner ────────────────────────────────────────────────────────
+
+function h(string $str): string {
+    return htmlspecialchars($str, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function url(string $sti = ''): string {
+    $base = rtrim(APP_URL, '/');
+    return $sti ? $base . '/' . ltrim($sti, '/') : $base;
+}
+
+function redirect(string $sti): void {
+    header('Location: ' . url($sti));
+    exit;
+}
+
+function dato_no(string $dato): string {
+    if (!$dato) return '';
+    $ts = strtotime($dato);
+    return $ts ? date('d.m.Y', $ts) : $dato;
+}
+
+function dato_tid_no(string $dato): string {
+    if (!$dato) return '';
+    $ts = strtotime($dato);
+    return $ts ? date('d.m.Y H:i', $ts) : $dato;
+}
+
+// Hent én innstilling fra databasen
+function innstilling(string $nokkel, string $standard = ''): string {
+    static $cache = null;
+    if ($cache === null) {
+        try {
+            $rows  = db()->query('SELECT nokkel, verdi FROM innstillinger')->fetchAll();
+            $cache = array_column($rows, 'verdi', 'nokkel');
+        } catch (PDOException $e) {
+            $cache = [];
+        }
+    }
+    return $cache[$nokkel] ?? $standard;
+}
+
+function innstilling_sett(string $nokkel, string $verdi): void {
+    db()->prepare(
+        'INSERT INTO innstillinger (nokkel, verdi) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE verdi = VALUES(verdi)'
+    )->execute([$nokkel, $verdi]);
+}
+
+// ─── Modul-system ────────────────────────────────────────────────────────────
+
+function last_moduler(): array {
+    static $cache = null;
+    if ($cache !== null) return $cache;
+
+    $cache = [];
+    $modulmappe = __DIR__ . '/../modules';
+    if (!is_dir($modulmappe)) return $cache;
+
+    foreach (scandir($modulmappe) as $navn) {
+        if ($navn[0] === '.') continue;
+        $manifest = $modulmappe . '/' . $navn . '/module.php';
+        if (!file_exists($manifest)) continue;
+        $modul = require $manifest;
+        if (!isset($modul['id'])) continue;
+        $cache[$modul['id']] = $modul;
+    }
+    return $cache;
+}
+
+function modul_aktiv(string $id): bool {
+    return innstilling('modul_' . $id, '1') === '1';
+}
+
+function last_modulruter(): array {
+    $ruter = [];
+    foreach (last_moduler() as $id => $modul) {
+        if (!modul_aktiv($id)) continue;
+        foreach ($modul['ruter'] ?? [] as $rute => $fil) {
+            $ruter[$rute] = $fil;
+        }
+    }
+    return $ruter;
+}
+
+// ─── Visningsnavn for spillere ───────────────────────────────────────────────
+
+function visningsnavn_generer(string $fornavn, string $etternavn): string {
+    return trim($fornavn) . ' ' . mb_strtoupper(mb_substr(trim($etternavn), 0, 1)) . '.';
+}
+
+// Bygg liste over visningsnavn for et sett spillere (håndterer duplikater)
+function bygg_visningsnavn(array $spillere): array {
+    // Finn fornavnsduplikater
+    $fornavn_teller = [];
+    foreach ($spillere as $s) {
+        $fn = mb_strtolower(trim($s['fornavn']));
+        $fornavn_teller[$fn] = ($fornavn_teller[$fn] ?? 0) + 1;
+    }
+    $navn = [];
+    foreach ($spillere as $s) {
+        $fn = mb_strtolower(trim($s['fornavn']));
+        if (!empty($s['visningsnavn'])) {
+            $navn[$s['id']] = $s['visningsnavn'];
+        } elseif ($fornavn_teller[$fn] > 1) {
+            $navn[$s['id']] = trim($s['fornavn']) . ' ' . ucfirst(mb_strtolower(trim($s['etternavn'])));
+        } else {
+            $navn[$s['id']] = visningsnavn_generer($s['fornavn'], $s['etternavn']);
+        }
+    }
+    return $navn;
+}

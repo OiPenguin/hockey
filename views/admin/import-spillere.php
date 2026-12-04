@@ -1,0 +1,269 @@
+<?php
+declare(strict_types=1);
+krev_rolle(2);
+
+$pdo    = db();
+$feil   = [];
+$ok     = [];
+$forhan = [];
+
+$forventet_kolonner = [
+    'fornavn', 'etternavn', 'visningsnavn', 'epost', 'telefon',
+    'posisjon1', 'posisjon2', 'posisjon3', 'nivaa',
+    'medspiller1', 'medspiller2', 'spillerstatus'
+];
+
+$posisjon_map = [
+    'keeper'       => 'keeper',
+    'k'            => 'keeper',
+    'back'         => 'venstre_back',
+    'venstre back' => 'venstre_back',
+    'venstre_back' => 'venstre_back',
+    'høyre back'   => 'hoeyre_back',
+    'hoeyre back'  => 'hoeyre_back',
+    'hoeyre_back'  => 'hoeyre_back',
+    'wing'         => 'venstre_wing',
+    'venstre wing' => 'venstre_wing',
+    'venstre_wing' => 'venstre_wing',
+    'høyre wing'   => 'hoeyre_wing',
+    'hoeyre wing'  => 'hoeyre_wing',
+    'hoeyre_wing'  => 'hoeyre_wing',
+    'senter'       => 'senter',
+    's'            => 'senter',
+    'c'            => 'senter',
+];
+
+function normaliser_posisjon(string $input): ?string {
+    global $posisjon_map;
+    $k = mb_strtolower(trim($input));
+    return $posisjon_map[$k] ?? null;
+}
+
+function parse_csv_linje(string $linje, array $header): array {
+    $verdier = str_getcsv($linje, ';');
+    $rad = [];
+    foreach ($header as $i => $kol) {
+        $rad[$kol] = trim($verdier[$i] ?? '');
+    }
+    return $rad;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_verifiser();
+
+    $handling = $_POST['handling'] ?? 'forhandsvis';
+
+    // ── CSV/JSON fra tekstfelt ───────────────────────────────────────────────
+    $inndata = trim($_POST['inndata'] ?? '');
+    $format  = $_POST['format'] ?? 'csv';
+
+    $rader = [];
+
+    if ($format === 'json') {
+        $decoded = json_decode($inndata, true);
+        if (!is_array($decoded)) {
+            $feil[] = 'Ugyldig JSON. Sjekk formateringen.';
+        } else {
+            $rader = $decoded;
+        }
+    } elseif ($format === 'csv') {
+        $linjer = preg_split('/\r\n|\r|\n/', $inndata);
+        $linjer = array_filter($linjer, fn($l) => trim($l) !== '');
+        if (count($linjer) < 2) {
+            $feil[] = 'CSV-data må ha minst én headerrad og én datarad.';
+        } else {
+            $header = array_map('trim', str_getcsv(array_shift($linjer), ';'));
+            foreach ($linjer as $linje) {
+                $rader[] = parse_csv_linje($linje, $header);
+            }
+        }
+    }
+
+    // ── Normaliser og valider rader ──────────────────────────────────────────
+    if (empty($feil)) {
+        foreach ($rader as $i => $rad) {
+            $nr = $i + 1;
+            $fornavn   = trim($rad['fornavn']   ?? $rad['Fornavn']   ?? '');
+            $etternavn = trim($rad['etternavn'] ?? $rad['Etternavn'] ?? '');
+
+            if (!$fornavn || !$etternavn) {
+                $feil[] = "Rad {$nr}: Fornavn og etternavn er påkrevd.";
+                continue;
+            }
+
+            $visningsnavn = trim($rad['visningsnavn'] ?? $rad['Visningsnavn'] ?? '');
+            if (!$visningsnavn) {
+                $visningsnavn = visningsnavn_generer($fornavn, $etternavn);
+            }
+
+            $nivaa = max(1, min(10, (int)($rad['nivaa'] ?? $rad['Nivå'] ?? $rad['Nivaa'] ?? 5)));
+
+            $status_raw = mb_strtolower(trim($rad['spillerstatus'] ?? $rad['Spillerstatus'] ?? 'lag'));
+            $spillerstatus = in_array($status_raw, ['lag','gjest']) ? $status_raw : 'lag';
+
+            $forhan[] = [
+                'fornavn'      => $fornavn,
+                'etternavn'    => $etternavn,
+                'visningsnavn' => $visningsnavn,
+                'epost'        => strtolower(trim($rad['epost'] ?? $rad['E-post'] ?? '')) ?: null,
+                'telefon'      => trim($rad['telefon'] ?? $rad['Telefon'] ?? '') ?: null,
+                'posisjon1'    => normaliser_posisjon($rad['posisjon1'] ?? $rad['Foretrukket posisjon'] ?? ''),
+                'posisjon2'    => normaliser_posisjon($rad['posisjon2'] ?? $rad['Andrevalg posisjon'] ?? ''),
+                'posisjon3'    => normaliser_posisjon($rad['posisjon3'] ?? $rad['Tredjevalg posisjon'] ?? ''),
+                'nivaa'        => $nivaa,
+                'spillerstatus'=> $spillerstatus,
+                'notat'        => trim($rad['notat'] ?? '') ?: null,
+            ];
+        }
+    }
+
+    // ── Faktisk import ───────────────────────────────────────────────────────
+    if ($handling === 'importer' && empty($feil) && !empty($forhan)) {
+        $stmt_sjekk = $pdo->prepare(
+            'SELECT id FROM spillere WHERE fornavn = ? AND etternavn = ? LIMIT 1'
+        );
+        $stmt_insert = $pdo->prepare(
+            'INSERT INTO spillere (fornavn, etternavn, visningsnavn, epost, telefon,
+             posisjon1, posisjon2, posisjon3, nivaa, spillerstatus, notat)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+
+        $n_ny  = 0;
+        $n_dup = 0;
+
+        foreach ($forhan as $r) {
+            $stmt_sjekk->execute([$r['fornavn'], $r['etternavn']]);
+            if ($stmt_sjekk->fetch()) {
+                $n_dup++;
+                continue;
+            }
+            $stmt_insert->execute([
+                $r['fornavn'], $r['etternavn'], $r['visningsnavn'],
+                $r['epost'], $r['telefon'],
+                $r['posisjon1'], $r['posisjon2'], $r['posisjon3'],
+                $r['nivaa'], $r['spillerstatus'], $r['notat']
+            ]);
+            $n_ny++;
+        }
+
+        flash_sett('ok', "{$n_ny} spiller(e) lagt til." . ($n_dup ? " {$n_dup} duplikat(er) hoppet over." : ''));
+        redirect('admin/spillere');
+    }
+}
+
+$sidetittel = 'Importer spillere';
+require __DIR__ . '/../../includes/header.php';
+?>
+<div class="side-innhold side-innhold--bred">
+    <div class="admin-layout">
+        <?php require __DIR__ . '/sidemeny.php'; ?>
+        <div>
+            <h1>Importer spillere</h1>
+
+            <?php if (!empty($feil)): ?>
+                <div class="melding melding--feil">
+                    <?php foreach ($feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if (!empty($forhan) && empty($feil)): ?>
+                <!-- Forhåndsvisning -->
+                <div class="melding melding--info">Forhåndsvisning – <?= count($forhan) ?> spiller(e) klar til import.</div>
+                <div class="tabell-wrapper" style="margin-bottom:1.5rem">
+                    <table class="tabell">
+                        <thead><tr>
+                            <th>Navn</th><th>Visningsnavn</th><th>Posisjon</th><th>Nivå</th><th>Status</th>
+                        </tr></thead>
+                        <tbody>
+                            <?php foreach ($forhan as $r): ?>
+                            <tr>
+                                <td><?= h($r['fornavn'] . ' ' . $r['etternavn']) ?></td>
+                                <td><?= h($r['visningsnavn']) ?></td>
+                                <td><?= $r['posisjon1'] ? h($r['posisjon1']) : '<span style="color:var(--gra-400)">–</span>' ?></td>
+                                <td><?= $r['nivaa'] ?></td>
+                                <td><?= h($r['spillerstatus']) ?></td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <form method="POST">
+                    <?= csrf_felt() ?>
+                    <input type="hidden" name="handling" value="importer">
+                    <input type="hidden" name="format" value="<?= h($_POST['format'] ?? 'csv') ?>">
+                    <input type="hidden" name="inndata" value="<?= h($_POST['inndata'] ?? '') ?>">
+                    <div class="knapp-rad">
+                        <button type="submit" class="knapp knapp--primaer">Importer <?= count($forhan) ?> spiller(e)</button>
+                        <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder">Avbryt</a>
+                    </div>
+                </form>
+
+            <?php else: ?>
+                <!-- Importskjema -->
+                <div class="kort">
+                    <form method="POST">
+                        <?= csrf_felt() ?>
+                        <input type="hidden" name="handling" value="forhandsvis">
+
+                        <div class="felt">
+                            <label>Format</label>
+                            <select name="format" id="format-valg">
+                                <option value="csv" <?= ($_POST['format'] ?? '') !== 'json' ? 'selected' : '' ?>>CSV (semikolon-separert)</option>
+                                <option value="json" <?= ($_POST['format'] ?? '') === 'json' ? 'selected' : '' ?>>JSON</option>
+                            </select>
+                        </div>
+
+                        <div class="felt">
+                            <label for="inndata">Lim inn data</label>
+                            <textarea id="inndata" name="inndata" rows="12"
+                                      placeholder="CSV-eksempel:&#10;fornavn;etternavn;posisjon1;nivaa;spillerstatus&#10;Ola;Nordmann;senter;7;lag&#10;Kari;Nordmann;keeper;6;lag"><?= h($_POST['inndata'] ?? '') ?></textarea>
+                            <div class="hint">
+                                CSV: første rad er header. Påkrevde kolonner: <code>fornavn</code> og <code>etternavn</code>.
+                                Valgfritt: <code>visningsnavn, epost, telefon, posisjon1, posisjon2, posisjon3, nivaa (1–10), spillerstatus (lag/gjest)</code>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="knapp knapp--primaer">Forhåndsvis</button>
+                    </form>
+                </div>
+
+                <div class="kort">
+                    <div class="kort__tittel">Enkel tekstliste (lim inn fra Spond)</div>
+                    <form method="POST" id="spond-form">
+                        <?= csrf_felt() ?>
+                        <input type="hidden" name="handling" value="forhandsvis">
+                        <input type="hidden" name="format" value="csv">
+                        <input type="hidden" id="spond-csv-output" name="inndata" value="">
+                        <div class="felt">
+                            <label for="spond-tekst">Lim inn navneliste (ett navn per linje: «Fornavn Etternavn»)</label>
+                            <textarea id="spond-tekst" rows="10"
+                                      placeholder="Ola Nordmann&#10;Kari Hansen&#10;Per Olsen"></textarea>
+                            <div class="hint">Fungerer med navnelister kopiert fra Spond eller andre kilder. Alle settes til nivå 5 og spillerstatus «lag» – kan endres etterpå.</div>
+                        </div>
+                        <button type="button" class="knapp knapp--sekunder" onclick="konverterSpondTekst()">Konverter og forhåndsvis</button>
+                    </form>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+
+<script>
+function konverterSpondTekst() {
+    const tekst = document.getElementById('spond-tekst').value.trim();
+    if (!tekst) return;
+    const linjer = tekst.split(/\r?\n/).filter(l => l.trim());
+    let csv = 'fornavn;etternavn;nivaa;spillerstatus\n';
+    linjer.forEach(linje => {
+        const deler = linje.trim().split(/\s+/);
+        if (deler.length < 2) return;
+        const fornavn   = deler[0];
+        const etternavn = deler.slice(1).join(' ');
+        csv += `${fornavn};${etternavn};5;lag\n`;
+    });
+    document.getElementById('spond-csv-output').value = csv;
+    document.getElementById('spond-form').submit();
+}
+</script>
+
+<?php require __DIR__ . '/../../includes/footer.php'; ?>

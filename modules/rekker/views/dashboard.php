@@ -1,0 +1,89 @@
+<?php
+declare(strict_types=1);
+krev_rolle(2);
+
+$pdo = db();
+
+$treninger = $pdo->query(
+    'SELECT t.*, s.navn AS sted_navn,
+            COUNT(d.id) AS antall_deltakere
+     FROM treninger t
+     LEFT JOIN steder s ON s.id = t.sted_id
+     LEFT JOIN deltakelse d ON d.trening_id = t.id
+     GROUP BY t.id
+     ORDER BY t.dato DESC, t.id DESC
+     LIMIT 20'
+)->fetchAll();
+
+$sidetittel = 'Rekker';
+require __DIR__ . '/../../../includes/header.php';
+?>
+<div class="side-innhold">
+    <div class="sidetopp">
+        <h1 class="sidetopp__tittel">Treninger og rekker</h1>
+        <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
+    </div>
+
+    <?php if (empty($treninger)): ?>
+        <div class="kort" style="text-align:center;padding:3rem">
+            <p style="color:var(--gra-600);margin-bottom:1.5rem">Ingen treningsøkter registrert ennå.</p>
+            <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer knapp--stor">Opprett første trening</a>
+        </div>
+    <?php else: ?>
+        <div class="tabell-wrapper">
+            <table class="tabell">
+                <thead>
+                    <tr>
+                        <th>Dato</th>
+                        <th>Tid</th>
+                        <th>Sted</th>
+                        <th>Deltakere</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($treninger as $t): ?>
+                    <tr>
+                        <td><strong><?= h(dato_no($t['dato'])) ?></strong></td>
+                        <td><?= $t['starttid'] ? h(substr($t['starttid'], 0, 5)) : '–' ?></td>
+                        <td><?= $t['sted_navn'] ? h($t['sted_navn']) : '<span style="color:var(--gra-400)">–</span>' ?></td>
+                        <td>
+                            <?php $n = (int)$t['antall_deltakere']; ?>
+                            <?= $n ?>
+                            <?php if ($n > 0): ?>
+                                <span style="color:var(--gra-400);font-size:0.8rem">(<?= $n >= 20 ? '✔ fullt' : ($n . '/20') ?>)</span>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php
+                            $har_rekker = (bool)$pdo->prepare('SELECT 1 FROM rekker WHERE trening_id = ? LIMIT 1')
+                                ->execute([$t['id']]) && $pdo->prepare('SELECT 1 FROM rekker WHERE trening_id = ? LIMIT 1')->execute([$t['id']]);
+                            $hr = $pdo->prepare('SELECT COUNT(*) FROM rekker WHERE trening_id = ?');
+                            $hr->execute([$t['id']]);
+                            $ant_rekker = (int)$hr->fetchColumn();
+                            ?>
+                            <?php if ($ant_rekker > 0): ?>
+                                <span class="merke merke--ok">Rekker satt</span>
+                            <?php elseif ($n > 0): ?>
+                                <span class="merke merke--adv">Deltakere, ingen rekker</span>
+                            <?php else: ?>
+                                <span class="merke merke--gra">Ikke satt opp</span>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--primaer knapp--liten">
+                                <?= $ant_rekker > 0 ? 'Rediger rekker' : 'Sett opp rekker' ?>
+                            </a>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if (count($treninger) === 20): ?>
+            <p style="color:var(--gra-600);margin-top:1rem;font-size:0.9rem">Viser de 20 siste treningene. <a href="<?= url('rekker/arkiv') ?>">Se fullstendig arkiv</a>.</p>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>
+<?php require __DIR__ . '/../../../includes/footer.php'; ?>

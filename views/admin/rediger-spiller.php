@@ -1,0 +1,215 @@
+<?php
+declare(strict_types=1);
+krev_rolle(2);
+
+$pdo = db();
+$id  = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$spiller = $id ? $pdo->prepare('SELECT * FROM spillere WHERE id = ?') : null;
+if ($id && $spiller) {
+    $spiller->execute([$id]);
+    $spiller = $spiller->fetch();
+    if (!$spiller) {
+        flash_sett('feil', 'Spiller ikke funnet.');
+        redirect('admin/spillere');
+    }
+}
+$er_ny = !$id;
+
+$feil = [];
+$posisjoner = ['', 'keeper', 'venstre_back', 'hoeyre_back', 'venstre_wing', 'senter', 'hoeyre_wing'];
+$posisjon_navn = [
+    'keeper'       => 'Keeper',
+    'venstre_back' => 'Venstre back',
+    'hoeyre_back'  => 'Høyre back',
+    'venstre_wing' => 'Venstre wing',
+    'senter'       => 'Senter',
+    'hoeyre_wing'  => 'Høyre wing',
+];
+$alle_spillere = $pdo->query('SELECT id, fornavn, etternavn FROM spillere WHERE aktiv = 1 ORDER BY etternavn, fornavn')->fetchAll();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_verifiser();
+
+    $data = [
+        'fornavn'    => trim($_POST['fornavn']    ?? ''),
+        'etternavn'  => trim($_POST['etternavn']  ?? ''),
+        'visningsnavn' => trim($_POST['visningsnavn'] ?? ''),
+        'epost'      => strtolower(trim($_POST['epost'] ?? '')) ?: null,
+        'telefon'    => trim($_POST['telefon']    ?? '') ?: null,
+        'posisjon1'  => $_POST['posisjon1']  ?? null ?: null,
+        'posisjon2'  => $_POST['posisjon2']  ?? null ?: null,
+        'posisjon3'  => $_POST['posisjon3']  ?? null ?: null,
+        'nivaa'      => max(1, min(10, (int)($_POST['nivaa'] ?? 5))),
+        'foretrukket_medspiller1' => (int)($_POST['medspiller1'] ?? 0) ?: null,
+        'foretrukket_medspiller2' => (int)($_POST['medspiller2'] ?? 0) ?: null,
+        'spillerstatus' => in_array($_POST['spillerstatus'] ?? '', ['lag', 'gjest']) ? $_POST['spillerstatus'] : 'lag',
+        'notat'      => trim($_POST['notat'] ?? '') ?: null,
+        'aktiv'      => isset($_POST['aktiv']) ? 1 : 0,
+    ];
+
+    if (!$data['fornavn'])   $feil[] = 'Fornavn er påkrevd.';
+    if (!$data['etternavn']) $feil[] = 'Etternavn er påkrevd.';
+
+    // Auto-generer visningsnavn hvis tomt
+    if (!$data['visningsnavn'] && $data['fornavn'] && $data['etternavn']) {
+        $data['visningsnavn'] = visningsnavn_generer($data['fornavn'], $data['etternavn']);
+    }
+
+    if (empty($feil)) {
+        if ($er_ny) {
+            $pdo->prepare(
+                'INSERT INTO spillere (fornavn, etternavn, visningsnavn, epost, telefon,
+                 posisjon1, posisjon2, posisjon3, nivaa,
+                 foretrukket_medspiller1, foretrukket_medspiller2,
+                 spillerstatus, notat, aktiv)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute(array_values($data));
+            flash_sett('ok', 'Spiller lagt til.');
+        } else {
+            $pdo->prepare(
+                'UPDATE spillere SET fornavn=?, etternavn=?, visningsnavn=?, epost=?, telefon=?,
+                 posisjon1=?, posisjon2=?, posisjon3=?, nivaa=?,
+                 foretrukket_medspiller1=?, foretrukket_medspiller2=?,
+                 spillerstatus=?, notat=?, aktiv=?
+                 WHERE id=?'
+            )->execute([...array_values($data), $id]);
+            flash_sett('ok', 'Spiller oppdatert.');
+        }
+        redirect('admin/spillere');
+    }
+
+    // Gjenfyll $spiller ved feil
+    $spiller = $data;
+}
+
+$s = $spiller ?? [];
+$sidetittel = $er_ny ? 'Ny spiller' : 'Rediger spiller';
+require __DIR__ . '/../../includes/header.php';
+?>
+<div class="side-innhold side-innhold--bred">
+    <div class="admin-layout">
+        <?php require __DIR__ . '/sidemeny.php'; ?>
+        <div>
+            <div class="sidetopp">
+                <h1 class="sidetopp__tittel"><?= $er_ny ? 'Ny spiller' : 'Rediger spiller' ?></h1>
+                <?php if (!$er_ny): ?>
+                    <form method="POST" style="display:inline">
+                        <?= csrf_felt() ?>
+                        <input type="hidden" name="aktiv" value="0">
+                        <?php foreach (['fornavn','etternavn','visningsnavn','epost','telefon','posisjon1','posisjon2','posisjon3','nivaa','medspiller1','medspiller2','spillerstatus','notat'] as $felt): ?>
+                            <input type="hidden" name="<?= $felt ?>" value="<?= h((string)($s[$felt] ?? $spiller[$felt] ?? '')) ?>">
+                        <?php endforeach; ?>
+                        <button type="submit" class="knapp knapp--fare knapp--liten"
+                                data-slett-bekreft="Sett spilleren som inaktiv?">
+                            Deaktiver
+                        </button>
+                    </form>
+                <?php endif; ?>
+            </div>
+
+            <?php if (!empty($feil)): ?>
+                <div class="melding melding--feil">
+                    <?php foreach ($feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <form method="POST" class="kort">
+                <?= csrf_felt() ?>
+                <?php if (!$er_ny): ?>
+                    <input type="hidden" name="aktiv" value="<?= (int)($s['aktiv'] ?? 1) ?>">
+                <?php else: ?>
+                    <input type="hidden" name="aktiv" value="1">
+                <?php endif; ?>
+
+                <div class="felt-rad">
+                    <div class="felt">
+                        <label for="fornavn">Fornavn *</label>
+                        <input type="text" id="fornavn" name="fornavn" value="<?= h((string)($s['fornavn'] ?? '')) ?>" required autofocus>
+                    </div>
+                    <div class="felt">
+                        <label for="etternavn">Etternavn *</label>
+                        <input type="text" id="etternavn" name="etternavn" value="<?= h((string)($s['etternavn'] ?? '')) ?>" required>
+                    </div>
+                </div>
+
+                <div class="felt">
+                    <label for="visningsnavn">Visningsnavn</label>
+                    <input type="text" id="visningsnavn" name="visningsnavn" value="<?= h((string)($s['visningsnavn'] ?? '')) ?>">
+                    <div class="hint">Foreslås automatisk (Fornavn E.). Brukes i rekker og lister.</div>
+                </div>
+
+                <div class="felt-rad">
+                    <div class="felt">
+                        <label for="epost">E-post</label>
+                        <input type="email" id="epost" name="epost" value="<?= h((string)($s['epost'] ?? '')) ?>">
+                    </div>
+                    <div class="felt">
+                        <label for="telefon">Telefon</label>
+                        <input type="tel" id="telefon" name="telefon" value="<?= h((string)($s['telefon'] ?? '')) ?>">
+                    </div>
+                </div>
+
+                <div class="felt-rad">
+                    <?php foreach (['posisjon1' => 'Foretrukket posisjon', 'posisjon2' => 'Andrevalg', 'posisjon3' => 'Tredjevalg'] as $felt => $etikett): ?>
+                    <div class="felt">
+                        <label for="<?= $felt ?>"><?= $etikett ?></label>
+                        <select id="<?= $felt ?>" name="<?= $felt ?>">
+                            <option value="">– Ikke satt –</option>
+                            <?php foreach ($posisjon_navn as $v => $n): ?>
+                                <option value="<?= h($v) ?>" <?= ($s[$felt] ?? '') === $v ? 'selected' : '' ?>><?= h($n) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="felt">
+                    <label for="nivaa">Nivå (1–10)</label>
+                    <input type="range" id="nivaa" name="nivaa" min="1" max="10"
+                           value="<?= (int)($s['nivaa'] ?? 5) ?>"
+                           oninput="document.getElementById('nivaa-vis').textContent = this.value"
+                           style="width:200px">
+                    <span id="nivaa-vis" style="margin-left:0.5rem;font-weight:600"><?= (int)($s['nivaa'] ?? 5) ?></span>
+                    <div class="hint">1 = lavest, 10 = høyest</div>
+                </div>
+
+                <div class="felt-rad">
+                    <?php foreach (['medspiller1' => 'Foretrukket medspiller', 'medspiller2' => 'Andrevalg medspiller'] as $felt => $etikett): ?>
+                    <div class="felt">
+                        <label for="<?= $felt ?>"><?= $etikett ?></label>
+                        <select id="<?= $felt ?>" name="<?= $felt ?>">
+                            <option value="">– Ingen –</option>
+                            <?php $db_felt = str_replace('medspiller', 'foretrukket_medspiller', $felt); ?>
+                            <?php foreach ($alle_spillere as $ms): ?>
+                                <?php if ($ms['id'] === $id) continue; ?>
+                                <option value="<?= $ms['id'] ?>" <?= (int)($s[$db_felt] ?? 0) === $ms['id'] ? 'selected' : '' ?>>
+                                    <?= h($ms['fornavn'] . ' ' . $ms['etternavn']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="felt">
+                    <label for="spillerstatus">Spillerstatus</label>
+                    <select id="spillerstatus" name="spillerstatus">
+                        <option value="lag"   <?= ($s['spillerstatus'] ?? 'lag') === 'lag'   ? 'selected' : '' ?>>Lag</option>
+                        <option value="gjest" <?= ($s['spillerstatus'] ?? '') === 'gjest' ? 'selected' : '' ?>>Gjest</option>
+                    </select>
+                </div>
+
+                <div class="felt">
+                    <label for="notat">Notat (internt)</label>
+                    <textarea id="notat" name="notat" rows="3"><?= h((string)($s['notat'] ?? '')) ?></textarea>
+                </div>
+
+                <div class="knapp-rad">
+                    <button type="submit" class="knapp knapp--primaer"><?= $er_ny ? 'Legg til spiller' : 'Lagre endringer' ?></button>
+                    <a href="<?= url('admin/spillere') ?>" class="knapp knapp--sekunder">Avbryt</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php require __DIR__ . '/../../includes/footer.php'; ?>

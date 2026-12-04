@@ -1,0 +1,70 @@
+<?php
+declare(strict_types=1);
+
+$_sitenavn = innstilling('sitenavn', 'Hockey-app');
+$_slogan   = innstilling('slogan', '');
+$_sidetittel = isset($sidetittel) ? h($sidetittel) . ' – ' . h($_sitenavn) : h($_sitenavn);
+
+$_primaerfarge  = innstilling('farge_primaer',  '#1a5276');
+$_aksentfarge   = innstilling('farge_aksent',   '#e74c3c');
+$_bakgrunn      = innstilling('farge_bakgrunn', '#f4f6f8');
+?>
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title><?= $_sidetittel ?></title>
+    <link rel="stylesheet" href="<?= url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
+    <style>
+        :root {
+            --farge-primaer:  <?= h($_primaerfarge) ?>;
+            --farge-aksent:   <?= h($_aksentfarge) ?>;
+            --farge-bakgrunn: <?= h($_bakgrunn) ?>;
+        }
+    </style>
+</head>
+<body>
+
+<header class="toppmeny">
+    <div class="toppmeny__indre">
+        <a href="<?= url() ?>" class="toppmeny__logo">
+            <span class="toppmeny__sitenavn"><?= h($_sitenavn) ?></span>
+            <?php if ($_slogan): ?>
+                <span class="toppmeny__slogan"><?= h($_slogan) ?></span>
+            <?php endif; ?>
+        </a>
+
+        <nav class="toppmeny__nav" aria-label="Hovednavigasjon">
+            <?php foreach (last_moduler() as $id => $modul): ?>
+                <?php if (!modul_aktiv($id)) continue; ?>
+                <?php if (!isset($modul['nav'])) continue; ?>
+                <?php if (isset($modul['krev_rolle']) && !har_rolle($modul['krev_rolle'])) continue; ?>
+                <a href="<?= url(h($modul['nav']['url'])) ?>"
+                   class="toppmeny__lenke<?= str_starts_with(($_GET['rute'] ?? ''), $modul['nav']['url']) ? ' toppmeny__lenke--aktiv' : '' ?>">
+                    <?= h($modul['nav']['tittel']) ?>
+                </a>
+            <?php endforeach; ?>
+
+            <?php if (har_rolle(2)): ?>
+                <a href="<?= url('admin') ?>"
+                   class="toppmeny__lenke<?= str_starts_with(($_GET['rute'] ?? ''), 'admin') ? ' toppmeny__lenke--aktiv' : '' ?>">
+                    Admin
+                </a>
+            <?php endif; ?>
+        </nav>
+
+        <div class="toppmeny__bruker">
+            <?php if (er_innlogget()): ?>
+                <span class="toppmeny__brukernavn"><?= h(innlogget_bruker()['navn'] ?? '') ?></span>
+                <a href="<?= url('logg-ut') ?>" class="toppmeny__loggut">Logg ut</a>
+            <?php else: ?>
+                <a href="<?= url('logg-inn') ?>" class="toppmeny__lenke">Logg inn</a>
+            <?php endif; ?>
+        </div>
+    </div>
+</header>
+
+<main class="hoved-innhold">
+<?= flash_vis() ?>

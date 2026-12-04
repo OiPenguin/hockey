@@ -1,0 +1,120 @@
+<?php
+declare(strict_types=1);
+krev_rolle(2);
+
+$pdo = db();
+
+// Sortering
+$sorter_felt = in_array($_GET['sorter'] ?? '', ['etternavn', 'fornavn', 'nivaa', 'spillerstatus'])
+    ? $_GET['sorter'] : 'etternavn';
+$sorter_ret  = ($_GET['ret'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+
+// Filter
+$vis_inaktive = isset($_GET['inaktive']);
+$aktiv_filter = $vis_inaktive ? '' : 'WHERE aktiv = 1';
+
+$spillere = $pdo->query(
+    "SELECT * FROM spillere {$aktiv_filter} ORDER BY {$sorter_felt} {$sorter_ret}, fornavn ASC"
+)->fetchAll();
+
+// Hent spillernavn for medspiller-oppslag
+$alle_spillernavn = [];
+foreach ($pdo->query('SELECT id, fornavn, etternavn FROM spillere WHERE aktiv = 1')->fetchAll() as $s) {
+    $alle_spillernavn[$s['id']] = $s['fornavn'] . ' ' . $s['etternavn'];
+}
+
+$sidetittel = 'Spillere';
+require __DIR__ . '/../../includes/header.php';
+?>
+<div class="side-innhold side-innhold--bred">
+    <div class="admin-layout">
+        <?php require __DIR__ . '/sidemeny.php'; ?>
+        <div>
+            <div class="sidetopp">
+                <h1 class="sidetopp__tittel">Spillere (<?= count($spillere) ?>)</h1>
+                <div class="knapp-rad" style="margin-top:0">
+                    <a href="<?= url('admin/spillere/rediger') ?>" class="knapp knapp--primaer">+ Ny spiller</a>
+                    <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder">Importer</a>
+                </div>
+            </div>
+
+            <div style="margin-bottom:var(--gap-m)">
+                <label style="display:inline-flex;align-items:center;gap:var(--gap-s);font-size:0.9rem">
+                    <input type="checkbox" <?= $vis_inaktive ? 'checked' : '' ?>
+                           onchange="location.href='<?= url('admin/spillere') ?>?inaktive=' + (this.checked ? '1' : '')">
+                    Vis inaktive spillere
+                </label>
+            </div>
+
+            <div class="tabell-wrapper">
+                <table class="tabell">
+                    <thead>
+                        <tr>
+                            <th><a href="?sorter=etternavn&ret=<?= $sorter_felt === 'etternavn' && $sorter_ret === 'asc' ? 'desc' : 'asc' ?>">Navn</a></th>
+                            <th>Visningsnavn</th>
+                            <th>Posisjon</th>
+                            <th><a href="?sorter=nivaa&ret=<?= $sorter_felt === 'nivaa' && $sorter_ret === 'asc' ? 'desc' : 'asc' ?>">Nivå</a></th>
+                            <th>Status</th>
+                            <th>Foretrukket medspiller</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($spillere)): ?>
+                            <tr><td colspan="7" style="color:var(--gra-400);text-align:center;padding:2rem">
+                                Ingen spillere registrert ennå.
+                                <a href="<?= url('admin/import') ?>">Importer spillere</a> eller
+                                <a href="<?= url('admin/spillere/rediger') ?>">legg til manuelt</a>.
+                            </td></tr>
+                        <?php endif; ?>
+                        <?php foreach ($spillere as $s): ?>
+                            <tr>
+                                <td>
+                                    <strong><?= h($s['etternavn']) ?>, <?= h($s['fornavn']) ?></strong>
+                                    <?php if (!$s['aktiv']): ?>
+                                        <span class="merke merke--gra" style="margin-left:0.5rem">Inaktiv</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td><?= h($s['visningsnavn'] ?? '') ?></td>
+                                <td>
+                                    <?php if ($s['posisjon1']): ?>
+                                        <span class="merke merke--primaer"><?= h($s['posisjon1']) ?></span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php $n = (int)$s['nivaa']; ?>
+                                    <span title="Nivå <?= $n ?>/10">
+                                        <span class="nivaa-stolper" aria-label="Nivå <?= $n ?>">
+                                            <?php for ($i = 1; $i <= 10; $i++): ?>
+                                                <span class="nivaa-stolper__stav <?= $i <= $n ? 'nivaa-stolper__stav--aktiv' : '' ?>"
+                                                      style="height:<?= (4 + $i * 1.2) ?>px"></span>
+                                            <?php endfor; ?>
+                                        </span>
+                                        <?= $n ?>
+                                    </span>
+                                </td>
+                                <td>
+                                    <?php if ($s['spillerstatus'] === 'lag'): ?>
+                                        <span class="merke merke--ok">Lag</span>
+                                    <?php else: ?>
+                                        <span class="merke merke--adv">Gjest</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td style="font-size:0.85rem;color:var(--gra-600)">
+                                    <?= $s['foretrukket_medspiller1'] ? h($alle_spillernavn[$s['foretrukket_medspiller1']] ?? '?') : '' ?>
+                                    <?php if ($s['foretrukket_medspiller2']): ?>
+                                        <br><?= h($alle_spillernavn[$s['foretrukket_medspiller2']] ?? '?') ?>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $s['id'] ?>" class="knapp knapp--sekunder knapp--liten">Rediger</a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<?php require __DIR__ . '/../../includes/footer.php'; ?>

@@ -1,0 +1,155 @@
+# Hockey-app – Prosjektinstruksjoner for Claude
+
+**Versjon:** 0.1.0  
+**Repo:** https://github.com/OiPenguin/hockey-app  
+**URL:** https://lak.kvisle.no/hockey  
+**Forfatter:** Lars Kvisle / Lars Arnesen Termonuklære Industrier
+
+---
+
+## Arkitektur
+
+Selvstendig PHP 8.0+-applikasjon uten eksterne rammeverk. Modulbasert. Åpen kildekode.
+
+```
+hockey/
+├── config.php          ← ikke i git, genereres av installer
+├── config.example.php  ← mal
+├── index.php           ← router
+├── version.php         ← APP_VERSION
+├── includes/
+│   ├── funksjoner.php  ← db(), sesjon, auth, CSRF, flash, h(), url(), moduler
+│   ├── header.php      ← HTML-topp (injiserer CSS-variabler fra innstillinger)
+│   └── footer.php      ← HTML-bunn + script-tags
+├── views/
+│   ├── logg-inn.php
+│   ├── hjem.php
+│   └── admin/          ← brukere, spillere, import, innstillinger, moduler
+├── modules/
+│   └── rekker/         ← rekke-generering, trening, deltakerliste, editor
+├── public/css/main.css ← alle stiler, CSS custom properties
+├── public/js/main.js   ← dra/slipp (desktop + touch)
+├── setup/
+│   ├── index.php       ← installasjonsveileder (5 steg)
+│   ├── install.sql     ← databaseskjema (idempotent)
+│   └── migrering.php   ← kjøres av superadmin etter versjonsbump
+└── data/changelog.php
+```
+
+---
+
+## Rollesystem
+
+| Rolle | Verdi | Tilgang |
+|---|---|---|
+| Superadmin | 3 | Alt |
+| Admin | 2 | Spillere, treninger, rekker |
+| Bruker | 1 | Ikke aktiv i 0.1.x |
+
+Funksjon: `krev_rolle(int $krev)` / `har_rolle(int $krev)`
+
+---
+
+## Databasetabeller
+
+| Tabell | Innhold |
+|---|---|
+| `brukere` | Admin-logins |
+| `spillere` | Alle spillere med nøkkeldata |
+| `steder` | Treningssteder |
+| `treninger` | Treningsøkter |
+| `deltakelse` | Spillere per trening |
+| `rekker` | Lagret rekkeoppstilling per trening |
+| `innstillinger` | Nøkkel/verdi-innstillinger |
+
+---
+
+## Konfigurering via innstillinger-tabellen
+
+Alle konfigurerbare verdier lagres i `innstillinger` og hentes med `innstilling($nokkel, $standard)`:
+
+| Nøkkel | Standard | Beskrivelse |
+|---|---|---|
+| `sitenavn` | Hockey-app | Vises i toppmeny og tittel |
+| `slogan` | (tom) | Under logoen |
+| `farge_primaer` | #1a5276 | Toppmeny og primærfarge |
+| `farge_aksent` | #e74c3c | Aksentfarge (knapper) |
+| `farge_bakgrunn` | #f4f6f8 | Bakgrunnsfargen |
+| `lag_a_navn` | Lag A | Navn på første lag i rekker |
+| `lag_b_navn` | Lag B | Navn på andre lag |
+| `modul_rekker` | 1 | 1=aktiv, 0=deaktivert |
+
+---
+
+## Moduler
+
+Hvert modul i `modules/{id}/module.php` returnerer manifest-array:
+```php
+return [
+    'id'          => 'rekker',
+    'navn'        => 'Rekker',
+    'versjon'     => '0.1.0',
+    'beskrivelse' => '...',
+    'krev_rolle'  => 2,
+    'nav'         => ['tittel' => 'Rekker', 'url' => 'rekker'],
+    'ruter'       => ['rekker' => '/path/to/view.php', ...],
+];
+```
+
+Aktiver/deaktiver via `innstillinger`-tabellen (`modul_{id}` = 1/0).
+
+---
+
+## Rekke-algoritme (modules/rekker/includes/algoritme.php)
+
+Klassen `RekkeAlgoritme::generer(array $spillere, array $opsjoner)`:
+1. Skiller keepere fra feltspillere
+2. Regner ut slots basert på antall (20 = full, 19 = -1 back lag A, osv.)
+3. Snake-draft med nivåbalansering mellom to lag
+4. Forsøker å holde foretrukne medspillere på samme lag
+5. Plasserer spillere på foretrukket posisjon der mulig
+6. Returnerer strukturert array med lag, rekker og ventesone
+
+`RekkeAlgoritme::til_tekst()` genererer kopierbar tekst for Spond.
+
+---
+
+## Spond-integrasjon (0.1.x)
+
+Manuell import via:
+- Lim-inn-tekstliste (ett navn per linje: «Fornavn Etternavn»)
+- CSV-import med header-rad
+- JSON-import
+
+Spond API-integrasjon planlegges i 0.2.x (Spond har ikke offisielt API; undersøkes via uoffisiell reverse-engineered PHP/curl-løsning).
+
+---
+
+## Konvensjoner (arves fra eksisterende prosjekter)
+
+- **Språk:** Norsk bokmål i alt UI og kode
+- **Database:** PDO prepared statements, aldri rå SQL
+- **Rammeverk:** Ingen – ren PHP
+- **Escaping:** h() på all output
+- **CSRF:** csrf_felt() i alle POST-skjemaer, csrf_verifiser() ved mottak
+- **Passord:** password_hash(..., PASSWORD_BCRYPT)
+- **ALL CAPS:** Aldri i UI
+- **Versjon:** Bumpes i version.php ved enhver endring som pushes
+- **Feil:** Logges til data/php-errors.log, vises aldri til bruker
+
+---
+
+## Deploy
+
+GitHub push → Plesk webhook → auto-deploy til `lak.kvisle.no/hockey`
+
+Kjør migrering etter versjonsbump: https://lak.kvisle.no/hockey/setup/migrering.php
+
+---
+
+## Alltid ved ny funksjonalitet
+
+1. Bump `APP_VERSION` i `version.php`
+2. Legg til i `data/changelog.php`
+3. Opprett ny migrasjonsfil i `setup/` ved skjemaendringer
+4. Oppdater denne CLAUDE.md ved arkitekturvalg eller nye moduler

@@ -1,0 +1,21 @@
+Options -Indexes
+Options -MultiViews
+
+RewriteEngine On
+RewriteBase /hockey/
+
+# Ikke omskriv eksisterende filer og mapper
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Send alt til index.php
+RewriteRule ^(.*)$ index.php?rute=$1 [QSA,L]
+
+# Beskytt sensitive filer
+<FilesMatch "^(config\.php|\.env|\.git)">
+    Require all denied
+</FilesMatch>
+
+# PHP-feillogging (ikke vis feil til bruker i produksjon)
+php_flag display_errors Off
+php_flag log_errors On

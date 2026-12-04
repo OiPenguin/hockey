@@ -1,0 +1,8 @@
+config.php
+data/php-errors.log
+data/php-errors.log.*
+uploads/
+setup/setup.lock
+.DS_Store
+*.swp
+*.swo

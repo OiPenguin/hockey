@@ -153,6 +153,11 @@ Spond API-integrasjon planlegges i 0.2.x (Spond har ikke offisielt API; undersø
 
 GitHub push → Plesk webhook → auto-deploy til `lak.kvisle.no/hockey`
 
+- Webhook-URL: `https://lak.kvisle.no/hockey/deploy/webhook.php`
+- GitHub: Content type = application/json, branch = main
+- Secret: satt som miljøvariabel `HOCKEY_DEPLOY_SECRET` i Plesk
+- Deploy-logg: `data/deploy.log`
+
 Kjør migrering etter versjonsbump: https://lak.kvisle.no/hockey/setup/migrering.php
 
 ---

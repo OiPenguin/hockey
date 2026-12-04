@@ -139,6 +139,16 @@ Spond API-integrasjon planlegges i 0.2.x (Spond har ikke offisielt API; undersø
 
 ---
 
+## Database
+
+| Parameter | Verdi |
+|---|---|
+| Host | localhost |
+| Port | 3306 (MariaDB 10.6.28) |
+| Databasenavn | hockey |
+| Bruker | kuffokex |
+| Passord | UMU9EGl6 |
+
 ## Deploy
 
 GitHub push → Plesk webhook → auto-deploy til `lak.kvisle.no/hockey`

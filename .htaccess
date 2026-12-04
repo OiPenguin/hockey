@@ -4,11 +4,16 @@ Options -MultiViews
 RewriteEngine On
 RewriteBase /hockey/
 
-# Ikke omskriv eksisterende filer og mapper
+# Eksisterende filer og kataloger sendes direkte (nødvendig for LiteSpeed)
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Virtuelle stier → hockey-router
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-
-# Send alt til index.php
 RewriteRule ^(.*)$ index.php?rute=$1 [QSA,L]
 
 # Beskytt sensitive filer

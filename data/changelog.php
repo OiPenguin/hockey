@@ -2,6 +2,14 @@
 declare(strict_types=1);
 
 return [
+    '0.1.2' => [
+        'dato'    => '2026-12-05',
+        'tittel'  => 'Fiks: CageFS-kompatibel databasetilkobling i installer',
+        'endringer' => [
+            ['tekst' => 'Installer prøver automatisk 127.0.0.1 (TCP) hvis localhost (Unix socket) feiler under CageFS', 'type' => 'fikset'],
+            ['tekst' => 'Faktisk PDO-feilmelding vises i installeren ved tilkoblingsfeil', 'type' => 'fikset'],
+        ],
+    ],
     '0.1.1' => [
         'dato'    => '2026-12-04',
         'tittel'  => 'Fiks: .htaccess-kompatibilitet',

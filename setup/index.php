@@ -19,17 +19,27 @@ $melding = '';
 
 // ─── Hjelpefunksjoner ────────────────────────────────────────────────────────
 
-function test_db(string $host, string $port, string $navn, string $bruker, string $passord): ?PDO {
-    try {
-        return new PDO(
-            "mysql:host={$host};port={$port};dbname={$navn};charset=utf8mb4",
-            $bruker,
-            $passord,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
-    } catch (PDOException $e) {
-        return null;
+function test_db(string $host, string $port, string $navn, string $bruker, string $passord, string &$pdo_feil = ''): ?PDO {
+    $hosts = [$host];
+    // CageFS blokkerer av og til Unix-socket (localhost) – prøv TCP automatisk
+    if ($host === 'localhost') {
+        $hosts[] = '127.0.0.1';
     }
+    foreach ($hosts as $h) {
+        try {
+            $pdo = new PDO(
+                "mysql:host={$h};port={$port};dbname={$navn};charset=utf8mb4",
+                $bruker,
+                $passord,
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+            );
+            $pdo_feil = '';
+            return $pdo;
+        } catch (PDOException $e) {
+            $pdo_feil = "[{$h}] " . $e->getMessage();
+        }
+    }
+    return null;
 }
 
 function kjor_sql(PDO $pdo, string $sql_fil): bool {
@@ -82,9 +92,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$db_navn || !$db_bruker) {
             $feil[] = 'Databasenavn og brukernavn er påkrevd.';
         } else {
-            $pdo = test_db($db_host, $db_port, $db_navn, $db_bruker, $db_pass);
+            $pdo_feil = '';
+            $pdo = test_db($db_host, $db_port, $db_navn, $db_bruker, $db_pass, $pdo_feil);
             if (!$pdo) {
-                $feil[] = 'Klarte ikke koble til databasen. Sjekk host, port, navn, bruker og passord.';
+                $feil[] = 'Klarte ikke koble til databasen. Feil: ' . $pdo_feil;
             } else {
                 $_SESSION['setup_db'] = compact('db_host', 'db_port', 'db_navn', 'db_bruker', 'db_pass');
                 $steg = 3;

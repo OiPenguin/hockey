@@ -1,7 +1,7 @@
 # Hockey-app – Prosjektinstruksjoner for Claude
 
 **Versjon:** 0.1.0  
-**Repo:** https://github.com/OiPenguin/hockey-app  
+**Repo:** https://github.com/OiPenguin/hockey  
 **URL:** https://lak.kvisle.no/hockey  
 **Forfatter:** Lars Kvisle / Lars Arnesen Termonuklære Industrier
 

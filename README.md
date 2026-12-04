@@ -31,4 +31,4 @@ MIT-lisens. Se [LICENSE](LICENSE).
 
 ## Bidrag
 
-Issues og pull requests er velkomne på [github.com/OiPenguin/hockey-app](https://github.com/OiPenguin/hockey-app).
+Issues og pull requests er velkomne på [github.com/OiPenguin/hockey](https://github.com/OiPenguin/hockey).

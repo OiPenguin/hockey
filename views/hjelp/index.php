@@ -13,7 +13,7 @@ require __DIR__ . '/../../includes/header.php';
         <p><strong><?= h(innstilling('sitenavn', 'Hockey-app')) ?></strong> er et verktøy for lagledere i amatørishockey.
         Appen hjelper deg med å sette opp rekker til treningsøkter basert på hvem som møter opp.</p>
         <p>Versjon: <strong><?= h(APP_VERSION) ?></strong></p>
-        <p>Åpen kildekode – <a href="https://github.com/OiPenguin/hockey" target="_blank" rel="noopener">github.com/OiPenguin/hockey-app</a></p>
+        <p>Åpen kildekode – <a href="https://github.com/OiPenguin/hockey" target="_blank" rel="noopener">github.com/OiPenguin/hockey</a></p>
     </div>
 
     <div class="kort">

@@ -312,10 +312,10 @@ function passord_token_opprett(int $bruker_id, string $type): string {
 
 function passord_token_hent(string $token, string $type): ?array {
     $rad = db()->prepare(
-        'SELECT pt.*, b.navn, b.epost FROM passord_tokens pt
+        "SELECT pt.*, b.navn, b.epost FROM passord_tokens pt
          JOIN brukere b ON b.id = pt.bruker_id
          WHERE pt.token = ? AND pt.type = ? AND pt.utloper > datetime('now') AND pt.brukt = 0 AND b.aktiv = 1
-         LIMIT 1'
+         LIMIT 1"
     );
     $rad->execute([$token, $type]);
     return $rad->fetch() ?: null;

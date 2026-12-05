@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($spiller) {
                     // Legg til deltakelse (ignorer duplikater)
                     try {
-                        $pdo->prepare('INSERT IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)')
+                        $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)')
                             ->execute([$trening_id, $spiller['id']]);
                     } catch (PDOException $e) {
                         // Ignorer

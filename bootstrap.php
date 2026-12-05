@@ -1,49 +1,89 @@
 <?php
 // ENGANGSSCRIPT: kjøres automatisk av PHP-FPM via .user.ini auto_prepend_file.
-// Skriver config.php og setup.lock i web PHP sin CageFS-kontekst.
-// Slett .user.ini og denne filen etter at appen fungerer.
+// Skriver config.php og oppretter SQLite-database i CageFS-kontekst.
+// Slett .user.ini (og gjerne denne filen) etter at appen fungerer.
+//
+// Legg til på serveren:
+//   .user.ini innhold:  auto_prepend_file = /absolutt/sti/til/hockey/bootstrap.php
 
-$rot = __DIR__;
+$rot         = __DIR__;
+$config_sti  = $rot . '/config.php';
+$lock_sti    = $rot . '/setup/setup.lock';
+$db_sti      = $rot . '/data/hockey.sqlite';
+$install_sql = $rot . '/setup/install.sql';
 
-$config_sti = $rot . '/config.php';
-$lock_sti   = $rot . '/setup/setup.lock';
+// Ferdig installert – ikke gjør noe
+if (file_exists($config_sti) && file_exists($lock_sti)) {
+    // Reset OPcache én siste gang for å hente eventuelle nye filer
+    if (function_exists('opcache_reset')) @opcache_reset();
+    if (!isset($_GET['_bdiag'])) return;
+}
 
-$config_innhold = <<<'PHP'
-<?php
-define('DB_PATH',    __DIR__ . '/data/hockey.sqlite');
-define('APP_URL',    'https://lak.kvisle.no/hockey');
-define('APP_BASE',   '/hockey');
-define('APP_SECRET', 'd8915ccc5c5d909183bc7df62611c26d6c239ed1c378d431e20d0b78f1557d58');
-define('SESJON_NAVN', 'HOCKEY_SID');
-define('DEBUG_MODUS', false);
-date_default_timezone_set('Europe/Oslo');
-PHP;
+// Opprett data/-mappen om nødvendig
+if (!is_dir($rot . '/data')) {
+    @mkdir($rot . '/data', 0755, true);
+}
 
+// Opprett SQLite-databasen og kjør install.sql hvis den ikke finnes
+if (!file_exists($db_sti) && file_exists($install_sql)) {
+    try {
+        $pdo = new PDO('sqlite:' . $db_sti, null, null, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        $pdo->exec('PRAGMA foreign_keys = ON');
+        $pdo->exec('PRAGMA journal_mode = WAL');
+
+        $sql = file_get_contents($install_sql);
+        if ($sql) {
+            $linjer = explode("\n", $sql);
+            $ren    = '';
+            foreach ($linjer as $linje) {
+                if (str_starts_with(ltrim($linje), '--')) continue;
+                $ren .= $linje . "\n";
+            }
+            foreach (preg_split('/;\s*(?:\r?\n|$)/m', $ren) as $s) {
+                $s = trim($s);
+                if ($s !== '') @$pdo->exec($s);
+            }
+        }
+        unset($pdo);
+    } catch (Exception $e) {
+        @error_log('bootstrap.php SQLite-feil: ' . $e->getMessage());
+    }
+}
+
+// Skriv config.php om den mangler (installasjonsveiviseren vil overskrive den)
 if (!file_exists($config_sti)) {
+    $config_innhold = "<?php\n"
+        . "define('DB_PATH',    __DIR__ . '/data/hockey.sqlite');\n"
+        . "define('APP_URL',    'https://lak.kvisle.no/hockey');\n"
+        . "define('APP_BASE',   '/hockey');\n"
+        . "define('APP_SECRET', '" . bin2hex(random_bytes(32)) . "');\n"
+        . "define('SESJON_NAVN', 'HOCKEY_SID');\n"
+        . "define('DEBUG_MODUS', false);\n"
+        . "date_default_timezone_set('Europe/Oslo');\n";
     @file_put_contents($config_sti, $config_innhold);
 }
-if (!file_exists($lock_sti)) {
-    @file_put_contents($lock_sti, date('Y-m-d H:i:s'));
-}
-if (function_exists('opcache_reset')) {
-    @opcache_reset();
-}
+
+// Reset OPcache slik at nye filer (v0.3.x) lastes på neste request
+if (function_exists('opcache_reset')) @opcache_reset();
 
 // Diagnostikk: besøk en hvilken som helst side med ?_bdiag=1
 if (isset($_GET['_bdiag'])) {
     while (ob_get_level()) ob_end_clean();
     header('Content-Type: text/plain; charset=utf-8');
     echo "bootstrap.php kjørte " . date('d.m.Y H:i:s') . "\n";
-    echo "__DIR__:           " . $rot . "\n";
-    echo "__FILE__:          " . __FILE__ . "\n";
-    echo "PHP-versjon:       " . PHP_VERSION . "\n";
-    echo "PHP-bruker:        " . get_current_user() . "\n";
-    echo "DOCUMENT_ROOT:     " . ($_SERVER['DOCUMENT_ROOT'] ?? 'n/a') . "\n";
-    echo "SCRIPT_FILENAME:   " . ($_SERVER['SCRIPT_FILENAME'] ?? 'n/a') . "\n\n";
-    echo "config.php:        " . (file_exists($config_sti) ? 'FINNES (mtime: ' . date('d.m.Y H:i:s', filemtime($config_sti)) . ')' : 'MANGLER') . "\n";
-    echo "setup.lock:        " . (file_exists($lock_sti)   ? 'FINNES (innhold: ' . trim(file_get_contents($lock_sti)) . ')' : 'MANGLER') . "\n";
-    echo "config.php skrivbar: " . (is_writable(dirname($config_sti)) ? 'JA' : 'NEI') . "\n\n";
-    echo "OPcache reset:     " . (function_exists('opcache_reset') ? 'kalt' : 'ikke tilgjengelig') . "\n";
+    echo "__DIR__:              " . $rot . "\n";
+    echo "PHP-versjon:          " . PHP_VERSION . "\n";
+    echo "PHP-bruker:           " . get_current_user() . "\n";
+    echo "DOCUMENT_ROOT:        " . ($_SERVER['DOCUMENT_ROOT'] ?? 'n/a') . "\n\n";
+    echo "config.php:           " . (file_exists($config_sti) ? 'FINNES' : 'MANGLER') . "\n";
+    echo "setup/setup.lock:     " . (file_exists($lock_sti)   ? 'FINNES' : 'MANGLER') . "\n";
+    echo "data/hockey.sqlite:   " . (file_exists($db_sti)     ? 'FINNES (' . filesize($db_sti) . ' bytes)' : 'MANGLER') . "\n";
+    echo "config.php skrivbar:  " . (is_writable($rot)        ? 'JA' : 'NEI') . "\n";
+    echo "data/ skrivbar:       " . (is_dir($rot . '/data') && is_writable($rot . '/data') ? 'JA' : (is_writable($rot) ? 'JA (via rot)' : 'NEI')) . "\n";
+    echo "PDO SQLite:           " . (extension_loaded('pdo_sqlite') ? 'JA' : 'NEI') . "\n";
+    echo "OPcache:              " . (function_exists('opcache_reset') ? 'kalt' : 'ikke tilgjengelig') . "\n";
     echo "\nFiler i rot:\n";
     foreach (@scandir($rot) ?: [] as $f) {
         if ($f === '.' || $f === '..') continue;

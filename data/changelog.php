@@ -2,6 +2,15 @@
 declare(strict_types=1);
 
 return [
+    '0.3.1' => [
+        'dato'    => '2026-12-05',
+        'tittel'  => 'Fiks: SQLite-kompatibilitet og bootstrap-forbedringer',
+        'endringer' => [
+            ['tekst' => 'Fiks: PHP-syntaksfeil i passord_token_hent() (enkeltfnuttstreng med datetime-literal)', 'type' => 'fikset'],
+            ['tekst' => 'Fiks: INSERT IGNORE → INSERT OR IGNORE (SQLite-syntax) i rekker og ny-trening', 'type' => 'fikset'],
+            ['tekst' => 'bootstrap.php: oppretter nå SQLite-databasen og kjører install.sql automatisk', 'type' => 'endret'],
+        ],
+    ],
     '0.3.0' => [
         'dato'    => '2026-12-05',
         'tittel'  => 'SQLite-database (erstatter MySQL)',

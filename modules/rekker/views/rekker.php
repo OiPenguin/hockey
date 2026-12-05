@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'del
     if ($spiller_id) {
         if ($deltaker_hndl === 'legg_til') {
             try {
-                $pdo->prepare('INSERT IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)')
+                $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)')
                     ->execute([$trening_id, $spiller_id]);
             } catch (PDOException $e) {}
         } elseif ($deltaker_hndl === 'fjern') {

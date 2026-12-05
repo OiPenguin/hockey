@@ -1,6 +1,6 @@
 # Hockey-app – Prosjektinstruksjoner for Claude
 
-**Versjon:** 0.1.0  
+**Versjon:** 0.2.0  
 **Repo:** https://github.com/OiPenguin/hockey  
 **URL:** https://lak.kvisle.no/hockey  
 **Forfatter:** Lars Kvisle / Lars Arnesen Termonuklære Industrier
@@ -61,6 +61,8 @@ Funksjon: `krev_rolle(int $krev)` / `har_rolle(int $krev)`
 | `deltakelse` | Spillere per trening |
 | `rekker` | Lagret rekkeoppstilling per trening |
 | `innstillinger` | Nøkkel/verdi-innstillinger |
+| `innlogging_tokens` | Husket innlogging (90 dager, per enhet) |
+| `passord_tokens` | Passord-reset-lenker (type='reset') og engangskoder (type='otp') |
 
 ---
 
@@ -114,14 +116,30 @@ Klassen `RekkeAlgoritme::generer(array $spillere, array $opsjoner)`:
 
 ---
 
-## Spond-integrasjon (0.1.x)
+## Auth-system (0.2.0)
+
+- `includes/epost.php` – PHP mail()-wrapper (HTML+tekst, multipart)
+- Husket innlogging: `innlogging_tokens`, 90-dagers sliding-window cookie `HOCKEY_REM`
+- Passord-reset: `passord_tokens` type='reset', token = 64-char hex, 30 min
+- Engangskode: `passord_tokens` type='otp', token = 6-sifret kode, 10 min
+- Forberedt for 2FA: passord_tokens-strukturen kan utvides med type='totp'
+
+## Bruker-rollen (0.2.0)
+
+Rolle=1 er aktivert. Tilgang:
+- Lesevisning av treningsliste og rekker (`rekker`, `rekker/vis`)
+- Treningsstatistikk (`rekker/statistikk`)
+
+Ingen tilgang til: admin-seksjonen, oppretting/redigering av treninger eller rekker.
+
+## Spond-integrasjon (0.1.x / planlagt 0.3.x)
 
 Manuell import via:
 - Lim-inn-tekstliste (ett navn per linje: «Fornavn Etternavn»)
 - CSV-import med header-rad
 - JSON-import
 
-Spond API-integrasjon planlegges i 0.2.x (Spond har ikke offisielt API; undersøkes via uoffisiell reverse-engineered PHP/curl-løsning).
+Spond API-integrasjon planlegges i 0.3.x (Spond har ikke offisielt API; undersøkes via uoffisiell reverse-engineered PHP/curl-løsning).
 
 ---
 

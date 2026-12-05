@@ -22,30 +22,30 @@ $migreringer = [
         function(PDO $pdo): void {
             $pdo->exec("
                 CREATE TABLE IF NOT EXISTS innlogging_tokens (
-                    id        INT AUTO_INCREMENT PRIMARY KEY,
-                    bruker_id INT NOT NULL,
-                    token     VARCHAR(128) NOT NULL,
-                    opprettet DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    utloper   DATETIME NOT NULL,
-                    UNIQUE KEY unik_token (token),
-                    KEY idx_bruker (bruker_id),
-                    CONSTRAINT fk_it_bruker FOREIGN KEY (bruker_id) REFERENCES brukere(id) ON DELETE CASCADE
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+                    bruker_id INTEGER NOT NULL REFERENCES brukere(id) ON DELETE CASCADE,
+                    token     TEXT    NOT NULL UNIQUE,
+                    utloper   TEXT    NOT NULL,
+                    opprettet TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
             ");
             $pdo->exec("
                 CREATE TABLE IF NOT EXISTS passord_tokens (
-                    id        INT AUTO_INCREMENT PRIMARY KEY,
-                    bruker_id INT NOT NULL,
-                    token     VARCHAR(128) NOT NULL,
-                    type      ENUM('reset','otp') NOT NULL DEFAULT 'reset',
-                    utloper   DATETIME NOT NULL,
-                    brukt     TINYINT(1) NOT NULL DEFAULT 0,
-                    opprettet DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    UNIQUE KEY unik_token (token),
-                    KEY idx_bruker (bruker_id),
-                    CONSTRAINT fk_pt_bruker FOREIGN KEY (bruker_id) REFERENCES brukere(id) ON DELETE CASCADE
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+                    bruker_id INTEGER NOT NULL REFERENCES brukere(id) ON DELETE CASCADE,
+                    token     TEXT    NOT NULL,
+                    type      TEXT    NOT NULL DEFAULT 'reset' CHECK(type IN ('reset','otp','totp')),
+                    utloper   TEXT    NOT NULL,
+                    brukt     INTEGER NOT NULL DEFAULT 0,
+                    opprettet TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
             ");
+        }
+    ],
+    '0.3.0' => [
+        'SQLite-migrering: ingen skjemaendringer (tabeller opprettet fra install.sql)',
+        function(PDO $pdo): void {
+            // Sikrer at db_versjon er satt til 3
         }
     ],
 ];

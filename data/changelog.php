@@ -2,6 +2,17 @@
 declare(strict_types=1);
 
 return [
+    '0.3.0' => [
+        'dato'    => '2026-12-05',
+        'tittel'  => 'SQLite-database (erstatter MySQL)',
+        'endringer' => [
+            ['tekst' => 'Byttet database fra MySQL/MariaDB til SQLite (CageFS-kompatibel)', 'type' => 'endret'],
+            ['tekst' => 'Ny installasjonsveileder: 2-stegs SQLite-basert oppsett uten databasetilkoblingssteg', 'type' => 'endret'],
+            ['tekst' => 'install.sql restrukturert for SQLite-syntax (INTEGER PRIMARY KEY, CHECK, trigger for endret-felt)', 'type' => 'endret'],
+            ['tekst' => 'Alle dato-funksjoner oppdatert: MySQL NOW()/DATE_FORMAT/DATE_SUB → SQLite datetime()/strftime()', 'type' => 'fikset'],
+            ['tekst' => 'innstilling_sett() bruker ON CONFLICT (SQLite UPSERT)', 'type' => 'fikset'],
+        ],
+    ],
     '0.2.0' => [
         'dato'    => '2026-12-05',
         'tittel'  => 'Auth-forbedringer, bruker-rollen og treningsstatistikk',

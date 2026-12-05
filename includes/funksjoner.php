@@ -8,15 +8,18 @@ function db(): PDO {
     if ($pdo !== null) return $pdo;
     try {
         $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4',
-            DB_USER,
-            DB_PASS,
+            'sqlite:' . DB_PATH,
+            null,
+            null,
             [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false,
             ]
         );
+        $pdo->exec('PRAGMA foreign_keys = ON');
+        $pdo->exec('PRAGMA journal_mode = WAL');
+        $pdo->exec('PRAGMA synchronous = NORMAL');
+        $pdo->exec('PRAGMA busy_timeout = 3000');
     } catch (PDOException $e) {
         error_log('Databasefeil: ' . $e->getMessage());
         die('Tjenesten er midlertidig utilgjengelig. Prøv igjen senere.');
@@ -199,7 +202,7 @@ function innstilling(string $nokkel, string $standard = ''): string {
 function innstilling_sett(string $nokkel, string $verdi): void {
     db()->prepare(
         'INSERT INTO innstillinger (nokkel, verdi) VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE verdi = VALUES(verdi)'
+         ON CONFLICT(nokkel) DO UPDATE SET verdi = excluded.verdi'
     )->execute([$nokkel, $verdi]);
 }
 
@@ -250,10 +253,10 @@ function husket_innlogging_sjekk(): void {
     if (!$token || strlen($token) !== 128) return;
 
     $rad = db()->prepare(
-        'SELECT b.* FROM innlogging_tokens t
+        "SELECT b.* FROM innlogging_tokens t
          JOIN brukere b ON b.id = t.bruker_id
-         WHERE t.token = ? AND t.utloper > NOW() AND b.aktiv = 1
-         LIMIT 1'
+         WHERE t.token = ? AND t.utloper > datetime('now') AND b.aktiv = 1
+         LIMIT 1"
     );
     $rad->execute([$token]);
     $bruker = $rad->fetch();
@@ -263,7 +266,7 @@ function husket_innlogging_sjekk(): void {
     }
     // Rull token (sliding window)
     $nytt = bin2hex(random_bytes(64));
-    db()->prepare('UPDATE innlogging_tokens SET token = ?, utloper = DATE_ADD(NOW(), INTERVAL ' . REM_DAGER . ' DAY) WHERE token = ?')
+    db()->prepare("UPDATE innlogging_tokens SET token = ?, utloper = datetime('now', '+" . REM_DAGER . " days') WHERE token = ?")
        ->execute([$nytt, $token]);
     setcookie(REM_COOKIE, $nytt, time() + (REM_DAGER * 86400), '/', '', true, true);
     logg_inn_bruker($bruker);
@@ -272,7 +275,7 @@ function husket_innlogging_sjekk(): void {
 function husket_innlogging_sett(int $bruker_id): void {
     $token = bin2hex(random_bytes(64));
     db()->prepare(
-        'INSERT INTO innlogging_tokens (bruker_id, token, utloper) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ' . REM_DAGER . ' DAY))'
+        "INSERT INTO innlogging_tokens (bruker_id, token, utloper) VALUES (?, ?, datetime('now', '+" . REM_DAGER . " days'))"
     )->execute([$bruker_id, $token]);
     setcookie(REM_COOKIE, $token, time() + (REM_DAGER * 86400), '/', '', true, true);
 }
@@ -293,15 +296,15 @@ function passord_token_opprett(int $bruker_id, string $type): string {
        ->execute([$bruker_id, $type]);
 
     if ($type === 'otp') {
-        $token  = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $levetid = 'INTERVAL 10 MINUTE';
+        $token   = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $levetid = '+10 minutes';
     } else {
-        $token  = bin2hex(random_bytes(32));
-        $levetid = 'INTERVAL 30 MINUTE';
+        $token   = bin2hex(random_bytes(32));
+        $levetid = '+30 minutes';
     }
 
     db()->prepare(
-        "INSERT INTO passord_tokens (bruker_id, token, type, utloper) VALUES (?, ?, ?, DATE_ADD(NOW(), {$levetid}))"
+        "INSERT INTO passord_tokens (bruker_id, token, type, utloper) VALUES (?, ?, ?, datetime('now', '{$levetid}'))"
     )->execute([$bruker_id, $token, $type]);
 
     return $token;
@@ -311,7 +314,7 @@ function passord_token_hent(string $token, string $type): ?array {
     $rad = db()->prepare(
         'SELECT pt.*, b.navn, b.epost FROM passord_tokens pt
          JOIN brukere b ON b.id = pt.bruker_id
-         WHERE pt.token = ? AND pt.type = ? AND pt.utloper > NOW() AND pt.brukt = 0 AND b.aktiv = 1
+         WHERE pt.token = ? AND pt.type = ? AND pt.utloper > datetime('now') AND pt.brukt = 0 AND b.aktiv = 1
          LIMIT 1'
     );
     $rad->execute([$token, $type]);

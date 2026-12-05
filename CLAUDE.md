@@ -159,13 +159,10 @@ Spond API-integrasjon planlegges i 0.3.x (Spond har ikke offisielt API; undersø
 
 ## Database
 
-| Parameter | Verdi |
-|---|---|
-| Host | localhost |
-| Port | 3306 (MariaDB 10.6.28) |
-| Databasenavn | hockey |
-| Bruker | kuffokex |
-| Passord | UMU9EGl6 |
+SQLite — filen ligger på `data/hockey.sqlite`. Ingen ekstern databaseserver.
+Genereres av installasjonsveileder (`setup/index.php`) ved første oppstart.
+
+Skjema: `setup/install.sql` (SQLite-syntax, idempotent)
 
 ## Deploy
 

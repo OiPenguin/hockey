@@ -1,114 +1,132 @@
 -- Hockey-app installasjonsscript
--- Versjon 0.1.0
+-- Versjon 0.3.0 (SQLite)
 -- Trygt å kjøre på nytt (idempotent)
 
-SET NAMES utf8mb4;
-SET time_zone = '+01:00';
+PRAGMA foreign_keys = ON;
+PRAGMA journal_mode = WAL;
 
 -- Brukere (admin/superadmin-logins)
 CREATE TABLE IF NOT EXISTS brukere (
-    id           INT AUTO_INCREMENT PRIMARY KEY,
-    navn         VARCHAR(255) NOT NULL,
-    epost        VARCHAR(255) NOT NULL,
-    passord_hash VARCHAR(255) NOT NULL,
-    rolle        TINYINT(1)   NOT NULL DEFAULT 2,
-    aktiv        TINYINT(1)   NOT NULL DEFAULT 1,
-    opprettet    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY unik_epost (epost)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    navn         TEXT    NOT NULL,
+    epost        TEXT    NOT NULL UNIQUE,
+    passord_hash TEXT    NOT NULL,
+    rolle        INTEGER NOT NULL DEFAULT 2,
+    aktiv        INTEGER NOT NULL DEFAULT 1,
+    opprettet    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
 
 -- Spillere
 CREATE TABLE IF NOT EXISTS spillere (
-    id                      INT AUTO_INCREMENT PRIMARY KEY,
-    fornavn                 VARCHAR(100) NOT NULL,
-    etternavn               VARCHAR(100) NOT NULL,
-    visningsnavn            VARCHAR(100) DEFAULT NULL,
-    epost                   VARCHAR(255) DEFAULT NULL,
-    telefon                 VARCHAR(50)  DEFAULT NULL,
-    posisjon1               VARCHAR(50)  DEFAULT NULL,
-    posisjon2               VARCHAR(50)  DEFAULT NULL,
-    posisjon3               VARCHAR(50)  DEFAULT NULL,
-    nivaa                   TINYINT(1)   NOT NULL DEFAULT 5,
-    foretrukket_medspiller1 INT          DEFAULT NULL,
-    foretrukket_medspiller2 INT          DEFAULT NULL,
-    spillerstatus           ENUM('lag','gjest') NOT NULL DEFAULT 'lag',
-    bilde                   VARCHAR(255) DEFAULT NULL,
-    notat                   TEXT         DEFAULT NULL,
-    aktiv                   TINYINT(1)   NOT NULL DEFAULT 1,
-    opprettet               DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    endret                  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_sp_medsp1 FOREIGN KEY (foretrukket_medspiller1) REFERENCES spillere(id) ON DELETE SET NULL,
-    CONSTRAINT fk_sp_medsp2 FOREIGN KEY (foretrukket_medspiller2) REFERENCES spillere(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+    fornavn                 TEXT    NOT NULL,
+    etternavn               TEXT    NOT NULL,
+    visningsnavn            TEXT    DEFAULT NULL,
+    epost                   TEXT    DEFAULT NULL,
+    telefon                 TEXT    DEFAULT NULL,
+    posisjon1               TEXT    DEFAULT NULL,
+    posisjon2               TEXT    DEFAULT NULL,
+    posisjon3               TEXT    DEFAULT NULL,
+    nivaa                   INTEGER NOT NULL DEFAULT 5,
+    foretrukket_medspiller1 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    foretrukket_medspiller2 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    spillerstatus           TEXT    NOT NULL DEFAULT 'lag' CHECK(spillerstatus IN ('lag','gjest')),
+    bilde                   TEXT    DEFAULT NULL,
+    notat                   TEXT    DEFAULT NULL,
+    aktiv                   INTEGER NOT NULL DEFAULT 1,
+    opprettet               TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    endret                  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TRIGGER IF NOT EXISTS spillere_endret
+    AFTER UPDATE ON spillere
+    FOR EACH ROW
+BEGIN
+    UPDATE spillere SET endret = datetime('now', 'localtime') WHERE id = NEW.id;
+END;
 
 -- Treningssteder
 CREATE TABLE IF NOT EXISTS steder (
-    id       INT AUTO_INCREMENT PRIMARY KEY,
-    navn     VARCHAR(255) NOT NULL,
-    adresse  VARCHAR(255) DEFAULT NULL,
-    aktiv    TINYINT(1)   NOT NULL DEFAULT 1,
-    UNIQUE KEY unik_stednavn (navn)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    navn    TEXT    NOT NULL UNIQUE,
+    adresse TEXT    DEFAULT NULL,
+    aktiv   INTEGER NOT NULL DEFAULT 1
+);
 
 -- Treningsøkter
 CREATE TABLE IF NOT EXISTS treninger (
-    id           INT AUTO_INCREMENT PRIMARY KEY,
-    dato         DATE        NOT NULL,
-    starttid     TIME        DEFAULT NULL,
-    sluttid      TIME        DEFAULT NULL,
-    sted_id      INT         DEFAULT NULL,
-    kommentar    TEXT        DEFAULT NULL,
-    opprettet_av INT         DEFAULT NULL,
-    opprettet    DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_tr_sted    FOREIGN KEY (sted_id)      REFERENCES steder(id) ON DELETE SET NULL,
-    CONSTRAINT fk_tr_bruker  FOREIGN KEY (opprettet_av) REFERENCES brukere(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    dato         TEXT    NOT NULL,
+    starttid     TEXT    DEFAULT NULL,
+    sluttid      TEXT    DEFAULT NULL,
+    sted_id      INTEGER DEFAULT NULL REFERENCES steder(id) ON DELETE SET NULL,
+    kommentar    TEXT    DEFAULT NULL,
+    opprettet_av INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
+    opprettet    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
 
 -- Deltakelse per trening
 CREATE TABLE IF NOT EXISTS deltakelse (
-    id          INT AUTO_INCREMENT PRIMARY KEY,
-    trening_id  INT NOT NULL,
-    spiller_id  INT NOT NULL,
-    opprettet   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY unik_deltakelse (trening_id, spiller_id),
-    CONSTRAINT fk_del_trening FOREIGN KEY (trening_id) REFERENCES treninger(id) ON DELETE CASCADE,
-    CONSTRAINT fk_del_spiller FOREIGN KEY (spiller_id) REFERENCES spillere(id)  ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    trening_id INTEGER NOT NULL REFERENCES treninger(id) ON DELETE CASCADE,
+    spiller_id INTEGER NOT NULL REFERENCES spillere(id)  ON DELETE CASCADE,
+    opprettet  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE(trening_id, spiller_id)
+);
 
 -- Rekker (lagoppstilling per trening)
 CREATE TABLE IF NOT EXISTS rekker (
-    id              INT AUTO_INCREMENT PRIMARY KEY,
-    trening_id      INT         NOT NULL,
-    lag_id          TINYINT(1)  NOT NULL,  -- 1 = lag A, 2 = lag B
-    lag_navn        VARCHAR(100) NOT NULL DEFAULT '',
-    rekke_nr        TINYINT(1)  NOT NULL,  -- 1 = første rekke, 2 = andre rekke
-    keeper          INT         DEFAULT NULL,
-    venstre_back    INT         DEFAULT NULL,
-    hoeyre_back     INT         DEFAULT NULL,
-    venstre_wing    INT         DEFAULT NULL,
-    senter          INT         DEFAULT NULL,
-    hoeyre_wing     INT         DEFAULT NULL,
-    opprettet       DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    endret          DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_rek_trening  FOREIGN KEY (trening_id)   REFERENCES treninger(id) ON DELETE CASCADE,
-    CONSTRAINT fk_rek_keeper   FOREIGN KEY (keeper)        REFERENCES spillere(id) ON DELETE SET NULL,
-    CONSTRAINT fk_rek_vb       FOREIGN KEY (venstre_back)  REFERENCES spillere(id) ON DELETE SET NULL,
-    CONSTRAINT fk_rek_hb       FOREIGN KEY (hoeyre_back)   REFERENCES spillere(id) ON DELETE SET NULL,
-    CONSTRAINT fk_rek_vw       FOREIGN KEY (venstre_wing)  REFERENCES spillere(id) ON DELETE SET NULL,
-    CONSTRAINT fk_rek_s        FOREIGN KEY (senter)        REFERENCES spillere(id) ON DELETE SET NULL,
-    CONSTRAINT fk_rek_hw       FOREIGN KEY (hoeyre_wing)   REFERENCES spillere(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    trening_id   INTEGER NOT NULL REFERENCES treninger(id) ON DELETE CASCADE,
+    lag_id       INTEGER NOT NULL,
+    lag_navn     TEXT    NOT NULL DEFAULT '',
+    rekke_nr     INTEGER NOT NULL,
+    keeper       INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    venstre_back INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    hoeyre_back  INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    venstre_wing INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    senter       INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    hoeyre_wing  INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    opprettet    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    endret       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TRIGGER IF NOT EXISTS rekker_endret
+    AFTER UPDATE ON rekker
+    FOR EACH ROW
+BEGIN
+    UPDATE rekker SET endret = datetime('now', 'localtime') WHERE id = NEW.id;
+END;
 
 -- Systeminnstillinger (nøkkel/verdi)
 CREATE TABLE IF NOT EXISTS innstillinger (
-    id       INT AUTO_INCREMENT PRIMARY KEY,
-    nokkel   VARCHAR(100) NOT NULL,
-    verdi    TEXT         DEFAULT NULL,
-    UNIQUE KEY unik_nokkel (nokkel)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    nokkel TEXT    NOT NULL UNIQUE,
+    verdi  TEXT    DEFAULT NULL
+);
+
+-- Husket innlogging (90 dager, per enhet)
+CREATE TABLE IF NOT EXISTS innlogging_tokens (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    bruker_id INTEGER NOT NULL REFERENCES brukere(id) ON DELETE CASCADE,
+    token     TEXT    NOT NULL UNIQUE,
+    utloper   TEXT    NOT NULL,
+    opprettet TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+-- Passord-tokens (reset og engangskode)
+CREATE TABLE IF NOT EXISTS passord_tokens (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    bruker_id INTEGER NOT NULL REFERENCES brukere(id) ON DELETE CASCADE,
+    token     TEXT    NOT NULL,
+    type      TEXT    NOT NULL DEFAULT 'reset' CHECK(type IN ('reset','otp','totp')),
+    utloper   TEXT    NOT NULL,
+    brukt     INTEGER NOT NULL DEFAULT 0,
+    opprettet TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
 
 -- Standard innstillinger
-INSERT INTO innstillinger (nokkel, verdi) VALUES
+INSERT OR IGNORE INTO innstillinger (nokkel, verdi) VALUES
     ('sitenavn',       'Hockey-app'),
     ('slogan',         ''),
     ('farge_primaer',  '#1a5276'),
@@ -118,5 +136,4 @@ INSERT INTO innstillinger (nokkel, verdi) VALUES
     ('lag_b_navn',     'Lag B'),
     ('modul_rekker',   '1'),
     ('installert',     '1'),
-    ('db_versjon',     '1')
-ON DUPLICATE KEY UPDATE nokkel = nokkel;
+    ('db_versjon',     '3');

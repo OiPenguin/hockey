@@ -5,15 +5,19 @@ krev_rolle(1);
 $pdo = db();
 
 // Treninger per måned (siste 12 måneder)
-$treninger_per_mnd = $pdo->query(
-    "SELECT DATE_FORMAT(dato, '%Y-%m') AS mnd,
-            DATE_FORMAT(dato, '%b %Y') AS mnd_navn,
+$treninger_per_mnd_raw = $pdo->query(
+    "SELECT strftime('%Y-%m', dato) AS mnd,
             COUNT(*) AS antall
      FROM treninger
-     WHERE dato >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+     WHERE dato >= date('now', '-12 months')
      GROUP BY mnd
      ORDER BY mnd"
 )->fetchAll();
+// Legg til lesbart månedsnavn
+$treninger_per_mnd = array_map(function (array $r): array {
+    $r['mnd_navn'] = date('M Y', strtotime($r['mnd'] . '-01'));
+    return $r;
+}, $treninger_per_mnd_raw);
 
 // Total statistikk
 $totalt = $pdo->query(
@@ -60,7 +64,7 @@ $per_posisjon = $pdo->query(
 // Treningstetthet: antall treninger per uke i snitt siste 12 uker
 $uker_data = $pdo->query(
     "SELECT COUNT(*) AS ant FROM treninger
-     WHERE dato >= DATE_SUB(CURDATE(), INTERVAL 12 WEEK)"
+     WHERE dato >= date('now', '-84 days')"
 )->fetchColumn();
 $snitt_per_uke = $uker_data > 0 ? round($uker_data / 12, 1) : 0;
 

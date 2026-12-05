@@ -10,11 +10,7 @@ $lock_sti   = $rot . '/setup/setup.lock';
 
 $config_innhold = <<<'PHP'
 <?php
-define('DB_HOST',    '127.0.0.1');
-define('DB_PORT',    '3306');
-define('DB_NAME',    'hockey');
-define('DB_USER',    'kuffokex-hockey');
-define('DB_PASS',    'UMU9EGl6');
+define('DB_PATH',    __DIR__ . '/data/hockey.sqlite');
 define('APP_URL',    'https://lak.kvisle.no/hockey');
 define('APP_BASE',   '/hockey');
 define('APP_SECRET', 'd8915ccc5c5d909183bc7df62611c26d6c239ed1c378d431e20d0b78f1557d58');

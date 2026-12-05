@@ -2,12 +2,8 @@
 // Kopier denne filen til config.php og fyll inn verdiene.
 // config.php skal ALDRI committes til git.
 
-// Databasetilkobling
-define('DB_HOST', 'localhost');
-define('DB_PORT', '3306');
-define('DB_NAME', 'dbnavn_her');
-define('DB_USER', 'dbbruker_her');
-define('DB_PASS', 'dbpassord_her');
+// Database (SQLite — absolutt sti til .sqlite-filen)
+define('DB_PATH', __DIR__ . '/data/hockey.sqlite');
 
 // Applikasjon
 define('APP_URL',    'https://lak.kvisle.no/hockey');  // Ingen trailing slash

@@ -239,6 +239,89 @@ function last_modulruter(): array {
     return $ruter;
 }
 
+// ─── Husket innlogging (90 dager) ────────────────────────────────────────────
+
+define('REM_COOKIE', 'HOCKEY_REM');
+define('REM_DAGER',  90);
+
+function husket_innlogging_sjekk(): void {
+    if (er_innlogget()) return;
+    $token = $_COOKIE[REM_COOKIE] ?? '';
+    if (!$token || strlen($token) !== 128) return;
+
+    $rad = db()->prepare(
+        'SELECT b.* FROM innlogging_tokens t
+         JOIN brukere b ON b.id = t.bruker_id
+         WHERE t.token = ? AND t.utloper > NOW() AND b.aktiv = 1
+         LIMIT 1'
+    );
+    $rad->execute([$token]);
+    $bruker = $rad->fetch();
+    if (!$bruker) {
+        setcookie(REM_COOKIE, '', time() - 3600, '/', '', true, true);
+        return;
+    }
+    // Rull token (sliding window)
+    $nytt = bin2hex(random_bytes(64));
+    db()->prepare('UPDATE innlogging_tokens SET token = ?, utloper = DATE_ADD(NOW(), INTERVAL ' . REM_DAGER . ' DAY) WHERE token = ?')
+       ->execute([$nytt, $token]);
+    setcookie(REM_COOKIE, $nytt, time() + (REM_DAGER * 86400), '/', '', true, true);
+    logg_inn_bruker($bruker);
+}
+
+function husket_innlogging_sett(int $bruker_id): void {
+    $token = bin2hex(random_bytes(64));
+    db()->prepare(
+        'INSERT INTO innlogging_tokens (bruker_id, token, utloper) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ' . REM_DAGER . ' DAY))'
+    )->execute([$bruker_id, $token]);
+    setcookie(REM_COOKIE, $token, time() + (REM_DAGER * 86400), '/', '', true, true);
+}
+
+function husket_innlogging_slett(): void {
+    $token = $_COOKIE[REM_COOKIE] ?? '';
+    if ($token) {
+        db()->prepare('DELETE FROM innlogging_tokens WHERE token = ?')->execute([$token]);
+        setcookie(REM_COOKIE, '', time() - 3600, '/', '', true, true);
+    }
+}
+
+// ─── Passord-tokens (reset + engangskode) ────────────────────────────────────
+
+function passord_token_opprett(int $bruker_id, string $type): string {
+    // Slett gamle tokens av samme type for denne brukeren
+    db()->prepare('DELETE FROM passord_tokens WHERE bruker_id = ? AND type = ?')
+       ->execute([$bruker_id, $type]);
+
+    if ($type === 'otp') {
+        $token  = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $levetid = 'INTERVAL 10 MINUTE';
+    } else {
+        $token  = bin2hex(random_bytes(32));
+        $levetid = 'INTERVAL 30 MINUTE';
+    }
+
+    db()->prepare(
+        "INSERT INTO passord_tokens (bruker_id, token, type, utloper) VALUES (?, ?, ?, DATE_ADD(NOW(), {$levetid}))"
+    )->execute([$bruker_id, $token, $type]);
+
+    return $token;
+}
+
+function passord_token_hent(string $token, string $type): ?array {
+    $rad = db()->prepare(
+        'SELECT pt.*, b.navn, b.epost FROM passord_tokens pt
+         JOIN brukere b ON b.id = pt.bruker_id
+         WHERE pt.token = ? AND pt.type = ? AND pt.utloper > NOW() AND pt.brukt = 0 AND b.aktiv = 1
+         LIMIT 1'
+    );
+    $rad->execute([$token, $type]);
+    return $rad->fetch() ?: null;
+}
+
+function passord_token_bruk(int $token_id): void {
+    db()->prepare('UPDATE passord_tokens SET brukt = 1 WHERE id = ?')->execute([$token_id]);
+}
+
 // ─── Visningsnavn for spillere ───────────────────────────────────────────────
 
 function visningsnavn_generer(string $fornavn, string $etternavn): string {

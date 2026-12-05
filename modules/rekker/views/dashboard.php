@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-krev_rolle(2);
+krev_rolle(1);
+$kan_redigere = har_rolle(2);
 
 $pdo = db();
 
@@ -21,7 +22,12 @@ require __DIR__ . '/../../../includes/header.php';
 <div class="side-innhold">
     <div class="sidetopp">
         <h1 class="sidetopp__tittel">Treninger og rekker</h1>
-        <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
+        <div class="knapp-rad" style="margin-top:0">
+            <?php if ($kan_redigere): ?>
+                <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
+            <?php endif; ?>
+            <a href="<?= url('rekker/statistikk') ?>" class="knapp knapp--sekunder">Statistikk</a>
+        </div>
     </div>
 
     <?php if (empty($treninger)): ?>
@@ -72,9 +78,15 @@ require __DIR__ . '/../../../includes/header.php';
                             <?php endif; ?>
                         </td>
                         <td>
-                            <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--primaer knapp--liten">
-                                <?= $ant_rekker > 0 ? 'Rediger rekker' : 'Sett opp rekker' ?>
-                            </a>
+                            <?php if ($kan_redigere): ?>
+                                <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--primaer knapp--liten">
+                                    <?= $ant_rekker > 0 ? 'Rediger' : 'Sett opp' ?>
+                                </a>
+                            <?php elseif ($ant_rekker > 0): ?>
+                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">
+                                    Se rekker
+                                </a>
+                            <?php endif; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

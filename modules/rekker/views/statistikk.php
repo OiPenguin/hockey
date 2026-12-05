@@ -1,0 +1,205 @@
+<?php
+declare(strict_types=1);
+krev_rolle(1);
+
+$pdo = db();
+
+// Treninger per måned (siste 12 måneder)
+$treninger_per_mnd = $pdo->query(
+    "SELECT DATE_FORMAT(dato, '%Y-%m') AS mnd,
+            DATE_FORMAT(dato, '%b %Y') AS mnd_navn,
+            COUNT(*) AS antall
+     FROM treninger
+     WHERE dato >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+     GROUP BY mnd
+     ORDER BY mnd"
+)->fetchAll();
+
+// Total statistikk
+$totalt = $pdo->query(
+    "SELECT COUNT(*) AS ant_treninger,
+            COALESCE(SUM(d.ant), 0) AS tot_deltakelser,
+            COALESCE(AVG(d.ant), 0) AS snitt_deltakere
+     FROM treninger t
+     LEFT JOIN (
+         SELECT trening_id, COUNT(*) AS ant FROM deltakelse GROUP BY trening_id
+     ) d ON d.trening_id = t.id"
+)->fetch();
+
+// Topp 10 spillere (flest treninger)
+$topp_spillere = $pdo->query(
+    "SELECT s.fornavn, s.etternavn, s.visningsnavn, s.posisjon1,
+            COUNT(d.id) AS ant_treninger
+     FROM spillere s
+     JOIN deltakelse d ON d.spiller_id = s.id
+     WHERE s.aktiv = 1
+     GROUP BY s.id
+     ORDER BY ant_treninger DESC
+     LIMIT 10"
+)->fetchAll();
+
+// Siste 5 treninger med fremmøte
+$siste_treninger = $pdo->query(
+    "SELECT t.dato, t.starttid, s.navn AS sted_navn, COUNT(d.id) AS ant
+     FROM treninger t
+     LEFT JOIN steder s ON s.id = t.sted_id
+     LEFT JOIN deltakelse d ON d.trening_id = t.id
+     GROUP BY t.id
+     ORDER BY t.dato DESC
+     LIMIT 5"
+)->fetchAll();
+
+// Spillere per posisjon
+$per_posisjon = $pdo->query(
+    "SELECT COALESCE(posisjon1, 'Ukjent') AS posisjon, COUNT(*) AS antall
+     FROM spillere WHERE aktiv = 1
+     GROUP BY posisjon1
+     ORDER BY antall DESC"
+)->fetchAll();
+
+// Treningstetthet: antall treninger per uke i snitt siste 12 uker
+$uker_data = $pdo->query(
+    "SELECT COUNT(*) AS ant FROM treninger
+     WHERE dato >= DATE_SUB(CURDATE(), INTERVAL 12 WEEK)"
+)->fetchColumn();
+$snitt_per_uke = $uker_data > 0 ? round($uker_data / 12, 1) : 0;
+
+$sidetittel = 'Treningsstatistikk';
+require __DIR__ . '/../../../includes/header.php';
+?>
+<div class="side-innhold side-innhold--bred">
+    <div class="sidetopp">
+        <h1 class="sidetopp__tittel">Treningsstatistikk</h1>
+        <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
+    </div>
+
+    <!-- Nøkkeltall -->
+    <div class="statistikk-rad" style="margin-bottom:2rem">
+        <div class="statistikk-kort">
+            <span class="statistikk-kort__tall"><?= (int)$totalt['ant_treninger'] ?></span>
+            <span class="statistikk-kort__etikett">Treningsøkter totalt</span>
+        </div>
+        <div class="statistikk-kort">
+            <span class="statistikk-kort__tall"><?= number_format((float)$totalt['snitt_deltakere'], 1, ',', '') ?></span>
+            <span class="statistikk-kort__etikett">Snitt deltakere per trening</span>
+        </div>
+        <div class="statistikk-kort">
+            <span class="statistikk-kort__tall"><?= (int)$totalt['tot_deltakelser'] ?></span>
+            <span class="statistikk-kort__etikett">Deltakelser registrert</span>
+        </div>
+        <div class="statistikk-kort">
+            <span class="statistikk-kort__tall"><?= $snitt_per_uke ?></span>
+            <span class="statistikk-kort__etikett">Treninger per uke (snitt, 12 uker)</span>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem">
+
+        <!-- Treninger per måned -->
+        <div class="kort">
+            <div class="kort__tittel">Treninger per måned (siste 12 mnd)</div>
+            <?php if (empty($treninger_per_mnd)): ?>
+                <p style="color:var(--gra-500);font-size:0.9rem">Ingen data.</p>
+            <?php else: ?>
+                <div style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.75rem">
+                    <?php
+                    $maks = max(array_column($treninger_per_mnd, 'antall'));
+                    foreach ($treninger_per_mnd as $r):
+                        $bredde = $maks > 0 ? round(($r['antall'] / $maks) * 100) : 0;
+                    ?>
+                    <div style="display:flex;align-items:center;gap:0.75rem;font-size:0.85rem">
+                        <span style="min-width:70px;color:var(--gra-600)"><?= h($r['mnd_navn']) ?></span>
+                        <div style="flex:1;background:var(--gra-100);border-radius:3px;height:18px;overflow:hidden">
+                            <div style="width:<?= $bredde ?>%;background:var(--farge-primaer);height:100%;border-radius:3px"></div>
+                        </div>
+                        <span style="min-width:16px;text-align:right;font-weight:600"><?= $r['antall'] ?></span>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- Topp-deltakere -->
+        <div class="kort">
+            <div class="kort__tittel">Topp 10 – flest treninger</div>
+            <?php if (empty($topp_spillere)): ?>
+                <p style="color:var(--gra-500);font-size:0.9rem">Ingen data.</p>
+            <?php else: ?>
+                <div class="tabell-wrapper" style="margin-top:0.75rem">
+                    <table class="tabell tabell--kompakt">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Spiller</th>
+                                <th>Pos</th>
+                                <th>Treninger</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($topp_spillere as $i => $s): ?>
+                            <tr>
+                                <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
+                                <td><strong><?= h($s['visningsnavn'] ?: $s['fornavn'] . ' ' . $s['etternavn']) ?></strong></td>
+                                <td style="color:var(--gra-500)"><?= h($s['posisjon1'] ?? '–') ?></td>
+                                <td><strong><?= $s['ant_treninger'] ?></strong></td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+
+        <!-- Siste treninger -->
+        <div class="kort">
+            <div class="kort__tittel">Siste 5 treninger</div>
+            <?php if (empty($siste_treninger)): ?>
+                <p style="color:var(--gra-500);font-size:0.9rem">Ingen treninger.</p>
+            <?php else: ?>
+                <div class="tabell-wrapper" style="margin-top:0.75rem">
+                    <table class="tabell tabell--kompakt">
+                        <thead><tr><th>Dato</th><th>Sted</th><th>Deltakere</th></tr></thead>
+                        <tbody>
+                            <?php foreach ($siste_treninger as $t): ?>
+                            <tr>
+                                <td><?= h(dato_no($t['dato'])) ?></td>
+                                <td><?= $t['sted_navn'] ? h($t['sted_navn']) : '<span style="color:var(--gra-400)">–</span>' ?></td>
+                                <td><strong><?= (int)$t['ant'] ?></strong></td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- Spillere per posisjon -->
+        <div class="kort">
+            <div class="kort__tittel">Aktive spillere per posisjon</div>
+            <?php if (empty($per_posisjon)): ?>
+                <p style="color:var(--gra-500);font-size:0.9rem">Ingen data.</p>
+            <?php else: ?>
+                <div style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.75rem">
+                    <?php
+                    $maks_pos = max(array_column($per_posisjon, 'antall'));
+                    foreach ($per_posisjon as $r):
+                        $bredde = $maks_pos > 0 ? round(($r['antall'] / $maks_pos) * 100) : 0;
+                    ?>
+                    <div style="display:flex;align-items:center;gap:0.75rem;font-size:0.85rem">
+                        <span style="min-width:80px;color:var(--gra-600)"><?= h($r['posisjon']) ?></span>
+                        <div style="flex:1;background:var(--gra-100);border-radius:3px;height:18px;overflow:hidden">
+                            <div style="width:<?= $bredde ?>%;background:var(--farge-aksent);height:100%;border-radius:3px"></div>
+                        </div>
+                        <span style="min-width:16px;text-align:right;font-weight:600"><?= $r['antall'] ?></span>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+</div>
+<?php require __DIR__ . '/../../../includes/footer.php'; ?>

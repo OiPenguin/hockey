@@ -2,6 +2,21 @@
 declare(strict_types=1);
 
 return [
+    '0.2.0' => [
+        'dato'    => '2026-12-05',
+        'tittel'  => 'Auth-forbedringer, bruker-rollen og treningsstatistikk',
+        'endringer' => [
+            ['tekst' => 'Vis/skjul passord-knapp på innlogging og setup', 'type' => 'nytt'],
+            ['tekst' => 'Husk meg i 90 dager (token-basert, fungerer på tvers av enheter)', 'type' => 'nytt'],
+            ['tekst' => 'Glemt passord: tilbakestillingslenke sendt på e-post (gyldig 30 min)', 'type' => 'nytt'],
+            ['tekst' => 'Engangskode-innlogging: 6-sifret kode via e-post (gyldig 10 min)', 'type' => 'nytt'],
+            ['tekst' => 'Bruker-rollen (rolle=1) aktivert: kan se treningsliste og rekker (lesevisning)', 'type' => 'nytt'],
+            ['tekst' => 'Treningsstatistikk: nøkkeltall, treninger per måned, topp-deltakere, posisjonsoversikt', 'type' => 'nytt'],
+            ['tekst' => 'Les-bare rekke-visning (rekker/vis) for rolle=1 og utskrift', 'type' => 'nytt'],
+            ['tekst' => 'Skriv ut-knapp i rekke-editoren', 'type' => 'nytt'],
+            ['tekst' => 'Databasemigrasjon 0.2.0: innlogging_tokens + passord_tokens', 'type' => 'nytt'],
+        ],
+    ],
     '0.1.2' => [
         'dato'    => '2026-12-05',
         'tittel'  => 'Fiks: CageFS-kompatibel databasetilkobling i installer',

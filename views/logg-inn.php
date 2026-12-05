@@ -10,8 +10,9 @@ $feil = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
 
-    $epost   = strtolower(trim($_POST['epost']   ?? ''));
-    $passord = $_POST['passord'] ?? '';
+    $epost    = strtolower(trim($_POST['epost']   ?? ''));
+    $passord  = $_POST['passord'] ?? '';
+    $husk_meg = !empty($_POST['husk_meg']);
 
     if (!$epost || !$passord) {
         $feil[] = 'Fyll inn e-postadresse og passord.';
@@ -22,12 +23,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($bruker && password_verify($passord, $bruker['passord_hash'])) {
             logg_inn_bruker($bruker);
+            if ($husk_meg) {
+                husket_innlogging_sett((int)$bruker['id']);
+            }
             $redir = $_GET['redir'] ?? '';
-            // Sikker redirect: kun interne URL-er
             if ($redir && str_starts_with($redir, APP_BASE)) {
                 header('Location: ' . $redir);
             } else {
-                redirect('admin');
+                redirect(har_rolle(2) ? 'admin' : '');
             }
             exit;
         } else {
@@ -73,15 +76,47 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
             </div>
             <div class="felt">
                 <label for="passord">Passord</label>
-                <input type="password" id="passord" name="passord"
-                       autocomplete="current-password" required>
+                <div class="passord-wrapper">
+                    <input type="password" id="passord" name="passord"
+                           autocomplete="current-password" required>
+                    <button type="button" class="vis-passord-knapp" onclick="vekslePassord('passord', this)"
+                            aria-label="Vis passord">
+                        <span class="vis-ikon">👁</span>
+                    </button>
+                </div>
+            </div>
+            <div class="felt felt--rad">
+                <label class="husk-meg-etikett">
+                    <input type="checkbox" name="husk_meg" value="1">
+                    Husk meg i <?= REM_DAGER ?> dager
+                </label>
             </div>
             <button type="submit" class="knapp knapp--primaer knapp--stor" style="width:100%">
                 Logg inn
             </button>
         </form>
+
+        <div class="logg-inn-lenker">
+            <a href="<?= url('glemt-passord') ?>">Glemt passord?</a>
+            <span>·</span>
+            <a href="<?= url('engangskode') ?>">Logg inn med engangskode</a>
+        </div>
     </div>
 </main>
 <script src="<?= url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
+<script>
+function vekslePassord(id, knapp) {
+    var felt = document.getElementById(id);
+    if (felt.type === 'password') {
+        felt.type = 'text';
+        knapp.setAttribute('aria-label', 'Skjul passord');
+        knapp.querySelector('.vis-ikon').textContent = '🙈';
+    } else {
+        felt.type = 'password';
+        knapp.setAttribute('aria-label', 'Vis passord');
+        knapp.querySelector('.vis-ikon').textContent = '👁';
+    }
+}
+</script>
 </body>
 </html>

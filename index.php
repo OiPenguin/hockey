@@ -32,6 +32,9 @@ if (defined('DEBUG_MODUS') && DEBUG_MODUS) {
 // Start sikker sesjon
 sesjon_start_sikker();
 
+// Sjekk husket innlogging (cookie-token) før ruting
+husket_innlogging_sjekk();
+
 // Ruting
 $rute = trim($_GET['rute'] ?? '', '/');
 
@@ -43,6 +46,9 @@ $kjernruter = [
     ''                => __DIR__ . '/views/hjem.php',
     'logg-inn'        => __DIR__ . '/views/logg-inn.php',
     'logg-ut'         => __DIR__ . '/views/logg-ut.php',
+    'glemt-passord'   => __DIR__ . '/views/glemt-passord.php',
+    'nytt-passord'    => __DIR__ . '/views/nytt-passord.php',
+    'engangskode'     => __DIR__ . '/views/engangskode.php',
     'admin'           => __DIR__ . '/views/admin/index.php',
     'admin/brukere'   => __DIR__ . '/views/admin/brukere.php',
     'admin/brukere/rediger' => __DIR__ . '/views/admin/rediger-bruker.php',

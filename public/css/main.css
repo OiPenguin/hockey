@@ -709,6 +709,79 @@ p + p { margin-top: var(--gap-m); }
     margin-bottom: var(--gap-xl);
 }
 
+.passord-wrapper {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.passord-wrapper input {
+    flex: 1;
+}
+
+.vis-passord-knapp {
+    background: none;
+    border: 1px solid var(--gra-200);
+    border-radius: var(--radius-s);
+    padding: 0.5rem 0.6rem;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--gra-600);
+    transition: border-color 0.15s, color 0.15s;
+}
+
+.vis-passord-knapp:hover {
+    border-color: var(--farge-primaer);
+    color: var(--farge-primaer);
+}
+
+.husk-meg-etikett {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+    color: var(--gra-800);
+}
+
+.husk-meg-etikett input[type=checkbox] {
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+}
+
+.felt--rad {
+    display: flex;
+    align-items: center;
+}
+
+.logg-inn-lenker {
+    margin-top: var(--gap-l);
+    text-align: center;
+    font-size: 0.875rem;
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.logg-inn-lenker a {
+    color: var(--farge-primaer);
+}
+
+.tabell--kompakt td,
+.tabell--kompakt th {
+    padding: 0.4rem 0.6rem;
+    font-size: 0.85rem;
+}
+
+.felt__hint {
+    font-size: 0.8rem;
+    color: var(--gra-600);
+    margin-top: 0.3rem;
+}
+
 /* ─── Hjem-side ───────────────────────────────────────────────────────── */
 
 .hjem-hero {

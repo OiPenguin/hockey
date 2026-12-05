@@ -142,6 +142,9 @@ require __DIR__ . '/../../../includes/header.php';
             <?php if (!empty($deltakere)): ?>
                 <button class="knapp knapp--aksent" onclick="genererPaNytt()">↻ Regenerer</button>
             <?php endif; ?>
+            <?php if (!empty($deltakere)): ?>
+                <button class="knapp knapp--sekunder" onclick="window.print()">🖨 Skriv ut</button>
+            <?php endif; ?>
             <?php if ($kopi_tekst): ?>
                 <button class="knapp knapp--sekunder" data-kopier-knapp>📋 Kopier rekker</button>
             <?php endif; ?>

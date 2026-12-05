@@ -1,0 +1,199 @@
+<?php
+declare(strict_types=1);
+krev_rolle(1);
+
+$pdo        = db();
+$trening_id = (int)($_GET['trening_id'] ?? 0);
+
+if (!$trening_id) {
+    flash_sett('feil', 'Ingen trenings-ID oppgitt.');
+    redirect('rekker');
+}
+
+$trening = $pdo->prepare(
+    'SELECT t.*, s.navn AS sted_navn FROM treninger t LEFT JOIN steder s ON s.id = t.sted_id WHERE t.id = ?'
+);
+$trening->execute([$trening_id]);
+$trening = $trening->fetch();
+
+if (!$trening) {
+    flash_sett('feil', 'Trening ikke funnet.');
+    redirect('rekker');
+}
+
+require_once __DIR__ . '/../includes/algoritme.php';
+
+$alle_spillere = $pdo->query(
+    'SELECT id, fornavn, etternavn, visningsnavn, posisjon1, nivaa FROM spillere ORDER BY etternavn, fornavn'
+)->fetchAll();
+$alle_sp_indeks = array_column($alle_spillere, null, 'id');
+
+$lagrede_rekker = $pdo->prepare('SELECT * FROM rekker WHERE trening_id = ? ORDER BY lag_id, rekke_nr');
+$lagrede_rekker->execute([$trening_id]);
+$lagrede_rekker = $lagrede_rekker->fetchAll();
+
+$deltakere = $pdo->prepare(
+    'SELECT s.* FROM spillere s JOIN deltakelse d ON d.spiller_id = s.id WHERE d.trening_id = ? AND s.aktiv = 1'
+);
+$deltakere->execute([$trening_id]);
+$deltakere = $deltakere->fetchAll();
+
+$lag_a_navn = innstilling('lag_a_navn', 'Lag A');
+$lag_b_navn = innstilling('lag_b_navn', 'Lag B');
+
+if (!empty($lagrede_rekker)) {
+    $result = ['lag' => [], 'ventesone' => [], 'antall' => count($deltakere)];
+    for ($lag_id = 1; $lag_id <= 2; $lag_id++) {
+        $lag_rekker = array_filter($lagrede_rekker, fn($r) => (int)$r['lag_id'] === $lag_id);
+        $lag_data   = ['lag_id' => $lag_id, 'navn' => $lag_id === 1 ? $lag_a_navn : $lag_b_navn, 'rekker' => [], 'keeper' => null];
+        foreach ($lag_rekker as $r) {
+            $nr = (int)$r['rekke_nr'];
+            $lag_data['rekker'][$nr] = [
+                'venstre_back' => $r['venstre_back'] ? ($alle_sp_indeks[(int)$r['venstre_back']] ?? null) : null,
+                'hoeyre_back'  => $r['hoeyre_back']  ? ($alle_sp_indeks[(int)$r['hoeyre_back']]  ?? null) : null,
+                'venstre_wing' => $r['venstre_wing'] ? ($alle_sp_indeks[(int)$r['venstre_wing']] ?? null) : null,
+                'senter'       => $r['senter']       ? ($alle_sp_indeks[(int)$r['senter']]        ?? null) : null,
+                'hoeyre_wing'  => $r['hoeyre_wing']  ? ($alle_sp_indeks[(int)$r['hoeyre_wing']]  ?? null) : null,
+                'keeper'       => $r['keeper']       ? ($alle_sp_indeks[(int)$r['keeper']]        ?? null) : null,
+            ];
+            if ($r['keeper'] && isset($alle_sp_indeks[(int)$r['keeper']])) {
+                $lag_data['keeper'] = $alle_sp_indeks[(int)$r['keeper']];
+            }
+        }
+        $result['lag'][] = $lag_data;
+    }
+} else {
+    $result = null;
+}
+
+$visningsnavn = bygg_visningsnavn($alle_spillere);
+$kopi_tekst   = $result ? RekkeAlgoritme::til_tekst($result, $visningsnavn) : '';
+
+$posisjoner = [
+    'venstre_wing' => 'V-wing', 'senter' => 'Senter', 'hoeyre_wing' => 'H-wing',
+    'venstre_back' => 'V-back', 'hoeyre_back' => 'H-back',
+];
+
+$sidetittel = 'Rekker – ' . dato_no($trening['dato']);
+require __DIR__ . '/../../../includes/header.php';
+?>
+<div class="side-innhold side-innhold--bred">
+
+    <div class="sidetopp">
+        <div>
+            <h1 class="sidetopp__tittel">
+                Rekker – <?= h(dato_no($trening['dato'])) ?>
+                <?php if ($trening['starttid']): ?> kl. <?= h(substr($trening['starttid'], 0, 5)) ?><?php endif; ?>
+            </h1>
+            <p style="color:var(--gra-600);font-size:0.9rem">
+                <?= $trening['sted_navn'] ? h($trening['sted_navn']) . ' &nbsp;·&nbsp; ' : '' ?>
+                <?= count($deltakere) ?> deltakere
+            </p>
+        </div>
+        <div class="knapp-rad" style="margin-top:0;flex-wrap:wrap">
+            <?php if ($kopi_tekst): ?>
+                <button class="knapp knapp--sekunder" data-kopier-knapp>📋 Kopier rekker</button>
+            <?php endif; ?>
+            <button class="knapp knapp--sekunder" onclick="window.print()">🖨 Skriv ut</button>
+            <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
+        </div>
+    </div>
+
+    <?php if (!$result): ?>
+        <div class="kort" style="text-align:center;padding:2rem">
+            <p style="color:var(--gra-600)">Ingen rekker er satt opp for denne treningsøkten ennå.</p>
+        </div>
+    <?php else: ?>
+
+    <div class="rekke-wrapper">
+        <?php foreach ($result['lag'] as $lag): ?>
+        <div class="lag-kolonne">
+            <div class="lag-header">
+                <span><?= h($lag['navn']) ?></span>
+            </div>
+
+            <?php foreach ([2, 1] as $nr): ?>
+            <?php $rekke = $lag['rekker'][$nr] ?? []; ?>
+            <div class="rekke-seksjon">
+                <div class="rekke-etikett">Rekke <?= $nr ?></div>
+                <div class="posisjon-rad" style="margin-bottom:var(--gap-s)">
+                    <?php foreach (['venstre_wing', 'senter', 'hoeyre_wing'] as $pos): ?>
+                    <?php $spiller = $rekke[$pos] ?? null; ?>
+                    <div class="posisjon-slot <?= $spiller ? 'har-spiller' : '' ?>" style="pointer-events:none">
+                        <div class="posisjon-slot__etikett"><?= h($posisjoner[$pos]) ?></div>
+                        <?php if ($spiller): ?>
+                            <div class="spiller-brikke">
+                                <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
+                                <span class="spiller-brikke__nivaa"><?= $spiller['nivaa'] ?></span>
+                            </div>
+                        <?php else: ?>
+                            <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>
+                        <?php endif; ?>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <div class="posisjon-rad posisjon-rad--to">
+                    <?php foreach (['venstre_back', 'hoeyre_back'] as $pos): ?>
+                    <?php $spiller = $rekke[$pos] ?? null; ?>
+                    <div class="posisjon-slot <?= $spiller ? 'har-spiller' : '' ?>" style="pointer-events:none">
+                        <div class="posisjon-slot__etikett"><?= h($posisjoner[$pos]) ?></div>
+                        <?php if ($spiller): ?>
+                            <div class="spiller-brikke">
+                                <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
+                                <span class="spiller-brikke__nivaa"><?= $spiller['nivaa'] ?></span>
+                            </div>
+                        <?php else: ?>
+                            <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>
+                        <?php endif; ?>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endforeach; ?>
+
+            <div class="keeper-slot">
+                <?php $keeper = $lag['keeper'] ?? null; ?>
+                <div class="keeper-etikett">Keeper</div>
+                <div class="posisjon-slot <?= $keeper ? 'har-spiller' : '' ?>" style="pointer-events:none;min-width:120px">
+                    <?php if ($keeper): ?>
+                        <div class="spiller-brikke">
+                            <span class="posisjon-slot__navn"><?= h($visningsnavn[$keeper['id']] ?? $keeper['fornavn']) ?></span>
+                            <span class="spiller-brikke__nivaa"><?= $keeper['nivaa'] ?></span>
+                        </div>
+                    <?php else: ?>
+                        <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+        <?php endforeach; ?>
+    </div>
+
+    <?php if (!empty($result['ventesone'])): ?>
+    <div class="ventesone">
+        <div class="ventesone__tittel">Ventesone</div>
+        <div class="ventesone__liste">
+            <?php foreach ($result['ventesone'] as $s): ?>
+                <div class="spiller-brikke" style="pointer-events:none">
+                    <?= h($visningsnavn[$s['id']] ?? $s['fornavn']) ?>
+                    <span class="spiller-brikke__nivaa"><?= $s['nivaa'] ?></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($kopi_tekst): ?>
+    <div class="kort" style="margin-top:2rem">
+        <div class="kort__tittel" style="display:flex;justify-content:space-between;align-items:center">
+            Kopi til Spond
+            <button class="knapp knapp--sekunder knapp--liten" data-kopier-knapp>📋 Kopier</button>
+        </div>
+        <pre id="rekke-tekst-output" style="white-space:pre-wrap;font-family:var(--font-mono);font-size:0.85rem;line-height:1.6;background:var(--gra-50);padding:1rem;border-radius:var(--radius-s)"><?= h($kopi_tekst) ?></pre>
+    </div>
+    <?php endif; ?>
+
+    <?php endif; ?>
+</div>
+<script src="<?= url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
+<?php require __DIR__ . '/../../../includes/footer.php'; ?>

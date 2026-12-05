@@ -274,7 +274,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
                 <div class="felt">
                     <label>Passord</label>
-                    <input type="password" name="db_pass" value="">
+                    <div style="display:flex;gap:0.4rem;align-items:center">
+                        <input type="password" id="db_pass" name="db_pass" value="" style="flex:1">
+                        <button type="button" onclick="vekslePassord('db_pass',this)"
+                                style="background:none;border:1px solid #ccc;border-radius:5px;padding:0.5rem 0.7rem;cursor:pointer;font-size:1rem"
+                                aria-label="Vis passord">👁</button>
+                    </div>
                 </div>
                 <button class="knapp" type="submit">Test tilkobling →</button>
             </form>
@@ -304,7 +309,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
                 <div class="felt">
                     <label>Passord</label>
-                    <input type="password" name="passord">
+                    <div style="display:flex;gap:0.4rem;align-items:center">
+                        <input type="password" id="passord" name="passord" style="flex:1">
+                        <button type="button" onclick="vekslePassord('passord',this)"
+                                style="background:none;border:1px solid #ccc;border-radius:5px;padding:0.5rem 0.7rem;cursor:pointer;font-size:1rem"
+                                aria-label="Vis passord">👁</button>
+                    </div>
                     <div class="hint">Minst 10 tegn</div>
                 </div>
                 <div class="felt">
@@ -343,5 +353,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     </div>
 </div>
+<script>
+function vekslePassord(id, knapp) {
+    var felt = document.getElementById(id);
+    if (felt.type === 'password') { felt.type = 'text'; knapp.textContent = '🙈'; }
+    else { felt.type = 'password'; knapp.textContent = '👁'; }
+}
+</script>
 </body>
 </html>

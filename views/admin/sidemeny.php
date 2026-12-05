@@ -18,9 +18,10 @@ function sidemeny_lenke(string $rute, string $tittel): void {
 
     <?php if (modul_aktiv('rekker')): ?>
     <div class="admin-sidemeny__seksjon">Rekker</div>
-    <?php sidemeny_lenke('rekker',     'Oversikt'); ?>
-    <?php sidemeny_lenke('rekker/ny',  'Ny trening'); ?>
-    <?php sidemeny_lenke('rekker/arkiv', 'Arkiv'); ?>
+    <?php sidemeny_lenke('rekker',              'Oversikt'); ?>
+    <?php sidemeny_lenke('rekker/ny',           'Ny trening'); ?>
+    <?php sidemeny_lenke('rekker/arkiv',        'Arkiv'); ?>
+    <?php sidemeny_lenke('rekker/statistikk',   'Statistikk'); ?>
     <?php endif; ?>
 
     <?php if (har_rolle(3)): ?>

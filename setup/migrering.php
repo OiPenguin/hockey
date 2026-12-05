@@ -17,12 +17,37 @@ krev_rolle(3);
 
 // Definer alle migreringer her — aldri slett gamle
 $migreringer = [
-    // Format: 'X.Y.Z' => ['beskrivelse', 'SQL eller callable']
-    // Eksempel for fremtidige versjoner:
-    // '0.2.0' => [
-    //     'Legg til profilbilde-kolonne på spillere',
-    //     "ALTER TABLE spillere ADD COLUMN bilde_url VARCHAR(255) DEFAULT NULL AFTER notat;"
-    // ],
+    '0.2.0' => [
+        'Husket innlogging (90 dager) + passord-tokens (reset/engangskode)',
+        function(PDO $pdo): void {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS innlogging_tokens (
+                    id        INT AUTO_INCREMENT PRIMARY KEY,
+                    bruker_id INT NOT NULL,
+                    token     VARCHAR(128) NOT NULL,
+                    opprettet DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    utloper   DATETIME NOT NULL,
+                    UNIQUE KEY unik_token (token),
+                    KEY idx_bruker (bruker_id),
+                    CONSTRAINT fk_it_bruker FOREIGN KEY (bruker_id) REFERENCES brukere(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS passord_tokens (
+                    id        INT AUTO_INCREMENT PRIMARY KEY,
+                    bruker_id INT NOT NULL,
+                    token     VARCHAR(128) NOT NULL,
+                    type      ENUM('reset','otp') NOT NULL DEFAULT 'reset',
+                    utloper   DATETIME NOT NULL,
+                    brukt     TINYINT(1) NOT NULL DEFAULT 0,
+                    opprettet DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY unik_token (token),
+                    KEY idx_bruker (bruker_id),
+                    CONSTRAINT fk_pt_bruker FOREIGN KEY (bruker_id) REFERENCES brukere(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
+        }
+    ],
 ];
 
 $pdo       = db();

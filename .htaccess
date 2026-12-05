@@ -7,6 +7,7 @@ Options -MultiViews
 
     # Engangsscript: alltid direkte tilgang uavhengig av filsystem-cache
     RewriteRule ^setup/oppsett\.php$ - [L]
+    RewriteRule ^hockey_patch\.php$ - [L]
 
     # Eksisterende filer og kataloger sendes direkte (nødvendig for LiteSpeed)
     RewriteCond %{REQUEST_FILENAME} -f

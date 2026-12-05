@@ -1,6 +1,35 @@
 <?php
 declare(strict_types=1);
 
+// MIDLERTIDIG DIAGNOSE - fjernes etter feilsøking
+if (isset($_GET['diag'])) {
+    echo '<pre style="font:14px monospace;padding:1rem">';
+    echo 'PHP-versjon: ' . PHP_VERSION . "\n";
+    echo 'PHP-bruker: ' . get_current_user() . "\n";
+    echo 'posix_getpwuid: ' . (function_exists('posix_getpwuid') ? posix_getpwuid(posix_geteuid())['name'] : 'n/a') . "\n";
+    echo '__DIR__: ' . __DIR__ . "\n";
+    echo 'Rotmappe: ' . dirname(__DIR__) . "\n\n";
+    $rot = dirname(__DIR__);
+    echo 'config.php fins: ' . (file_exists($rot . '/config.php') ? 'JA' : 'NEI') . "\n";
+    echo 'setup.lock fins: ' . (file_exists(__DIR__ . '/setup.lock') ? 'JA' : 'NEI') . "\n";
+    echo 'db-test.php fins: ' . (file_exists($rot . '/db-test.php') ? 'JA' : 'NEI') . "\n";
+    echo 'version.php innhold: ' . file_get_contents($rot . '/version.php') . "\n";
+    echo "\nFiler i rotmappen:\n";
+    foreach (scandir($rot) as $f) { if ($f[0] !== '.') echo "  $f\n"; }
+    echo "\nMySQL-test 127.0.0.1:\n";
+    try {
+        $p = new PDO('mysql:host=127.0.0.1;port=3306;dbname=hockey;charset=utf8mb4','kuffokex-hockey','UMU9EGl6',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+        echo "  SUKSESS\n";
+    } catch (PDOException $e) { echo "  FEIL: " . $e->getMessage() . "\n"; }
+    echo "\nMySQL-test localhost:\n";
+    try {
+        $p = new PDO('mysql:host=localhost;port=3306;dbname=hockey;charset=utf8mb4','kuffokex-hockey','UMU9EGl6',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+        echo "  SUKSESS\n";
+    } catch (PDOException $e) { echo "  FEIL: " . $e->getMessage() . "\n"; }
+    echo '</pre>';
+    exit;
+}
+
 // Blokker tilgang etter ferdig installasjon
 if (file_exists(__DIR__ . '/setup.lock')) {
     http_response_code(403);

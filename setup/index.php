@@ -134,8 +134,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $d    = $_SESSION['setup_db'];
             $pdo  = test_db($d['db_host'], $d['db_port'], $d['db_navn'], $d['db_bruker'], $d['db_pass']);
             $hash = password_hash($passord, PASSWORD_BCRYPT);
-            $pdo->prepare('INSERT INTO brukere (navn, epost, passord_hash, rolle) VALUES (?, ?, ?, 3)')
-                ->execute([$navn, $epost, $hash]);
+            // Bruk eksisterende konto hvis e-posten allerede finnes
+            $pdo->prepare(
+                'INSERT INTO brukere (navn, epost, passord_hash, rolle) VALUES (?, ?, ?, 3)
+                 ON DUPLICATE KEY UPDATE navn = VALUES(navn), passord_hash = VALUES(passord_hash), rolle = 3'
+            )->execute([$navn, $epost, $hash]);
             $steg = 5;
         }
     }

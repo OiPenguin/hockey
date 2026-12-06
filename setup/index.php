@@ -19,19 +19,8 @@ $feil = [];
 function kjor_sql_sqlite(SQLite3 $db, string $sql_fil): bool {
     $sql = file_get_contents($sql_fil);
     if ($sql === false) return false;
-    $linjer = explode("\n", $sql);
-    $ren = '';
-    foreach ($linjer as $linje) {
-        $trimmet = ltrim($linje);
-        if (str_starts_with($trimmet, '--')) continue;
-        $ren .= $linje . "\n";
-    }
-    $setninger = preg_split('/;\s*(?:\r?\n|$)/m', $ren);
     try {
-        foreach ($setninger as $s) {
-            $s = trim($s);
-            if ($s !== '') $db->exec($s);
-        }
+        $db->exec($sql);
         return true;
     } catch (Exception $e) {
         error_log('install.sql feil: ' . $e->getMessage());

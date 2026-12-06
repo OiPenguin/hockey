@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // ─── SQLite3-kompatibilitetssjikt (pdo_sqlite ikke tilgjengelig på denne serveren) ───
 
-final class Sqlite3Db {
+final class HockeyDb {
     private SQLite3 $conn;
 
     public function __construct(string $path) {
@@ -16,12 +16,12 @@ final class Sqlite3Db {
         $this->conn->exec($sql);
     }
 
-    public function prepare(string $sql): Sqlite3Stmt {
-        return new Sqlite3Stmt($this->conn->prepare($sql), $this->conn);
+    public function prepare(string $sql): HockeyDbStmt {
+        return new HockeyDbStmt($this->conn->prepare($sql), $this->conn);
     }
 
-    public function query(string $sql): Sqlite3Stmt {
-        $s = new Sqlite3Stmt($this->conn->prepare($sql), $this->conn);
+    public function query(string $sql): HockeyDbStmt {
+        $s = new HockeyDbStmt($this->conn->prepare($sql), $this->conn);
         $s->execute();
         return $s;
     }
@@ -31,7 +31,7 @@ final class Sqlite3Db {
     }
 }
 
-final class Sqlite3Stmt {
+final class HockeyDbStmt {
     private SQLite3Stmt $stmt;
     private SQLite3 $conn;
     private mixed $result = null;
@@ -96,11 +96,11 @@ final class Sqlite3Stmt {
 
 // ─── Databasetilkobling ───────────────────────────────────────────────────────
 
-function db(): Sqlite3Db {
+function db(): HockeyDb {
     static $db = null;
     if ($db !== null) return $db;
     try {
-        $db = new Sqlite3Db(DB_PATH);
+        $db = new HockeyDb(DB_PATH);
         $db->exec('PRAGMA foreign_keys = ON');
         $db->exec('PRAGMA journal_mode = WAL');
         $db->exec('PRAGMA synchronous = NORMAL');

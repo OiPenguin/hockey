@@ -16,10 +16,9 @@ $feil = [];
 
 // ─── Hjelpefunksjoner ────────────────────────────────────────────────────────
 
-function kjor_sql_sqlite(PDO $pdo, string $sql_fil): bool {
+function kjor_sql_sqlite(SQLite3 $db, string $sql_fil): bool {
     $sql = file_get_contents($sql_fil);
     if ($sql === false) return false;
-    // Fjern enkeltlinjekommentarer og del på semikolon
     $linjer = explode("\n", $sql);
     $ren = '';
     foreach ($linjer as $linje) {
@@ -27,15 +26,14 @@ function kjor_sql_sqlite(PDO $pdo, string $sql_fil): bool {
         if (str_starts_with($trimmet, '--')) continue;
         $ren .= $linje . "\n";
     }
-    // Del på ; etterfulgt av linjeskift eller slutten
     $setninger = preg_split('/;\s*(?:\r?\n|$)/m', $ren);
     try {
         foreach ($setninger as $s) {
             $s = trim($s);
-            if ($s !== '') $pdo->exec($s);
+            if ($s !== '') $db->exec($s);
         }
         return true;
-    } catch (PDOException $e) {
+    } catch (Exception $e) {
         error_log('install.sql feil: ' . $e->getMessage());
         return false;
     }
@@ -91,19 +89,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (empty($feil)) {
                 try {
-                    $pdo = new PDO('sqlite:' . $db_sti, null, null, [
-                        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                    ]);
-                    $pdo->exec('PRAGMA foreign_keys = ON');
-                    $pdo->exec('PRAGMA journal_mode = WAL');
-                } catch (PDOException $e) {
+                    $db = new SQLite3($db_sti);
+                    $db->enableExceptions(true);
+                    $db->exec('PRAGMA foreign_keys = ON');
+                    $db->exec('PRAGMA journal_mode = WAL');
+                } catch (Exception $e) {
                     $feil[] = 'Klarte ikke opprette SQLite-databasen: ' . $e->getMessage();
                 }
             }
 
             if (empty($feil)) {
-                if (!kjor_sql_sqlite($pdo, __DIR__ . '/install.sql')) {
+                if (!kjor_sql_sqlite($db, __DIR__ . '/install.sql')) {
                     $feil[] = 'Klarte ikke opprette databasetabeller. Sjekk at install.sql finnes og er korrekt.';
                 }
             }
@@ -111,16 +107,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (empty($feil)) {
                 $hash = password_hash($passord, PASSWORD_BCRYPT);
                 try {
-                    $pdo->prepare(
+                    $stmt = $db->prepare(
                         'INSERT INTO brukere (navn, epost, passord_hash, rolle) VALUES (?, ?, ?, 3)
                          ON CONFLICT(epost) DO UPDATE SET navn = excluded.navn, passord_hash = excluded.passord_hash, rolle = 3'
-                    )->execute([$navn, $epost, $hash]);
+                    );
+                    $stmt->bindValue(1, $navn, SQLITE3_TEXT);
+                    $stmt->bindValue(2, $epost, SQLITE3_TEXT);
+                    $stmt->bindValue(3, $hash, SQLITE3_TEXT);
+                    $stmt->execute();
 
-                    $pdo->prepare(
+                    $stmt2 = $db->prepare(
                         "INSERT INTO innstillinger (nokkel, verdi) VALUES ('sitenavn', ?)
                          ON CONFLICT(nokkel) DO UPDATE SET verdi = excluded.verdi"
-                    )->execute([$sitenavn]);
-                } catch (PDOException $e) {
+                    );
+                    $stmt2->bindValue(1, $sitenavn, SQLITE3_TEXT);
+                    $stmt2->execute();
+                } catch (Exception $e) {
                     $feil[] = 'Klarte ikke opprette bruker: ' . $e->getMessage();
                 }
             }

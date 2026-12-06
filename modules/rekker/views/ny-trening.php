@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     try {
                         $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)')
                             ->execute([$trening_id, $spiller['id']]);
-                    } catch (PDOException $e) {
+                    } catch (Exception $e) {
                         // Ignorer
                     }
                 }

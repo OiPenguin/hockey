@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'del
             try {
                 $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)')
                     ->execute([$trening_id, $spiller_id]);
-            } catch (PDOException $e) {}
+            } catch (Exception $e) {}
         } elseif ($deltaker_hndl === 'fjern') {
             $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ? AND spiller_id = ?')
                 ->execute([$trening_id, $spiller_id]);

@@ -1,30 +1,114 @@
 <?php
 declare(strict_types=1);
 
-// ─── PDO-tilkobling ───────────────────────────────────────────────────────────
+// ─── SQLite3-kompatibilitetssjikt (pdo_sqlite ikke tilgjengelig på denne serveren) ───
 
-function db(): PDO {
-    static $pdo = null;
-    if ($pdo !== null) return $pdo;
+final class Sqlite3Db {
+    private SQLite3 $conn;
+
+    public function __construct(string $path) {
+        $this->conn = new SQLite3($path);
+        $this->conn->enableExceptions(true);
+        $this->conn->busyTimeout(3000);
+    }
+
+    public function exec(string $sql): void {
+        $this->conn->exec($sql);
+    }
+
+    public function prepare(string $sql): Sqlite3Stmt {
+        return new Sqlite3Stmt($this->conn->prepare($sql), $this->conn);
+    }
+
+    public function query(string $sql): Sqlite3Stmt {
+        $s = new Sqlite3Stmt($this->conn->prepare($sql), $this->conn);
+        $s->execute();
+        return $s;
+    }
+
+    public function lastInsertId(): string {
+        return (string)$this->conn->lastInsertRowID();
+    }
+}
+
+final class Sqlite3Stmt {
+    private SQLite3Stmt $stmt;
+    private SQLite3 $conn;
+    private mixed $result = null;
+
+    public function __construct(SQLite3Stmt $stmt, SQLite3 $conn) {
+        $this->stmt = $stmt;
+        $this->conn = $conn;
+    }
+
+    public function execute(?array $params = null): bool {
+        $this->stmt->reset();
+        if ($params) {
+            $i = 1;
+            foreach ($params as $k => $v) {
+                if (is_int($k)) {
+                    $this->stmt->bindValue($i++, $v, $this->sqliteType($v));
+                } else {
+                    $key = str_starts_with($k, ':') ? $k : ':' . $k;
+                    $this->stmt->bindValue($key, $v, $this->sqliteType($v));
+                }
+            }
+        }
+        $this->result = $this->stmt->execute();
+        return $this->result !== false;
+    }
+
+    public function fetch(int $mode = 0): array|false {
+        return ($this->result instanceof SQLite3Result)
+            ? ($this->result->fetchArray(SQLITE3_ASSOC) ?: false)
+            : false;
+    }
+
+    public function fetchAll(int $mode = 0): array {
+        $rows = [];
+        if ($this->result instanceof SQLite3Result) {
+            while ($row = $this->result->fetchArray(SQLITE3_ASSOC)) {
+                $rows[] = $row;
+            }
+        }
+        return $rows;
+    }
+
+    public function fetchColumn(int $col = 0): mixed {
+        if (!($this->result instanceof SQLite3Result)) return false;
+        $row = $this->result->fetchArray(SQLITE3_NUM);
+        return ($row !== false) ? ($row[$col] ?? false) : false;
+    }
+
+    public function rowCount(): int {
+        return $this->conn->changes();
+    }
+
+    private function sqliteType(mixed $v): int {
+        return match(true) {
+            is_int($v)   => SQLITE3_INTEGER,
+            is_float($v) => SQLITE3_FLOAT,
+            is_null($v)  => SQLITE3_NULL,
+            default      => SQLITE3_TEXT,
+        };
+    }
+}
+
+// ─── Databasetilkobling ───────────────────────────────────────────────────────
+
+function db(): Sqlite3Db {
+    static $db = null;
+    if ($db !== null) return $db;
     try {
-        $pdo = new PDO(
-            'sqlite:' . DB_PATH,
-            null,
-            null,
-            [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            ]
-        );
-        $pdo->exec('PRAGMA foreign_keys = ON');
-        $pdo->exec('PRAGMA journal_mode = WAL');
-        $pdo->exec('PRAGMA synchronous = NORMAL');
-        $pdo->exec('PRAGMA busy_timeout = 3000');
-    } catch (PDOException $e) {
+        $db = new Sqlite3Db(DB_PATH);
+        $db->exec('PRAGMA foreign_keys = ON');
+        $db->exec('PRAGMA journal_mode = WAL');
+        $db->exec('PRAGMA synchronous = NORMAL');
+    } catch (Exception $e) {
         error_log('Databasefeil: ' . $e->getMessage());
         die('Tjenesten er midlertidig utilgjengelig. Prøv igjen senere.');
     }
-    return $pdo;
+    return $db;
 }
 
 // ─── Sesjonshåndtering ────────────────────────────────────────────────────────
@@ -192,7 +276,7 @@ function innstilling(string $nokkel, string $standard = ''): string {
         try {
             $rows  = db()->query('SELECT nokkel, verdi FROM innstillinger')->fetchAll();
             $cache = array_column($rows, 'verdi', 'nokkel');
-        } catch (PDOException $e) {
+        } catch (Exception $e) {
             $cache = [];
         }
     }

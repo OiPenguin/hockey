@@ -19,7 +19,7 @@ krev_rolle(3);
 $migreringer = [
     '0.2.0' => [
         'Husket innlogging (90 dager) + passord-tokens (reset/engangskode)',
-        function(PDO $pdo): void {
+        function(Sqlite3Db $pdo): void {
             $pdo->exec("
                 CREATE TABLE IF NOT EXISTS innlogging_tokens (
                     id        INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -44,7 +44,7 @@ $migreringer = [
     ],
     '0.3.0' => [
         'SQLite-migrering: ingen skjemaendringer (tabeller opprettet fra install.sql)',
-        function(PDO $pdo): void {
+        function(Sqlite3Db $pdo): void {
             // Sikrer at db_versjon er satt til 3
         }
     ],
@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_valider()) {
             }
             innstilling_sett('db_versjon', (string)$nr);
             $kjort[] = "v{$versjon}: {$beskrivelse}";
-        } catch (PDOException $e) {
+        } catch (Exception $e) {
             $feil[] = "v{$versjon} feilet: " . $e->getMessage();
             break;
         }

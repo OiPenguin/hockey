@@ -27,11 +27,9 @@ if (!is_dir($rot . '/data')) {
 // Opprett SQLite-databasen og kjør install.sql hvis den ikke finnes
 if (!file_exists($db_sti) && file_exists($install_sql)) {
     try {
-        $pdo = new PDO('sqlite:' . $db_sti, null, null, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        ]);
-        $pdo->exec('PRAGMA foreign_keys = ON');
-        $pdo->exec('PRAGMA journal_mode = WAL');
+        $db = new SQLite3($db_sti);
+        $db->exec('PRAGMA foreign_keys = ON');
+        $db->exec('PRAGMA journal_mode = WAL');
 
         $sql = file_get_contents($install_sql);
         if ($sql) {
@@ -43,10 +41,11 @@ if (!file_exists($db_sti) && file_exists($install_sql)) {
             }
             foreach (preg_split('/;\s*(?:\r?\n|$)/m', $ren) as $s) {
                 $s = trim($s);
-                if ($s !== '') @$pdo->exec($s);
+                if ($s !== '') { try { $db->exec($s); } catch (Exception $ignored) {} }
             }
         }
-        unset($pdo);
+        $db->close();
+        unset($db);
     } catch (Exception $e) {
         @error_log('bootstrap.php SQLite-feil: ' . $e->getMessage());
     }

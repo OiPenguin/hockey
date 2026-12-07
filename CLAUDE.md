@@ -190,33 +190,64 @@ Kjør migrering etter versjonsbump: https://lak.kvisle.no/hockey/setup/migrering
 
 ---
 
+## Deploy-prosedyre (uten git på serveren)
+
+Serveren (CageFS) har ikke git. Deploy gjøres slik:
+
+### 1. Fullt deploy fra GitHub (etter mange endringer)
+
+```bash
+# Token: substr(sha256(APP_SECRET . 'pull_deploy'), 0, 20)
+# Regn ut: python3 -c "import hashlib; print(hashlib.sha256(('SECRET'+'pull_deploy').encode()).hexdigest()[:20])"
+curl -sS "https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN"
+```
+
+`deploy/pull.php` laster ned `main.zip` fra GitHub, ekstraherer og kopierer alle filer
+(bevarer `config.php`, `data/`, `.user.ini`, `auto_patch.php`).
+
+### 2. Enkeltfil til server
+
+```bash
+ssh kuffokex@lak.kvisle.no "~/bin/curl -k -sS -o ~/lak.kvisle.no/hockey/FIL 'https://raw.githubusercontent.com/OiPenguin/hockey/main/FIL' && echo OK"
+```
+
+### 3. Migrering etter versjonsbump
+
+```
+https://lak.kvisle.no/hockey/setup/migrering.php
+```
+Krever superadmin-innlogging. Hvis appen er nede (bootstrap-deadlock), bruk:
+```bash
+# Token: substr(sha256(APP_SECRET . 'migrate_emergency'), 0, 20)
+curl -sS "https://lak.kvisle.no/hockey/setup/migrate_emergency.php?t=TOKEN"
+```
+
+---
+
 ## VIKTIG: Serverbegrensninger på lak.kvisle.no
 
 **Alltid sjekk disse begrensningene før du foreslår operasjoner.**
 
 ### OPcache (LiteSpeed, validate_timestamps=0)
 
-Endringer i eksisterende PHP-filer vises IKKE uten OPcache-reset. Eneste pålitelige løsning er **LiteSpeed-restart via hostingleverandøren**.
+LiteSpeed har delt OPcache (`validate_timestamps=0`). Hver worker har lokale kopier av bytecode.
+`opcache_reset()` tømmer kun den kallende workeren.
 
-**Fungerer IKKE:**
-- `opcache_reset()` fra web-PHP (multi-worker, kun én tømmes)
-- Plesk PHP-innstillingsendring (restarter ikke workers)
-- «Run PHP as»-bytte FastCGI → CGI (bekreftet utilgjengelig 07.12.2026)
-- .htaccess-endringer (caches av LiteSpeed)
-- SSH service/systemctl-kommandoer (blokkert av chrootsh)
+**`.user.ini` med `auto_prepend_file`** er den pålitelige løsningen — `auto_patch.php` kjøres
+automatisk før HVER request av ALLE workers og kaller `opcache_invalidate(fil, true)` på alle PHP-filer.
+Resultatet: første request fra en gitt worker etter deploy laster fersk kode fra disk.
 
 **Fungerer:**
-- Nye PHP-filer som aldri har vært i OPcache (men kun om stat-cachen er fersk)
-- PHP CLI via SSH (PHP 7.2.24, ikke 8.3)
+- `auto_patch.php` via `.user.ini auto_prepend_file` (bekreftet, X-Patch-header i response)
+- `deploy/pull.php` for å kopiere nye filer (bekreftet 07.12.2026)
+- `setup/migrate_emergency.php` for nødmigrering uten login
 
-### OPcache-nødscript
-
-`opcache-reset.php` i rotkatalogen kan brukes som nødscript:
-1. SSH: `cat ~/lak.kvisle.no/hockey/config.php` – finn `APP_SECRET`-verdien
-2. Regn ut token: `php -r "echo substr(hash('sha256', 'DIN_APP_SECRET' . 'opcache'), 0, 20);"`
-3. Åpne: `https://lak.kvisle.no/hockey/opcache-reset.php?t=TOKEN`
-
-Når ny kode er aktiv: Admin → Innstillinger → «Tøm OPcache» for fremtidige deploys.
+**Fungerer IKKE:**
+- Port 7080: kjører Apache (ikke LiteSpeed admin), ingen restart-API
+- `pcntl_fork()`: ikke tilgjengelig i web-PHP
+- `/proc`: blokkert av CageFS
+- SSH service/systemctl: blokkert av chrootsh
+- LiteSpeed PID-filer: finnes ikke i standard stier
 
 ---
 

@@ -1,8 +1,13 @@
-# Kun webhook.php skal være tilgjengelig
+# Kun webhook.php og pull.php skal være tilgjengelig
 Order allow,deny
 Deny from all
 
 <Files "webhook.php">
+    Order allow,deny
+    Allow from all
+</Files>
+
+<Files "pull.php">
     Order allow,deny
     Allow from all
 </Files>

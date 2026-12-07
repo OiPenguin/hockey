@@ -172,6 +172,75 @@ if ($db_versjon < 100) {
     echo "Migrering 1.0.0 ferdig.\n";
 }
 
+// --- Migrering 1.0.1 (versjon 101) ---
+if ($db_versjon < 101) {
+    $db->exec('PRAGMA foreign_keys = OFF');
+
+    if (!$finnes('lag_spillere')) {
+        $run('lag_spillere', "CREATE TABLE lag_spillere (
+            id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+            lag_id                  INTEGER NOT NULL REFERENCES lag(id) ON DELETE CASCADE,
+            spiller_id              INTEGER NOT NULL REFERENCES spillere(id) ON DELETE CASCADE,
+            bruker_id               INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
+            nivaa                   INTEGER NOT NULL DEFAULT 5,
+            posisjon1               TEXT    DEFAULT NULL,
+            posisjon2               TEXT    DEFAULT NULL,
+            posisjon3               TEXT    DEFAULT NULL,
+            spillerstatus           TEXT    NOT NULL DEFAULT 'lag'
+                                    CHECK(spillerstatus IN ('lag','gjest','passiv','lagledelse')),
+            foretrukket_medspiller1 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+            foretrukket_medspiller2 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+            aktiv                   INTEGER NOT NULL DEFAULT 1,
+            opprettet               TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+            endret                  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+            UNIQUE(lag_id, spiller_id)
+        )");
+    } else {
+        $kjort[] = 'lag_spillere finnes allerede';
+    }
+
+    // Flytt per-lag-data fra spillere → lag_spillere (bare om spillere har lag_id)
+    if ($kolonne_finnes('spillere', 'lag_id')) {
+        $run('kopier til lag_spillere', "INSERT OR IGNORE INTO lag_spillere
+            (lag_id, spiller_id, bruker_id, nivaa, posisjon1, posisjon2, posisjon3,
+             spillerstatus, foretrukket_medspiller1, foretrukket_medspiller2, aktiv)
+            SELECT lag_id, id, bruker_id, nivaa, posisjon1, posisjon2, posisjon3,
+                   spillerstatus, foretrukket_medspiller1, foretrukket_medspiller2, aktiv
+            FROM spillere
+            WHERE lag_id IS NOT NULL");
+
+        // Bygg ny global spillere-tabell
+        $run('spillere_global', "CREATE TABLE spillere_global (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            fornavn      TEXT    NOT NULL,
+            etternavn    TEXT    NOT NULL,
+            visningsnavn TEXT    DEFAULT NULL,
+            epost        TEXT    DEFAULT NULL,
+            telefon      TEXT    DEFAULT NULL,
+            bilde        TEXT    DEFAULT NULL,
+            notat        TEXT    DEFAULT NULL,
+            aktiv        INTEGER NOT NULL DEFAULT 1,
+            opprettet    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+            endret       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+        )");
+        $run('kopier spillere global', "INSERT INTO spillere_global
+            (id, fornavn, etternavn, visningsnavn, epost, telefon, bilde, notat, aktiv, opprettet, endret)
+            SELECT id, fornavn, etternavn, visningsnavn, epost, telefon, bilde, notat, aktiv, opprettet, endret
+            FROM spillere");
+        $run('drop spillere', 'DROP TABLE spillere');
+        $run('rename spillere_global', 'ALTER TABLE spillere_global RENAME TO spillere');
+        $run('trigger spillere_endret', "CREATE TRIGGER spillere_endret AFTER UPDATE ON spillere FOR EACH ROW
+            BEGIN UPDATE spillere SET endret = datetime('now', 'localtime') WHERE id = NEW.id; END");
+    } else {
+        $kjort[] = 'spillere har ikke lag_id – hopper over dataflytting';
+    }
+
+    $db->exec('PRAGMA foreign_keys = ON');
+    $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES (1,'db_versjon','101')");
+    $db_versjon = 101;
+    echo "Migrering 1.0.1 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

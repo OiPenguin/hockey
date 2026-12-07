@@ -16,6 +16,11 @@ $_logo_url      = logo_url();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
+    <meta name="theme-color" content="<?= h($_primaerfarge) ?>">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="<?= h($_sitenavn) ?>">
+    <link rel="manifest" href="<?= url('manifest.json') ?>">
     <title><?= $_sidetittel ?></title>
     <?php if ($_logo_url): ?>
         <link rel="icon" href="<?= h($_logo_url) ?>">

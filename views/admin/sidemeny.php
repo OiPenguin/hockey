@@ -2,34 +2,30 @@
 declare(strict_types=1);
 $aktiv_rute = trim($_GET['rute'] ?? '', '/');
 
-function sidemeny_lenke(string $rute, string $tittel): void {
-    global $aktiv_rute;
-    $er_aktiv = $aktiv_rute === $rute ? ' aktiv' : '';
-    echo '<a href="' . url($rute) . '" class="' . $er_aktiv . '">' . h($tittel) . '</a>';
+if (!function_exists('sidemeny_lenke')) {
+    function sidemeny_lenke(string $rute, string $tittel): void {
+        global $aktiv_rute;
+        $er_aktiv = $aktiv_rute === $rute ? ' aktiv' : '';
+        echo '<a href="' . url($rute) . '" class="' . $er_aktiv . '">' . h($tittel) . '</a>';
+    }
 }
 ?>
 <nav class="admin-sidemeny" aria-label="Adminnavigasjon">
-    <div class="admin-sidemeny__seksjon">Oversikt</div>
-    <?php sidemeny_lenke('admin', 'Dashboard'); ?>
-
     <div class="admin-sidemeny__seksjon">Spillere</div>
     <?php sidemeny_lenke('admin/spillere', 'Spillerliste'); ?>
     <?php sidemeny_lenke('admin/import',   'Importer spillere'); ?>
+    <?php sidemeny_lenke('admin/del',      'Del med spillere'); ?>
 
-    <?php if (modul_aktiv('rekker')): ?>
-    <div class="admin-sidemeny__seksjon">Rekker</div>
-    <?php sidemeny_lenke('rekker',              'Oversikt'); ?>
-    <?php sidemeny_lenke('rekker/ny',           'Ny trening'); ?>
-    <?php sidemeny_lenke('rekker/arkiv',        'Arkiv'); ?>
-    <?php sidemeny_lenke('rekker/statistikk',   'Statistikk'); ?>
-    <?php endif; ?>
+    <div class="admin-sidemeny__seksjon">Konto</div>
+    <?php sidemeny_lenke('min-profil', 'Min profil'); ?>
 
     <?php if (har_rolle(3)): ?>
     <div class="admin-sidemeny__seksjon">System</div>
-    <?php sidemeny_lenke('admin/brukere',      'Adminbrukere'); ?>
+    <?php sidemeny_lenke('admin/brukere',       'Adminbrukere'); ?>
     <?php sidemeny_lenke('admin/innstillinger', 'Innstillinger'); ?>
+    <?php sidemeny_lenke('admin/logo',          'Logo'); ?>
     <?php sidemeny_lenke('admin/moduler',       'Moduler'); ?>
-    <?php sidemeny_lenke('hjelp',               'Hjelp / om'); ?>
-    <?php sidemeny_lenke('setup/migrering',     'Migrering'); ?>
+    <?php sidemeny_lenke('admin/migrering',     'Migrering'); ?>
+    <?php sidemeny_lenke('admin/hjelp',         'Hjelp / om'); ?>
     <?php endif; ?>
 </nav>

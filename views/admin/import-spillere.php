@@ -124,30 +124,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ── Faktisk import ───────────────────────────────────────────────────────
     if ($handling === 'importer' && empty($feil) && !empty($forhan)) {
         $lag_id = aktiv_lag_id();
+        // Sjekk om spiller allerede er i dette laget (via lag_spillere-join)
         $stmt_sjekk = $pdo->prepare(
-            'SELECT id FROM spillere WHERE lag_id = ? AND fornavn = ? AND etternavn = ? LIMIT 1'
+            'SELECT s.id FROM spillere s
+             JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+             WHERE s.fornavn = ? AND s.etternavn = ? LIMIT 1'
         );
-        $stmt_insert = $pdo->prepare(
-            'INSERT INTO spillere (lag_id, fornavn, etternavn, visningsnavn, epost, telefon,
-             posisjon1, posisjon2, posisjon3, nivaa, spillerstatus, notat)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        // Sjekk om personen finnes globalt (men ikke i dette laget)
+        $stmt_global_sjekk = $pdo->prepare(
+            'SELECT id FROM spillere WHERE fornavn = ? AND etternavn = ? LIMIT 1'
+        );
+        $stmt_insert_spiller = $pdo->prepare(
+            'INSERT INTO spillere (fornavn, etternavn, visningsnavn, epost, telefon, notat)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $stmt_insert_lag_sp = $pdo->prepare(
+            'INSERT OR IGNORE INTO lag_spillere
+             (lag_id, spiller_id, posisjon1, posisjon2, posisjon3, nivaa, spillerstatus)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
 
         $n_ny  = 0;
         $n_dup = 0;
 
         foreach ($forhan as $r) {
+            // Allerede i dette laget?
             $stmt_sjekk->execute([$lag_id, $r['fornavn'], $r['etternavn']]);
             if ($stmt_sjekk->fetch()) {
                 $n_dup++;
                 continue;
             }
-            $stmt_insert->execute([
-                $lag_id,
-                $r['fornavn'], $r['etternavn'], $r['visningsnavn'],
-                $r['epost'], $r['telefon'],
+            // Finnes globalt (i annet lag)?
+            $stmt_global_sjekk->execute([$r['fornavn'], $r['etternavn']]);
+            $eksisterende = $stmt_global_sjekk->fetch();
+            if ($eksisterende) {
+                $spiller_id = $eksisterende['id'];
+            } else {
+                $stmt_insert_spiller->execute([
+                    $r['fornavn'], $r['etternavn'], $r['visningsnavn'],
+                    $r['epost'], $r['telefon'], $r['notat']
+                ]);
+                $spiller_id = $pdo->lastInsertId();
+            }
+            $stmt_insert_lag_sp->execute([
+                $lag_id, $spiller_id,
                 $r['posisjon1'], $r['posisjon2'], $r['posisjon3'],
-                $r['nivaa'], $r['spillerstatus'], $r['notat']
+                $r['nivaa'], $r['spillerstatus']
             ]);
             $n_ny++;
         }

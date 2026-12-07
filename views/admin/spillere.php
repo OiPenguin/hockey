@@ -24,15 +24,27 @@ $vis_inaktive = isset($_GET['inaktive']);
 $lag_id = aktiv_lag_id();
 $aktiv_filter = $vis_inaktive ? '' : ' AND aktiv = 1';
 
+$aktiv_filter_sql = $vis_inaktive ? '' : ' AND ls.aktiv = 1';
 $stmt = $pdo->prepare(
-    "SELECT * FROM spillere WHERE lag_id = ? {$aktiv_filter} ORDER BY {$sorter_felt} {$sorter_ret}, fornavn ASC"
+    "SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.epost, s.telefon,
+            ls.nivaa, ls.posisjon1, ls.spillerstatus,
+            ls.foretrukket_medspiller1, ls.foretrukket_medspiller2,
+            ls.aktiv, ls.bruker_id
+     FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+     WHERE s.aktiv = 1 {$aktiv_filter_sql}
+     ORDER BY {$sorter_felt} {$sorter_ret}, s.fornavn ASC"
 );
 $stmt->execute([$lag_id]);
 $spillere = $stmt->fetchAll();
 
 // Hent spillernavn for medspiller-oppslag
 $alle_spillernavn = [];
-$sn_stmt = $pdo->prepare('SELECT id, fornavn, etternavn FROM spillere WHERE lag_id = ? AND aktiv = 1');
+$sn_stmt = $pdo->prepare(
+    'SELECT s.id, s.fornavn, s.etternavn FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+     WHERE s.aktiv = 1'
+);
 $sn_stmt->execute([$lag_id]);
 foreach ($sn_stmt->fetchAll() as $s) {
     $alle_spillernavn[$s['id']] = $s['fornavn'] . ' ' . $s['etternavn'];

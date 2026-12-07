@@ -3,7 +3,7 @@ declare(strict_types=1);
 krev_rolle(3);
 
 $pdo  = db();
-$lags = $pdo->query('SELECT l.*, COUNT(s.id) AS ant_spillere FROM lag l LEFT JOIN spillere s ON s.lag_id = l.id GROUP BY l.id ORDER BY l.id')->fetchAll();
+$lags = $pdo->query('SELECT l.*, COUNT(ls.id) AS ant_spillere FROM lag l LEFT JOIN lag_spillere ls ON ls.lag_id = l.id AND ls.aktiv = 1 GROUP BY l.id ORDER BY l.id')->fetchAll();
 
 $sidetittel = 'Lag';
 require __DIR__ . '/../../includes/header.php';

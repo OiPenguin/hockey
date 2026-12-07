@@ -68,7 +68,8 @@ Alle views henter `aktiv_lag_id()` og filtrerer DB-spørringer på `lag_id`.
 |---|---|
 | `lag` | Hockey-team (slug, navn, aktiv) |
 | `brukere` | Admin-logins (lag_id=NULL for superadmin) |
-| `spillere` | Alle spillere med nøkkeldata (lag_id FK) |
+| `spillere` | Globale individer (navn, kontakt, bilde, notat) – ikke per-lag |
+| `lag_spillere` | Per-lag spillerdata (nivå, posisjon, status, foretrukne medspillere, bruker_id) |
 | `steder` | Treningssteder (lag_id=NULL for delte steder) |
 | `treninger` | Treningsøkter (lag_id FK) |
 | `deltakelse` | Spillere per trening |
@@ -76,6 +77,20 @@ Alle views henter `aktiv_lag_id()` og filtrerer DB-spørringer på `lag_id`.
 | `innstillinger` | Nøkkel/verdi per lag (UNIQUE lag_id+nokkel) |
 | `innlogging_tokens` | Husket innlogging (90 dager, per enhet) |
 | `passord_tokens` | Passord-reset-lenker (type='reset') og engangskoder (type='otp') |
+
+### Spillere-arkitektur (v0.7.0)
+
+Spillere er globale individer — samme person kan spille i flere lag. Per-lag data
+(rating, posisjoner, status, foretrukne medspillere) lagres i `lag_spillere`.
+
+Alle views og moduler JOINer alltid begge tabeller:
+```sql
+SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn,
+       ls.nivaa, ls.posisjon1, ls.spillerstatus
+FROM spillere s
+JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+WHERE s.aktiv = 1 AND ls.aktiv = 1
+```
 
 ---
 

@@ -7,18 +7,24 @@ $id     = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $lag_id = aktiv_lag_id();
 $spiller = null;
 if ($id) {
-    $s_stmt = $pdo->prepare('SELECT * FROM spillere WHERE id = ? AND lag_id = ?');
-    $s_stmt->execute([$id, $lag_id]);
+    $s_stmt = $pdo->prepare(
+        'SELECT s.*, ls.nivaa, ls.posisjon1, ls.posisjon2, ls.posisjon3,
+                ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2,
+                ls.bruker_id, ls.aktiv AS lag_aktiv
+         FROM spillere s
+         JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+         WHERE s.id = ?'
+    );
+    $s_stmt->execute([$lag_id, $id]);
     $spiller = $s_stmt->fetch();
     if (!$spiller) {
-        flash_sett('feil', 'Spiller ikke funnet.');
+        flash_sett('feil', 'Spiller ikke funnet i dette laget.');
         redirect('admin/spillere');
     }
 }
 $er_ny = !$id;
 
 $feil = [];
-$posisjoner = ['', 'keeper', 'venstre_back', 'hoeyre_back', 'venstre_wing', 'senter', 'hoeyre_wing'];
 $posisjon_navn = [
     'keeper'       => 'Keeper',
     'venstre_back' => 'Venstre back',
@@ -27,7 +33,11 @@ $posisjon_navn = [
     'senter'       => 'Senter',
     'hoeyre_wing'  => 'Høyre ving',
 ];
-$sp_stmt = $pdo->prepare('SELECT id, fornavn, etternavn FROM spillere WHERE lag_id = ? AND aktiv = 1 ORDER BY etternavn, fornavn');
+$sp_stmt = $pdo->prepare(
+    'SELECT s.id, s.fornavn, s.etternavn FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+     WHERE s.aktiv = 1 ORDER BY s.etternavn, s.fornavn'
+);
 $sp_stmt->execute([$lag_id]);
 $alle_spillere = $sp_stmt->fetchAll();
 $alle_brukere  = $pdo->query('SELECT id, navn, epost FROM brukere WHERE aktiv = 1 ORDER BY navn')->fetchAll();
@@ -62,23 +72,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($feil)) {
+        $global = [
+            'fornavn'      => $data['fornavn'],
+            'etternavn'    => $data['etternavn'],
+            'visningsnavn' => $data['visningsnavn'],
+            'epost'        => $data['epost'],
+            'telefon'      => $data['telefon'],
+            'notat'        => $data['notat'],
+            'aktiv'        => $data['aktiv'],
+        ];
+        $lag_sp = [
+            'posisjon1'               => $data['posisjon1'],
+            'posisjon2'               => $data['posisjon2'],
+            'posisjon3'               => $data['posisjon3'],
+            'nivaa'                   => $data['nivaa'],
+            'foretrukket_medspiller1' => $data['foretrukket_medspiller1'],
+            'foretrukket_medspiller2' => $data['foretrukket_medspiller2'],
+            'spillerstatus'           => $data['spillerstatus'],
+            'bruker_id'               => $data['bruker_id'],
+            'aktiv'                   => $data['aktiv'],
+        ];
+
         if ($er_ny) {
             $pdo->prepare(
-                'INSERT INTO spillere (lag_id, fornavn, etternavn, visningsnavn, epost, telefon,
-                 posisjon1, posisjon2, posisjon3, nivaa,
-                 foretrukket_medspiller1, foretrukket_medspiller2,
-                 spillerstatus, bruker_id, notat, aktiv)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            )->execute(array_merge([$lag_id], array_values($data)));
+                'INSERT INTO spillere (fornavn, etternavn, visningsnavn, epost, telefon, notat, aktiv)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+            )->execute(array_values($global));
+            $ny_id = $pdo->lastInsertId();
+            $pdo->prepare(
+                'INSERT INTO lag_spillere (lag_id, spiller_id, posisjon1, posisjon2, posisjon3, nivaa,
+                 foretrukket_medspiller1, foretrukket_medspiller2, spillerstatus, bruker_id, aktiv)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute(array_merge([$lag_id, $ny_id], array_values($lag_sp)));
             flash_sett('ok', 'Spiller lagt til.');
         } else {
             $pdo->prepare(
-                'UPDATE spillere SET fornavn=?, etternavn=?, visningsnavn=?, epost=?, telefon=?,
-                 posisjon1=?, posisjon2=?, posisjon3=?, nivaa=?,
-                 foretrukket_medspiller1=?, foretrukket_medspiller2=?,
-                 spillerstatus=?, bruker_id=?, notat=?, aktiv=?
-                 WHERE id=? AND lag_id=?'
-            )->execute([...array_values($data), $id, $lag_id]);
+                'UPDATE spillere SET fornavn=?, etternavn=?, visningsnavn=?, epost=?, telefon=?, notat=?, aktiv=?
+                 WHERE id=?'
+            )->execute([...array_values($global), $id]);
+            $pdo->prepare(
+                'UPDATE lag_spillere SET posisjon1=?, posisjon2=?, posisjon3=?, nivaa=?,
+                 foretrukket_medspiller1=?, foretrukket_medspiller2=?, spillerstatus=?, bruker_id=?, aktiv=?
+                 WHERE spiller_id=? AND lag_id=?'
+            )->execute([...array_values($lag_sp), $id, $lag_id]);
             flash_sett('ok', 'Spiller oppdatert.');
         }
         redirect('admin/spillere');
@@ -122,7 +158,7 @@ require __DIR__ . '/../../includes/header.php';
             <form method="POST" class="kort">
                 <?= csrf_felt() ?>
                 <?php if (!$er_ny): ?>
-                    <input type="hidden" name="aktiv" value="<?= (int)($s['aktiv'] ?? 1) ?>">
+                    <input type="hidden" name="aktiv" value="<?= (int)($s['lag_aktiv'] ?? 1) ?>">
                 <?php else: ?>
                     <input type="hidden" name="aktiv" value="1">
                 <?php endif; ?>

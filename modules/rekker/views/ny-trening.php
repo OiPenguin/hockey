@@ -75,21 +75,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 // Eksakt match på fornavn + etternavn
                 if ($etternavn) {
-                    $stmt = $pdo->prepare('SELECT id FROM spillere WHERE lag_id = ? AND fornavn = ? AND etternavn = ? AND aktiv = 1 LIMIT 1');
+                    $stmt = $pdo->prepare(
+                        'SELECT s.id FROM spillere s
+                         JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+                         WHERE s.fornavn = ? AND s.etternavn = ? AND s.aktiv = 1 LIMIT 1'
+                    );
                     $stmt->execute([$lag_id, $fornavn, $etternavn]);
                     $spiller = $stmt->fetch();
                 }
 
                 // Fuzzy: vis_navn-match
                 if (!$spiller) {
-                    $stmt = $pdo->prepare('SELECT id FROM spillere WHERE lag_id = ? AND visningsnavn = ? AND aktiv = 1 LIMIT 1');
+                    $stmt = $pdo->prepare(
+                        'SELECT s.id FROM spillere s
+                         JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+                         WHERE s.visningsnavn = ? AND s.aktiv = 1 LIMIT 1'
+                    );
                     $stmt->execute([$lag_id, $linje]);
                     $spiller = $stmt->fetch();
                 }
 
                 // Fornavn-only match (siste utvei)
                 if (!$spiller && $fornavn) {
-                    $stmt = $pdo->prepare('SELECT id FROM spillere WHERE lag_id = ? AND fornavn = ? AND aktiv = 1 LIMIT 1');
+                    $stmt = $pdo->prepare(
+                        'SELECT s.id FROM spillere s
+                         JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+                         WHERE s.fornavn = ? AND s.aktiv = 1 LIMIT 1'
+                    );
                     $stmt->execute([$lag_id, $fornavn]);
                     $spiller = $stmt->fetch();
                 }

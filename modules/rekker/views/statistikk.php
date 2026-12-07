@@ -35,12 +35,13 @@ $totalt = $tot_stmt->fetch();
 
 // Topp 10 spillere (flest treninger)
 $topp_stmt = $pdo->prepare(
-    "SELECT s.fornavn, s.etternavn, s.visningsnavn, s.posisjon1,
+    "SELECT s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
             COUNT(d.id) AS ant_treninger
      FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
      JOIN deltakelse d ON d.spiller_id = s.id
-     JOIN treninger t ON t.id = d.trening_id
-     WHERE s.aktiv = 1 AND s.lag_id = ? AND t.lag_id = ?
+     JOIN treninger t ON t.id = d.trening_id AND t.lag_id = ?
+     WHERE s.aktiv = 1 AND ls.aktiv = 1
      GROUP BY s.id
      ORDER BY ant_treninger DESC
      LIMIT 10"
@@ -64,9 +65,11 @@ $siste_treninger = $siste_stmt->fetchAll();
 
 // Spillere per posisjon
 $pos_stmt = $pdo->prepare(
-    "SELECT COALESCE(posisjon1, 'Ukjent') AS posisjon, COUNT(*) AS antall
-     FROM spillere WHERE lag_id = ? AND aktiv = 1
-     GROUP BY posisjon1
+    "SELECT COALESCE(ls.posisjon1, 'Ukjent') AS posisjon, COUNT(*) AS antall
+     FROM lag_spillere ls
+     JOIN spillere s ON s.id = ls.spiller_id AND s.aktiv = 1
+     WHERE ls.lag_id = ? AND ls.aktiv = 1
+     GROUP BY ls.posisjon1
      ORDER BY antall DESC"
 );
 $pos_stmt->execute([$lag_id]);

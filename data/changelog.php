@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.7.0 (07.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Globale spillere: spillere er nå individer på tvers av lag</li>
+            <li>lag_spillere-tabell: per-lag data (nivå, posisjon, status, foretrukne medspillere)</li>
+            <li>Spillere kan være med på flere lag med ulike roller og ratings</li>
+            <li>Import oppdatert: gjenbruker globale spillere ved duplikater</li>
+            <li>SVG-logo: sikkerhetsvalidering av skriptinnhold</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.6.0 (07.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Multilag-arkitektur: én instans, flere hockey-team via slug-routing</li>

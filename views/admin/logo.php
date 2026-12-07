@@ -30,8 +30,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $feil[] = 'Kun PNG, JPG, GIF, WebP eller SVG er tillatt.';
         } elseif ($fil['size'] > 2 * 1024 * 1024) {
             $feil[] = 'Filen er for stor (maks 2 MB).';
-        } elseif ($ext === 'svg' && stripos(file_get_contents($fil['tmp_name']), '<svg') === false) {
-            $feil[] = 'SVG-filen er ugyldig.';
+        } elseif ($ext === 'svg' && (function() use ($fil): bool {
+            $innhold = file_get_contents($fil['tmp_name']);
+            if (stripos($innhold, '<svg') === false) return false;
+            // Avvis SVG med scripts eller inline event-handlers
+            if (preg_match('/<script[\s>]/i', $innhold)) return false;
+            if (preg_match('/\bon\w+\s*=/i', $innhold)) return false;
+            if (preg_match('/javascript:/i', $innhold)) return false;
+            return true;
+        })() === false) {
+            $feil[] = 'SVG-filen er ugyldig eller inneholder forbudt kode (script/event-handlers).';
         } elseif ($ext !== 'svg' && !getimagesize($fil['tmp_name'])) {
             $feil[] = 'Filen er ikke et gyldig bilde.';
         } else {
@@ -84,12 +92,12 @@ require __DIR__ . '/../../includes/header.php';
 
             <div class="kort" style="margin-top:1.5rem">
                 <div class="kort__tittel">Last opp ny logo</div>
-                <p class="hint" style="margin-bottom:1rem">PNG, JPG, GIF eller WebP. Maks 2 MB. Logoen vises i toppmeny og brukes som favicon.</p>
+                <p class="hint" style="margin-bottom:1rem">PNG, JPG, GIF, WebP eller SVG. Maks 2 MB. Logoen vises i toppmeny og brukes som favicon.</p>
                 <form method="POST" enctype="multipart/form-data">
                     <?= csrf_felt() ?>
                     <div class="felt">
                         <label for="logo">Velg bildefil</label>
-                        <input type="file" id="logo" name="logo" accept="image/png,image/jpeg,image/gif,image/webp">
+                        <input type="file" id="logo" name="logo" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml">
                     </div>
                     <div class="knapp-rad">
                         <button type="submit" class="knapp knapp--primaer">Last opp logo</button>

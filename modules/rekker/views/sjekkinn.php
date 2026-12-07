@@ -45,11 +45,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id) {
 
 // Hent alle aktive spillere for dette laget (lag først, deretter gjest)
 $sp_stmt = $pdo->prepare(
-    "SELECT id, fornavn, etternavn, visningsnavn, posisjon1, spillerstatus, nivaa
-     FROM spillere WHERE lag_id = ? AND aktiv = 1
+    "SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1, ls.spillerstatus, ls.nivaa
+     FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+     WHERE s.aktiv = 1
      ORDER BY
-         CASE spillerstatus WHEN 'lag' THEN 0 WHEN 'gjest' THEN 1 ELSE 2 END,
-         etternavn, fornavn"
+         CASE ls.spillerstatus WHEN 'lag' THEN 0 WHEN 'gjest' THEN 1 ELSE 2 END,
+         s.etternavn, s.fornavn"
 );
 $sp_stmt->execute([$lag_id]);
 $alle_spillere = $sp_stmt->fetchAll();

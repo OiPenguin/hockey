@@ -33,7 +33,11 @@ if (!$trening) {
 require_once __DIR__ . '/../includes/algoritme.php';
 
 $sp_stmt = $pdo->prepare(
-    'SELECT id, fornavn, etternavn, visningsnavn, posisjon1, nivaa FROM spillere WHERE lag_id = ? ORDER BY etternavn, fornavn'
+    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1, ls.nivaa
+     FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+     WHERE s.aktiv = 1
+     ORDER BY s.etternavn, s.fornavn'
 );
 $sp_stmt->execute([$team_id]);
 $alle_spillere  = $sp_stmt->fetchAll();
@@ -44,9 +48,14 @@ $lagrede_rekker->execute([$trening_id]);
 $lagrede_rekker = $lagrede_rekker->fetchAll();
 
 $deltakere = $pdo->prepare(
-    'SELECT s.* FROM spillere s JOIN deltakelse d ON d.spiller_id = s.id WHERE d.trening_id = ? AND s.aktiv = 1 AND s.lag_id = ?'
+    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1, ls.nivaa,
+            ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
+     FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+     JOIN deltakelse d ON d.spiller_id = s.id AND d.trening_id = ?
+     WHERE s.aktiv = 1 AND ls.aktiv = 1'
 );
-$deltakere->execute([$trening_id, $team_id]);
+$deltakere->execute([$team_id, $trening_id]);
 $deltakere = $deltakere->fetchAll();
 
 $lag_a_navn = innstilling('lag_a_navn', 'Lag A');

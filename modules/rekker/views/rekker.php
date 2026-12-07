@@ -43,19 +43,26 @@ if (!$trening) {
     redirect('rekker');
 }
 
-// Hent deltakere for denne treningsøkten
+// Hent deltakere for denne treningsøkten (med per-lag data)
 $deltakere = $pdo->prepare(
-    'SELECT s.* FROM spillere s
-     JOIN deltakelse d ON d.spiller_id = s.id
-     WHERE d.trening_id = ? AND s.aktiv = 1 AND s.lag_id = ?
+    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn,
+            ls.nivaa, ls.posisjon1, ls.posisjon2, ls.posisjon3,
+            ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
+     FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+     JOIN deltakelse d ON d.spiller_id = s.id AND d.trening_id = ?
+     WHERE s.aktiv = 1 AND ls.aktiv = 1
      ORDER BY s.etternavn, s.fornavn'
 );
-$deltakere->execute([$trening_id, $lag_id]);
+$deltakere->execute([$lag_id, $trening_id]);
 $deltakere = $deltakere->fetchAll();
 
 // Hent alle aktive spillere for dette laget (for å legge til manuelt)
 $sp_stmt = $pdo->prepare(
-    'SELECT id, fornavn, etternavn, visningsnavn, posisjon1, nivaa FROM spillere WHERE lag_id = ? AND aktiv = 1 ORDER BY etternavn, fornavn'
+    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1, ls.nivaa
+     FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+     WHERE s.aktiv = 1 ORDER BY s.etternavn, s.fornavn'
 );
 $sp_stmt->execute([$lag_id]);
 $alle_spillere = $sp_stmt->fetchAll();

@@ -5,12 +5,23 @@ krev_rolle(1);
 $bruker = innlogget_bruker();
 $feil   = [];
 
-$spiller_stmt = db()->prepare('SELECT * FROM spillere WHERE bruker_id = ? AND lag_id = ? AND aktiv = 1 LIMIT 1');
-$spiller_stmt->execute([$bruker['id'], aktiv_lag_id()]);
+$lag_id = aktiv_lag_id();
+$spiller_stmt = db()->prepare(
+    'SELECT s.*, ls.posisjon1, ls.posisjon2, ls.posisjon3,
+            ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
+     FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.bruker_id = ?
+     WHERE s.aktiv = 1 LIMIT 1'
+);
+$spiller_stmt->execute([$lag_id, $bruker['id']]);
 $spiller = $spiller_stmt->fetch() ?: null;
 
-$sp_stmt = db()->prepare('SELECT id, fornavn, etternavn FROM spillere WHERE lag_id = ? AND aktiv = 1 ORDER BY etternavn, fornavn');
-$sp_stmt->execute([aktiv_lag_id()]);
+$sp_stmt = db()->prepare(
+    'SELECT s.id, s.fornavn, s.etternavn FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+     WHERE s.aktiv = 1 ORDER BY s.etternavn, s.fornavn'
+);
+$sp_stmt->execute([$lag_id]);
 $alle_spillere = $sp_stmt->fetchAll();
 
 $posisjon_navn = [
@@ -70,9 +81,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'foretrukket_medspiller2' => (int)($_POST['medspiller2'] ?? 0) ?: null,
         ];
         db()->prepare(
-            'UPDATE spillere SET epost=?, telefon=?, posisjon1=?, posisjon2=?, posisjon3=?,
-             foretrukket_medspiller1=?, foretrukket_medspiller2=? WHERE id=?'
-        )->execute([...array_values($data), $spiller['id']]);
+            'UPDATE lag_spillere SET posisjon1=?, posisjon2=?, posisjon3=?,
+             foretrukket_medspiller1=?, foretrukket_medspiller2=?
+             WHERE spiller_id=? AND lag_id=?'
+        )->execute([
+            $data['posisjon1'], $data['posisjon2'], $data['posisjon3'],
+            $data['foretrukket_medspiller1'], $data['foretrukket_medspiller2'],
+            $spiller['id'], $lag_id
+        ]);
+        db()->prepare('UPDATE spillere SET epost=?, telefon=? WHERE id=?')
+            ->execute([$data['epost'] ?? null, $data['telefon'] ?? null, $spiller['id']]);
         flash_sett('ok', 'Spillerprofil oppdatert.');
         redirect('min-profil');
     }

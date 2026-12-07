@@ -114,6 +114,77 @@ $migreringer = [
             $pdo->exec('PRAGMA foreign_keys = ON');
         }
     ],
+    '1.0.1' => [
+        'Globale spillere: opprett lag_spillere-tabell, flytt per-lag-data fra spillere',
+        function(HockeyDb $pdo): void {
+            $pdo->exec('PRAGMA foreign_keys = OFF');
+
+            // Opprett lag_spillere
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS lag_spillere (
+                    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+                    lag_id                  INTEGER NOT NULL REFERENCES lag(id) ON DELETE CASCADE,
+                    spiller_id              INTEGER NOT NULL REFERENCES spillere(id) ON DELETE CASCADE,
+                    bruker_id               INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
+                    nivaa                   INTEGER NOT NULL DEFAULT 5,
+                    posisjon1               TEXT    DEFAULT NULL,
+                    posisjon2               TEXT    DEFAULT NULL,
+                    posisjon3               TEXT    DEFAULT NULL,
+                    spillerstatus           TEXT    NOT NULL DEFAULT 'lag'
+                                            CHECK(spillerstatus IN ('lag','gjest','passiv','lagledelse')),
+                    foretrukket_medspiller1 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+                    foretrukket_medspiller2 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+                    aktiv                   INTEGER NOT NULL DEFAULT 1,
+                    opprettet               TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+                    endret                  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+                    UNIQUE(lag_id, spiller_id)
+                )
+            ");
+
+            // Flytt per-lag-data fra spillere → lag_spillere
+            $pdo->exec("
+                INSERT OR IGNORE INTO lag_spillere
+                    (lag_id, spiller_id, bruker_id, nivaa, posisjon1, posisjon2, posisjon3,
+                     spillerstatus, foretrukket_medspiller1, foretrukket_medspiller2, aktiv)
+                SELECT lag_id, id, bruker_id, nivaa, posisjon1, posisjon2, posisjon3,
+                       spillerstatus, foretrukket_medspiller1, foretrukket_medspiller2, aktiv
+                FROM spillere
+                WHERE lag_id IS NOT NULL
+            ");
+
+            // Bygg ny spillere-tabell uten per-lag-kolonner
+            $pdo->exec("
+                CREATE TABLE spillere_global (
+                    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                    fornavn      TEXT    NOT NULL,
+                    etternavn    TEXT    NOT NULL,
+                    visningsnavn TEXT    DEFAULT NULL,
+                    epost        TEXT    DEFAULT NULL,
+                    telefon      TEXT    DEFAULT NULL,
+                    bilde        TEXT    DEFAULT NULL,
+                    notat        TEXT    DEFAULT NULL,
+                    aktiv        INTEGER NOT NULL DEFAULT 1,
+                    opprettet    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+                    endret       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+            ");
+            $pdo->exec("
+                INSERT INTO spillere_global (id, fornavn, etternavn, visningsnavn, epost, telefon, bilde, notat, aktiv, opprettet, endret)
+                SELECT id, fornavn, etternavn, visningsnavn, epost, telefon, bilde, notat, aktiv, opprettet, endret
+                FROM spillere
+            ");
+            $pdo->exec('DROP TABLE spillere');
+            $pdo->exec('ALTER TABLE spillere_global RENAME TO spillere');
+
+            // Gjenopprett trigger
+            $pdo->exec("
+                CREATE TRIGGER spillere_endret AFTER UPDATE ON spillere FOR EACH ROW
+                BEGIN UPDATE spillere SET endret = datetime('now', 'localtime') WHERE id = NEW.id; END
+            ");
+
+            $pdo->exec('PRAGMA foreign_keys = ON');
+        }
+    ],
     '0.4.0' => [
         'Spillerstatus utvidet (passiv/lagledelse), bruker_id-kobling, sitenavn endret',
         function(HockeyDb $pdo): void {

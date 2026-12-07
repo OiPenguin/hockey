@@ -29,29 +29,19 @@ CREATE TABLE IF NOT EXISTS brukere (
     opprettet    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
--- Spillere
+-- Spillere (globale individer – ikke lag-spesifikke)
 CREATE TABLE IF NOT EXISTS spillere (
-    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
-    lag_id                  INTEGER NOT NULL DEFAULT 1 REFERENCES lag(id) ON DELETE CASCADE,
-    fornavn                 TEXT    NOT NULL,
-    etternavn               TEXT    NOT NULL,
-    visningsnavn            TEXT    DEFAULT NULL,
-    epost                   TEXT    DEFAULT NULL,
-    telefon                 TEXT    DEFAULT NULL,
-    posisjon1               TEXT    DEFAULT NULL,
-    posisjon2               TEXT    DEFAULT NULL,
-    posisjon3               TEXT    DEFAULT NULL,
-    nivaa                   INTEGER NOT NULL DEFAULT 5,
-    foretrukket_medspiller1 INTEGER DEFAULT NULL,
-    foretrukket_medspiller2 INTEGER DEFAULT NULL,
-    spillerstatus           TEXT    NOT NULL DEFAULT 'lag'
-                            CHECK(spillerstatus IN ('lag','gjest','passiv','lagledelse')),
-    bruker_id               INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
-    bilde                   TEXT    DEFAULT NULL,
-    notat                   TEXT    DEFAULT NULL,
-    aktiv                   INTEGER NOT NULL DEFAULT 1,
-    opprettet               TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    endret                  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    fornavn      TEXT    NOT NULL,
+    etternavn    TEXT    NOT NULL,
+    visningsnavn TEXT    DEFAULT NULL,
+    epost        TEXT    DEFAULT NULL,
+    telefon      TEXT    DEFAULT NULL,
+    bilde        TEXT    DEFAULT NULL,
+    notat        TEXT    DEFAULT NULL,
+    aktiv        INTEGER NOT NULL DEFAULT 1,
+    opprettet    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    endret       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
 CREATE TRIGGER IF NOT EXISTS spillere_endret
@@ -60,6 +50,26 @@ CREATE TRIGGER IF NOT EXISTS spillere_endret
 BEGIN
     UPDATE spillere SET endret = datetime('now', 'localtime') WHERE id = NEW.id;
 END;
+
+-- Lag-spesifikke spillerdata (kobler spiller til lag med per-lag attributter)
+CREATE TABLE IF NOT EXISTS lag_spillere (
+    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+    lag_id                  INTEGER NOT NULL REFERENCES lag(id) ON DELETE CASCADE,
+    spiller_id              INTEGER NOT NULL REFERENCES spillere(id) ON DELETE CASCADE,
+    bruker_id               INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
+    nivaa                   INTEGER NOT NULL DEFAULT 5,
+    posisjon1               TEXT    DEFAULT NULL,
+    posisjon2               TEXT    DEFAULT NULL,
+    posisjon3               TEXT    DEFAULT NULL,
+    spillerstatus           TEXT    NOT NULL DEFAULT 'lag'
+                            CHECK(spillerstatus IN ('lag','gjest','passiv','lagledelse')),
+    foretrukket_medspiller1 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    foretrukket_medspiller2 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    aktiv                   INTEGER NOT NULL DEFAULT 1,
+    opprettet               TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    endret                  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE(lag_id, spiller_id)
+);
 
 -- Treningssteder (lag_id NULL = delt/globalt sted)
 CREATE TABLE IF NOT EXISTS steder (

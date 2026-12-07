@@ -5,7 +5,7 @@ krev_rolle(2);
 $pdo    = db();
 $lag_id = aktiv_lag_id();
 
-$s1 = $pdo->prepare('SELECT COUNT(*) FROM spillere WHERE lag_id = ? AND aktiv = 1');
+$s1 = $pdo->prepare('SELECT COUNT(*) FROM lag_spillere WHERE lag_id = ? AND aktiv = 1');
 $s1->execute([$lag_id]);
 $ant_spillere = (int)$s1->fetchColumn();
 

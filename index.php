@@ -54,10 +54,15 @@ $kjernruter = [
     'admin/brukere/rediger' => __DIR__ . '/views/admin/rediger-bruker.php',
     'admin/spillere'  => __DIR__ . '/views/admin/spillere.php',
     'admin/spillere/rediger' => __DIR__ . '/views/admin/rediger-spiller.php',
+    'admin/spillere/hurtig'  => __DIR__ . '/views/admin/hurtig-spiller.php',
     'admin/import'    => __DIR__ . '/views/admin/import-spillere.php',
     'admin/innstillinger' => __DIR__ . '/views/admin/innstillinger.php',
-    'admin/moduler'   => __DIR__ . '/views/admin/moduler.php',
-    'hjelp'           => __DIR__ . '/views/hjelp/index.php',
+    'admin/moduler'    => __DIR__ . '/views/admin/moduler.php',
+    'admin/logo'       => __DIR__ . '/views/admin/logo.php',
+    'admin/migrering'  => __DIR__ . '/setup/migrering.php',
+    'admin/hjelp'      => __DIR__ . '/views/admin/hjelp.php',
+    'min-profil'       => __DIR__ . '/views/min-profil.php',
+    'hjelp'            => __DIR__ . '/views/hjelp/index.php',
 ];
 
 $alle_ruter = array_merge($kjernruter, $modulruter);

@@ -4,6 +4,16 @@ krev_rolle(2);
 
 $pdo = db();
 
+$pos_labels = [
+    ''             => '–',
+    'keeper'       => 'Keeper',
+    'venstre_wing' => 'V-ving',
+    'senter'       => 'Senter',
+    'hoeyre_wing'  => 'H-ving',
+    'venstre_back' => 'V-back',
+    'hoeyre_back'  => 'H-back',
+];
+
 // Sortering
 $sorter_felt = in_array($_GET['sorter'] ?? '', ['etternavn', 'fornavn', 'nivaa', 'spillerstatus'])
     ? $_GET['sorter'] : 'etternavn';
@@ -77,28 +87,45 @@ require __DIR__ . '/../../includes/header.php';
                                 </td>
                                 <td><?= h($s['visningsnavn'] ?? '') ?></td>
                                 <td>
-                                    <?php if ($s['posisjon1']): ?>
-                                        <span class="merke merke--primaer"><?= h($s['posisjon1']) ?></span>
-                                    <?php endif; ?>
+                                    <form method="POST" action="<?= url('admin/spillere/hurtig') ?>">
+                                        <?= csrf_felt() ?>
+                                        <input type="hidden" name="id" value="<?= $s['id'] ?>">
+                                        <input type="hidden" name="felt" value="posisjon1">
+                                        <select name="verdi" onchange="this.form.submit()" class="hurtig-select hurtig-select--pos">
+                                            <?php foreach ($pos_labels as $val => $label): ?>
+                                                <option value="<?= h($val) ?>" <?= ($s['posisjon1'] ?? '') === $val ? 'selected' : '' ?>><?= h($label) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </form>
                                 </td>
                                 <td>
                                     <?php $n = (int)$s['nivaa']; ?>
-                                    <span title="Nivå <?= $n ?>/10">
-                                        <span class="nivaa-stolper" aria-label="Nivå <?= $n ?>">
+                                    <form method="POST" action="<?= url('admin/spillere/hurtig') ?>" style="display:flex;align-items:center;gap:0.4rem">
+                                        <?= csrf_felt() ?>
+                                        <input type="hidden" name="id" value="<?= $s['id'] ?>">
+                                        <input type="hidden" name="felt" value="nivaa">
+                                        <span class="nivaa-stolper" aria-hidden="true">
                                             <?php for ($i = 1; $i <= 10; $i++): ?>
                                                 <span class="nivaa-stolper__stav <?= $i <= $n ? 'nivaa-stolper__stav--aktiv' : '' ?>"
                                                       style="height:<?= (4 + $i * 1.2) ?>px"></span>
                                             <?php endfor; ?>
                                         </span>
-                                        <?= $n ?>
-                                    </span>
+                                        <input type="number" name="verdi" value="<?= $n ?>" min="1" max="10"
+                                               onchange="this.form.submit()" class="nivaa-input">
+                                    </form>
                                 </td>
                                 <td>
-                                    <?php if ($s['spillerstatus'] === 'lag'): ?>
-                                        <span class="merke merke--ok">Lag</span>
-                                    <?php else: ?>
-                                        <span class="merke merke--adv">Gjest</span>
-                                    <?php endif; ?>
+                                    <form method="POST" action="<?= url('admin/spillere/hurtig') ?>">
+                                        <?= csrf_felt() ?>
+                                        <input type="hidden" name="id" value="<?= $s['id'] ?>">
+                                        <input type="hidden" name="felt" value="spillerstatus">
+                                        <select name="verdi" onchange="this.form.submit()" class="hurtig-select hurtig-select--<?= h($s['spillerstatus']) ?>">
+                                            <option value="lag" <?= $s['spillerstatus']==='lag' ? 'selected' : '' ?>>Lag</option>
+                                            <option value="gjest" <?= $s['spillerstatus']==='gjest' ? 'selected' : '' ?>>Gjest</option>
+                                            <option value="lagledelse" <?= $s['spillerstatus']==='lagledelse' ? 'selected' : '' ?>>Lagledelse</option>
+                                            <option value="passiv" <?= $s['spillerstatus']==='passiv' ? 'selected' : '' ?>>Passiv</option>
+                                        </select>
+                                    </form>
                                 </td>
                                 <td style="font-size:0.85rem;color:var(--gra-600)">
                                     <?= $s['foretrukket_medspiller1'] ? h($alle_spillernavn[$s['foretrukket_medspiller1']] ?? '?') : '' ?>

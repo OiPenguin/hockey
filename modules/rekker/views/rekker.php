@@ -118,7 +118,7 @@ $kopi_tekst = !empty($lagrede_rekker) || !empty($deltakere)
     : '';
 
 $posisjoner = [
-    'venstre_wing' => 'V-wing', 'senter' => 'Senter', 'hoeyre_wing' => 'H-wing',
+    'venstre_wing' => 'V-ving', 'senter' => 'Senter', 'hoeyre_wing' => 'H-ving',
     'venstre_back' => 'V-back', 'hoeyre_back' => 'H-back',
 ];
 
@@ -245,7 +245,7 @@ require __DIR__ . '/../../../includes/header.php';
 
                     <!-- Løpere -->
                     <div class="posisjon-rad" style="margin-bottom:var(--gap-s)">
-                        <?php foreach (['venstre_wing', 'senter', 'hoeyre_wing'] as $pos]: ?>
+                        <?php foreach (['venstre_wing', 'senter', 'hoeyre_wing'] as $pos): ?>
                         <?php $spiller = $rekke[$pos] ?? null; ?>
                         <div class="posisjon-slot <?= $spiller ? 'har-spiller' : '' ?>"
                              data-posisjon="<?= $pos ?>"
@@ -270,7 +270,7 @@ require __DIR__ . '/../../../includes/header.php';
 
                     <!-- Backer -->
                     <div class="posisjon-rad posisjon-rad--to">
-                        <?php foreach (['venstre_back', 'hoeyre_back'] as $pos]: ?>
+                        <?php foreach (['venstre_back', 'hoeyre_back'] as $pos): ?>
                         <?php $spiller = $rekke[$pos] ?? null; ?>
                         <div class="posisjon-slot <?= $spiller ? 'har-spiller' : '' ?>"
                              data-posisjon="<?= $pos ?>"

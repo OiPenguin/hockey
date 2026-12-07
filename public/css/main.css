@@ -111,7 +111,7 @@ p + p { margin-top: var(--gap-m); }
     max-width: var(--maks-bredde);
     margin: 0 auto;
     padding: 0 var(--gap-l);
-    height: 3.5rem;
+    height: 4.25rem;
     display: flex;
     align-items: center;
     gap: var(--gap-l);
@@ -119,22 +119,40 @@ p + p { margin-top: var(--gap-m); }
 
 .toppmeny__logo {
     display: flex;
-    align-items: baseline;
-    gap: var(--gap-s);
+    flex-direction: row;
+    align-items: center;
+    gap: 0.9rem;
     text-decoration: none;
     color: var(--hvit);
     flex-shrink: 0;
 }
 
+.toppmeny__logo-bilde {
+    height: 3rem;
+    width: auto;
+    object-fit: contain;
+}
+
+.toppmeny__logo-tekst {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+}
+
 .toppmeny__sitenavn {
-    font-size: 1.1rem;
+    font-size: 1.3rem;
     font-weight: 700;
     letter-spacing: -0.01em;
+    line-height: 1.2;
 }
 
 .toppmeny__slogan {
-    font-size: 0.75rem;
-    opacity: 0.75;
+    font-size: 0.72rem;
+    opacity: 0.72;
+    line-height: 1.1;
+    font-style: italic;
+    letter-spacing: 0.01em;
 }
 
 .toppmeny__nav {
@@ -149,14 +167,23 @@ p + p { margin-top: var(--gap-m); }
     text-decoration: none;
     padding: 0.4rem 0.75rem;
     border-radius: var(--radius-s);
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     transition: background 0.15s;
 }
-.toppmeny__lenke:hover,
-.toppmeny__lenke--aktiv {
+.toppmeny__lenke:hover {
     background: rgba(255,255,255,0.15);
     color: var(--hvit);
     text-decoration: none;
+}
+.toppmeny__lenke--aktiv {
+    background: rgba(255,255,255,0.93);
+    color: var(--farge-primaer);
+    font-weight: 600;
+    text-decoration: none;
+}
+.toppmeny__lenke--aktiv:hover {
+    background: rgba(255,255,255,0.93);
+    color: var(--farge-primaer);
 }
 
 .toppmeny__bruker {
@@ -169,6 +196,13 @@ p + p { margin-top: var(--gap-m); }
 .toppmeny__brukernavn {
     font-size: 0.85rem;
     opacity: 0.85;
+    color: rgba(255,255,255,0.9);
+    text-decoration: none;
+}
+.toppmeny__brukernavn:hover {
+    opacity: 1;
+    text-decoration: underline;
+    color: var(--hvit);
 }
 
 .toppmeny__loggut {
@@ -183,6 +217,84 @@ p + p { margin-top: var(--gap-m); }
     background: rgba(255,255,255,0.1);
     color: var(--hvit);
     text-decoration: none;
+}
+
+/* Hamburger-knapp (vises kun mobil) */
+.toppmeny__hamburger {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.5rem;
+    margin-left: auto;
+    border-radius: var(--radius-s);
+    flex-shrink: 0;
+}
+
+.toppmeny__hamburger:hover {
+    background: rgba(255,255,255,0.12);
+}
+
+.toppmeny__hamburger-strek {
+    display: block;
+    width: 22px;
+    height: 2px;
+    background: var(--hvit);
+    border-radius: 2px;
+    transition: transform 0.22s, opacity 0.22s;
+}
+
+.toppmeny__hamburger.aktiv .toppmeny__hamburger-strek:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+}
+.toppmeny__hamburger.aktiv .toppmeny__hamburger-strek:nth-child(2) {
+    opacity: 0;
+}
+.toppmeny__hamburger.aktiv .toppmeny__hamburger-strek:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+}
+
+/* Mobilmeny (dropdown) */
+.toppmeny__mobilmeny {
+    display: none;
+    flex-direction: column;
+    background: var(--farge-primaer-mork);
+    border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+.toppmeny__mobilmeny.aktiv {
+    display: flex;
+}
+
+.toppmeny__mobillenke {
+    color: rgba(255,255,255,0.9);
+    text-decoration: none;
+    padding: 0.9rem var(--gap-l);
+    font-size: 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    transition: background 0.1s;
+    display: block;
+}
+
+.toppmeny__mobillenke:hover {
+    background: rgba(255,255,255,0.1);
+    color: var(--hvit);
+    text-decoration: none;
+}
+
+.toppmeny__mobillenke--aktiv {
+    background: rgba(255,255,255,0.12);
+    color: var(--hvit);
+    font-weight: 600;
+}
+
+.toppmeny__mobillenke--loggut {
+    color: rgba(255,255,255,0.6);
+    font-size: 0.9rem;
 }
 
 /* ─── Hoved-innhold ───────────────────────────────────────────────────── */
@@ -398,6 +510,39 @@ p + p { margin-top: var(--gap-m); }
 .merke--adv    { background: var(--farge-adv-lys);   color: var(--farge-adv); }
 .merke--gra    { background: var(--gra-100);         color: var(--gra-600); }
 .merke--primaer{ background: var(--farge-primaer-lys); color: var(--farge-primaer); }
+
+/* ─── Hurtig-select (inline tabellredigering) ─────────────────────────── */
+
+.hurtig-select {
+    -webkit-appearance: none;
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.2rem 1.4rem 0.2rem 0.6rem;
+    border-radius: 999px;
+    background-repeat: no-repeat;
+    background-position: right 0.4rem center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='currentColor' opacity='.5'/%3E%3C/svg%3E");
+}
+.hurtig-select--lag       { background-color: var(--farge-ok-lys);        color: var(--farge-ok); }
+.hurtig-select--gjest     { background-color: var(--farge-adv-lys);       color: var(--farge-adv); }
+.hurtig-select--lagledelse{ background-color: var(--farge-primaer-lys);   color: var(--farge-primaer); }
+.hurtig-select--passiv    { background-color: var(--gra-100);             color: var(--gra-600); }
+.hurtig-select--pos       { background-color: var(--gra-100);             color: var(--gra-800); font-weight: 500; }
+.hurtig-select:focus      { outline: 2px solid var(--farge-primaer); }
+
+.nivaa-input {
+    width: 2.6rem;
+    border: 1px solid var(--gra-200);
+    border-radius: var(--radius-s);
+    padding: 0.15rem 0.25rem;
+    font-size: 0.85rem;
+    text-align: center;
+    background: var(--hvit);
+}
+.nivaa-input:focus { outline: 2px solid var(--farge-primaer); border-color: transparent; }
 
 /* ─── Bunn ────────────────────────────────────────────────────────────── */
 
@@ -710,31 +855,37 @@ p + p { margin-top: var(--gap-m); }
 }
 
 .passord-wrapper {
-    display: flex;
-    gap: 0.4rem;
-    align-items: center;
+    position: relative;
 }
 
-.passord-wrapper input {
-    flex: 1;
+.passord-wrapper input[type=password],
+.passord-wrapper input[type=text] {
+    padding-right: 2.5rem !important;
+    width: 100%;
 }
 
 .vis-passord-knapp {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
     background: none;
-    border: 1px solid var(--gra-200);
-    border-radius: var(--radius-s);
-    padding: 0.5rem 0.6rem;
+    border: none;
     cursor: pointer;
-    font-size: 1rem;
-    line-height: 1;
-    color: var(--gra-600);
-    transition: border-color 0.15s, color 0.15s;
+    color: var(--gra-400);
+    padding: 0.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-s);
+    transition: color 0.15s;
+    line-height: 0;
 }
 
-.vis-passord-knapp:hover {
-    border-color: var(--farge-primaer);
-    color: var(--farge-primaer);
-}
+.vis-passord-knapp:hover { color: var(--farge-primaer); }
+.vis-passord-knapp .ikon-skjul  { display: none; }
+.vis-passord-knapp.aktiv .ikon-vis   { display: none; }
+.vis-passord-knapp.aktiv .ikon-skjul { display: block; }
 
 .husk-meg-etikett {
     display: flex;
@@ -889,12 +1040,125 @@ p + p { margin-top: var(--gap-m); }
     .rekke-wrapper { grid-template-columns: 1fr 1fr; }
 }
 
+/* ─── Min profil ─────────────────────────────────────────────────────── */
+
+.profilseksjoner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap-l);
+    align-items: start;
+}
+
+.profil-info-rad {
+    margin-bottom: var(--gap-m);
+    color: var(--gra-700);
+}
+
+/* ─── Logo-opplasting ────────────────────────────────────────────────── */
+
+.logo-forhandsvisning {
+    max-height: 6rem;
+    max-width: 16rem;
+    border: 1px solid var(--gra-200);
+    border-radius: var(--radius-s);
+    padding: 0.5rem;
+    background: var(--hvit);
+    object-fit: contain;
+}
+
+/* ─── Sjekkinn ───────────────────────────────────────────────────────────── */
+
+.sjekkinn-seksjon-tittel {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--gra-400);
+    padding: var(--gap-m) 0 var(--gap-s);
+}
+
+.sjekkinn-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: var(--gap-s);
+    margin-bottom: var(--gap-l);
+}
+
+.sjekkinn-kort {
+    background: var(--hvit);
+    border-radius: var(--radius-m);
+    border: 2px solid var(--gra-200);
+    padding: 0.75rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-height: 3.75rem;
+    transition: border-color 0.1s, background 0.1s;
+    user-select: none;
+}
+
+.sjekkinn-kort:hover {
+    border-color: var(--farge-primaer);
+}
+
+.sjekkinn-kort--aktiv {
+    border-color: var(--farge-ok);
+    background: var(--farge-ok-lys);
+}
+
+.sjekkinn-kort input[type=checkbox] { display: none; }
+
+.sjekkinn-kort__navn {
+    font-weight: 600;
+    font-size: 0.88rem;
+    line-height: 1.2;
+    color: var(--svart);
+}
+
+.sjekkinn-kort__pos {
+    font-size: 0.7rem;
+    color: var(--gra-600);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+}
+
+.sjekkinn-bunn {
+    position: sticky;
+    bottom: 0;
+    background: var(--farge-bakgrunn);
+    border-top: 1px solid var(--gra-200);
+    padding: var(--gap-m) 0;
+    display: flex;
+    gap: var(--gap-m);
+    align-items: center;
+    flex-wrap: wrap;
+    z-index: 10;
+}
+
+.sjekkinn-teller {
+    font-size: 0.9rem;
+    color: var(--gra-600);
+    margin-right: auto;
+    font-weight: 600;
+}
+
 /* ─── Responsiv – mobil ──────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+    .toppmeny__nav    { display: none; }
+    .toppmeny__bruker { display: none; }
+    .toppmeny__hamburger { display: flex; }
+}
+
+@media (max-width: 700px) {
+    .profilseksjoner { grid-template-columns: 1fr; }
+}
 
 @media (max-width: 600px) {
     h1 { font-size: 1.4rem; }
     .toppmeny__slogan { display: none; }
-    .toppmeny__brukernavn { display: none; }
     .hoved-innhold { padding: var(--gap-l) var(--gap-m); }
     .rekke-wrapper { grid-template-columns: 1fr; }
     .posisjon-rad { grid-template-columns: 1fr 1fr; }

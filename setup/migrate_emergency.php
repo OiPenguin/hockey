@@ -1,0 +1,185 @@
+<?php
+declare(strict_types=1);
+// Nødmigrering: kjøres direkte uten innlogging for å fikse bootstrap-deadlock.
+// Slett etter at migreringen er kjørt og appen fungerer.
+
+if (!file_exists(dirname(__DIR__) . '/config.php')) { die('Ikke installert.'); }
+require_once dirname(__DIR__) . '/config.php';
+
+$forventet = substr(hash('sha256', APP_SECRET . 'migrate_emergency'), 0, 20);
+if (!hash_equals($forventet, $_GET['t'] ?? '')) {
+    http_response_code(403); die('Ugyldig token.');
+}
+
+header('Content-Type: text/plain; charset=utf-8');
+
+$db_fil = dirname(__DIR__) . '/data/hockey.sqlite';
+if (!file_exists($db_fil)) { die("Finner ikke databasefil: $db_fil"); }
+
+$db = new SQLite3($db_fil);
+$db->enableExceptions(true);
+$db->exec('PRAGMA foreign_keys = OFF');
+$db->exec('PRAGMA journal_mode = WAL');
+
+$kjort = [];
+$feil  = [];
+
+$run = function(string $navn, string $sql) use ($db, &$kjort, &$feil): bool {
+    try {
+        $db->exec($sql);
+        $kjort[] = "OK: $navn";
+        return true;
+    } catch (Exception $e) {
+        $feil[] = "FEIL $navn: " . $e->getMessage();
+        return false;
+    }
+};
+
+$finnes = function(string $tabell) use ($db): bool {
+    $r = $db->querySingle("SELECT name FROM sqlite_master WHERE type='table' AND name='$tabell'");
+    return $r !== null;
+};
+
+$kolonne_finnes = function(string $tabell, string $kolonne) use ($db): bool {
+    $res = $db->query("PRAGMA table_info($tabell)");
+    while ($rad = $res->fetchArray(SQLITE3_ASSOC)) {
+        if ($rad['name'] === $kolonne) return true;
+    }
+    return false;
+};
+
+echo date('d.m.Y H:i:s') . " – Nødmigrering\n";
+echo "DB: $db_fil\n\n";
+
+// Nåværende db_versjon
+$db_versjon = (int)($db->querySingle("SELECT verdi FROM innstillinger WHERE nokkel='db_versjon' LIMIT 1") ?? 1);
+echo "Nåværende db_versjon: $db_versjon\n\n";
+
+// --- Migrering 0.2.0 (versjon 20) ---
+if ($db_versjon < 20) {
+    $run('innlogging_tokens', "CREATE TABLE IF NOT EXISTS innlogging_tokens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bruker_id INTEGER NOT NULL REFERENCES brukere(id) ON DELETE CASCADE,
+        token TEXT NOT NULL UNIQUE,
+        utloper TEXT NOT NULL,
+        opprettet TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    )");
+    $run('passord_tokens', "CREATE TABLE IF NOT EXISTS passord_tokens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bruker_id INTEGER NOT NULL REFERENCES brukere(id) ON DELETE CASCADE,
+        token TEXT NOT NULL,
+        type TEXT NOT NULL DEFAULT 'reset' CHECK(type IN ('reset','otp','totp')),
+        utloper TEXT NOT NULL,
+        brukt INTEGER NOT NULL DEFAULT 0,
+        opprettet TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    )");
+    $db->exec("INSERT OR REPLACE INTO innstillinger (nokkel,verdi) VALUES ('db_versjon','20')");
+    $db_versjon = 20;
+    echo "Migrering 0.2.0 ferdig.\n";
+}
+
+// --- Migrering 0.3.0 (versjon 30) ---
+if ($db_versjon < 30) {
+    $db->exec("INSERT OR REPLACE INTO innstillinger (nokkel,verdi) VALUES ('db_versjon','30')");
+    $db_versjon = 30;
+    echo "Migrering 0.3.0 ferdig (ingen SQL).\n";
+}
+
+// --- Migrering 0.4.0 (versjon 40) ---
+if ($db_versjon < 40) {
+    if (!$kolonne_finnes('spillere', 'spillerstatus')) {
+        $db->exec('PRAGMA foreign_keys = OFF');
+        $run('spillere_ny', "CREATE TABLE spillere_ny (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            fornavn TEXT NOT NULL, etternavn TEXT NOT NULL, visningsnavn TEXT DEFAULT NULL,
+            epost TEXT DEFAULT NULL, telefon TEXT DEFAULT NULL,
+            posisjon1 TEXT DEFAULT NULL, posisjon2 TEXT DEFAULT NULL, posisjon3 TEXT DEFAULT NULL,
+            nivaa INTEGER NOT NULL DEFAULT 5,
+            foretrukket_medspiller1 INTEGER DEFAULT NULL, foretrukket_medspiller2 INTEGER DEFAULT NULL,
+            spillerstatus TEXT NOT NULL DEFAULT 'lag' CHECK(spillerstatus IN ('lag','gjest','passiv','lagledelse')),
+            bruker_id INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
+            bilde TEXT DEFAULT NULL, notat TEXT DEFAULT NULL,
+            aktiv INTEGER NOT NULL DEFAULT 1,
+            opprettet TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+            endret TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+        )");
+        $run('kopier spillere', "INSERT INTO spillere_ny
+            SELECT id,fornavn,etternavn,visningsnavn,epost,telefon,posisjon1,posisjon2,posisjon3,
+                   nivaa,foretrukket_medspiller1,foretrukket_medspiller2,'lag',NULL,bilde,notat,aktiv,opprettet,endret
+            FROM spillere");
+        $run('erstatt spillere', 'DROP TABLE spillere');
+        $run('rename spillere', 'ALTER TABLE spillere_ny RENAME TO spillere');
+        $run('trigger spillere_endret', "CREATE TRIGGER spillere_endret AFTER UPDATE ON spillere FOR EACH ROW
+            BEGIN UPDATE spillere SET endret = datetime('now','localtime') WHERE id = NEW.id; END");
+    } else {
+        $kjort[] = 'spillerstatus-kolonne finnes allerede';
+    }
+    $db->exec("INSERT OR REPLACE INTO innstillinger (nokkel,verdi) VALUES ('db_versjon','40')");
+    $db_versjon = 40;
+    echo "Migrering 0.4.0 ferdig.\n";
+}
+
+// --- Migrering 1.0.0 (versjon 100) ---
+if ($db_versjon < 100) {
+    $db->exec('PRAGMA foreign_keys = OFF');
+
+    if (!$finnes('lag')) {
+        $run('lag-tabell', "CREATE TABLE lag (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            slug TEXT NOT NULL UNIQUE, navn TEXT NOT NULL,
+            aktiv INTEGER NOT NULL DEFAULT 1,
+            opprettet TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+        )");
+        $run('lag rad 1', "INSERT OR IGNORE INTO lag (id,slug,navn) VALUES (1,'furusetveteran','Furuset-veteraner')");
+    } else {
+        $kjort[] = 'lag-tabell finnes allerede';
+    }
+
+    if (!$kolonne_finnes('brukere', 'lag_id')) {
+        $run('brukere.lag_id', 'ALTER TABLE brukere ADD COLUMN lag_id INTEGER DEFAULT NULL');
+    }
+    if (!$kolonne_finnes('spillere', 'lag_id')) {
+        $run('spillere.lag_id', 'ALTER TABLE spillere ADD COLUMN lag_id INTEGER NOT NULL DEFAULT 1');
+    }
+    if (!$kolonne_finnes('treninger', 'lag_id')) {
+        $run('treninger.lag_id', 'ALTER TABLE treninger ADD COLUMN lag_id INTEGER NOT NULL DEFAULT 1');
+    }
+
+    // Steder: rekonstruer med ny UNIQUE-constraint
+    $run('steder drop', 'DROP TABLE IF EXISTS steder');
+    $run('steder ny', "CREATE TABLE steder (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, lag_id INTEGER DEFAULT NULL,
+        navn TEXT NOT NULL, adresse TEXT DEFAULT NULL, aktiv INTEGER NOT NULL DEFAULT 1,
+        UNIQUE(lag_id,navn)
+    )");
+
+    // Innstillinger: ny struktur med lag_id
+    $run('innstillinger_ny', "CREATE TABLE IF NOT EXISTS innstillinger_ny (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        lag_id INTEGER NOT NULL DEFAULT 1, nokkel TEXT NOT NULL, verdi TEXT DEFAULT NULL,
+        UNIQUE(lag_id,nokkel)
+    )");
+    $run('kopier innstillinger', "INSERT OR IGNORE INTO innstillinger_ny (lag_id,nokkel,verdi) SELECT 1,nokkel,verdi FROM innstillinger");
+    $run('drop innstillinger', 'DROP TABLE innstillinger');
+    $run('rename innstillinger', 'ALTER TABLE innstillinger_ny RENAME TO innstillinger');
+
+    $run('standardinnstillinger', "INSERT OR IGNORE INTO innstillinger (lag_id,nokkel,verdi) VALUES
+        (1,'sitenavn','Furuset-veteraner'),(1,'slogan',''),(1,'farge_primaer','#1a5276'),
+        (1,'farge_aksent','#e74c3c'),(1,'farge_bakgrunn','#f4f6f8'),
+        (1,'lag_a_navn','Lag A'),(1,'lag_b_navn','Lag B'),(1,'modul_rekker','1'),(1,'installert','1')");
+    $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id,nokkel,verdi) VALUES (1,'db_versjon','100')");
+    $db_versjon = 100;
+    echo "Migrering 1.0.0 ferdig.\n";
+}
+
+$db->exec('PRAGMA foreign_keys = ON');
+$db->close();
+
+echo "\n--- Resultat ---\n";
+foreach ($kjort as $k) echo "$k\n";
+if ($feil) {
+    echo "\nFEIL:\n";
+    foreach ($feil as $f) echo "$f\n";
+}
+echo "\nNy db_versjon: $db_versjon\n";
+echo "Test: https://lak.kvisle.no/hockey/\n";

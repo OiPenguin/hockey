@@ -21,15 +21,20 @@ $sorter_ret  = ($_GET['ret'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
 
 // Filter
 $vis_inaktive = isset($_GET['inaktive']);
-$aktiv_filter = $vis_inaktive ? '' : 'WHERE aktiv = 1';
+$lag_id = aktiv_lag_id();
+$aktiv_filter = $vis_inaktive ? '' : ' AND aktiv = 1';
 
-$spillere = $pdo->query(
-    "SELECT * FROM spillere {$aktiv_filter} ORDER BY {$sorter_felt} {$sorter_ret}, fornavn ASC"
-)->fetchAll();
+$stmt = $pdo->prepare(
+    "SELECT * FROM spillere WHERE lag_id = ? {$aktiv_filter} ORDER BY {$sorter_felt} {$sorter_ret}, fornavn ASC"
+);
+$stmt->execute([$lag_id]);
+$spillere = $stmt->fetchAll();
 
 // Hent spillernavn for medspiller-oppslag
 $alle_spillernavn = [];
-foreach ($pdo->query('SELECT id, fornavn, etternavn FROM spillere WHERE aktiv = 1')->fetchAll() as $s) {
+$sn_stmt = $pdo->prepare('SELECT id, fornavn, etternavn FROM spillere WHERE lag_id = ? AND aktiv = 1');
+$sn_stmt->execute([$lag_id]);
+foreach ($sn_stmt->fetchAll() as $s) {
     $alle_spillernavn[$s['id']] = $s['fornavn'] . ' ' . $s['etternavn'];
 }
 

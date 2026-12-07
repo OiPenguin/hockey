@@ -48,6 +48,121 @@ $migreringer = [
             // Sikrer at db_versjon er satt til 3
         }
     ],
+    '1.0.0' => [
+        'Multilag: lag-tabell, lag_id på brukere/spillere/treninger/steder, innstillinger per lag',
+        function(HockeyDb $pdo): void {
+            $pdo->exec('PRAGMA foreign_keys = OFF');
+
+            // 1. Lag-tabell
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS lag (
+                    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+                    slug      TEXT    NOT NULL UNIQUE,
+                    navn      TEXT    NOT NULL,
+                    aktiv     INTEGER NOT NULL DEFAULT 1,
+                    opprettet TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+            ");
+            $pdo->exec("INSERT OR IGNORE INTO lag (id, slug, navn) VALUES (1, 'furusetveteran', 'Furuset-veteraner')");
+
+            // 2. lag_id på eksisterende tabeller
+            try { $pdo->exec('ALTER TABLE brukere   ADD COLUMN lag_id INTEGER DEFAULT NULL'); } catch (Exception $e) {}
+            try { $pdo->exec('ALTER TABLE spillere  ADD COLUMN lag_id INTEGER NOT NULL DEFAULT 1'); } catch (Exception $e) {}
+            try { $pdo->exec('ALTER TABLE treninger ADD COLUMN lag_id INTEGER NOT NULL DEFAULT 1'); } catch (Exception $e) {}
+
+            // Steder: rekonstruer med ny UNIQUE(lag_id, navn) – trygt fordi det er ingen data ennå
+            $pdo->exec('DROP TABLE IF EXISTS steder');
+            $pdo->exec("
+                CREATE TABLE steder (
+                    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+                    lag_id  INTEGER DEFAULT NULL,
+                    navn    TEXT    NOT NULL,
+                    adresse TEXT    DEFAULT NULL,
+                    aktiv   INTEGER NOT NULL DEFAULT 1,
+                    UNIQUE(lag_id, navn)
+                )
+            ");
+
+            // 3. Innstillinger: ny tabell med (lag_id, nokkel) som composite unique
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS innstillinger_ny (
+                    id     INTEGER PRIMARY KEY AUTOINCREMENT,
+                    lag_id INTEGER NOT NULL DEFAULT 1,
+                    nokkel TEXT    NOT NULL,
+                    verdi  TEXT    DEFAULT NULL,
+                    UNIQUE(lag_id, nokkel)
+                )
+            ");
+            $pdo->exec("INSERT OR IGNORE INTO innstillinger_ny (lag_id, nokkel, verdi) SELECT 1, nokkel, verdi FROM innstillinger");
+            $pdo->exec('DROP TABLE innstillinger');
+            $pdo->exec('ALTER TABLE innstillinger_ny RENAME TO innstillinger');
+
+            // 4. Legg til manglende standardinnstillinger
+            $pdo->exec("
+                INSERT OR IGNORE INTO innstillinger (lag_id, nokkel, verdi) VALUES
+                    (1, 'sitenavn',       'Furuset-veteraner'),
+                    (1, 'slogan',         ''),
+                    (1, 'farge_primaer',  '#1a5276'),
+                    (1, 'farge_aksent',   '#e74c3c'),
+                    (1, 'farge_bakgrunn', '#f4f6f8'),
+                    (1, 'lag_a_navn',     'Lag A'),
+                    (1, 'lag_b_navn',     'Lag B'),
+                    (1, 'modul_rekker',   '1'),
+                    (1, 'installert',     '1')
+            ");
+
+            $pdo->exec('PRAGMA foreign_keys = ON');
+        }
+    ],
+    '0.4.0' => [
+        'Spillerstatus utvidet (passiv/lagledelse), bruker_id-kobling, sitenavn endret',
+        function(HockeyDb $pdo): void {
+            $pdo->exec('PRAGMA foreign_keys = OFF');
+            $pdo->exec("
+                CREATE TABLE spillere_ny (
+                    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+                    fornavn                 TEXT    NOT NULL,
+                    etternavn               TEXT    NOT NULL,
+                    visningsnavn            TEXT    DEFAULT NULL,
+                    epost                   TEXT    DEFAULT NULL,
+                    telefon                 TEXT    DEFAULT NULL,
+                    posisjon1               TEXT    DEFAULT NULL,
+                    posisjon2               TEXT    DEFAULT NULL,
+                    posisjon3               TEXT    DEFAULT NULL,
+                    nivaa                   INTEGER NOT NULL DEFAULT 5,
+                    foretrukket_medspiller1 INTEGER DEFAULT NULL,
+                    foretrukket_medspiller2 INTEGER DEFAULT NULL,
+                    spillerstatus           TEXT    NOT NULL DEFAULT 'lag'
+                                            CHECK(spillerstatus IN ('lag','gjest','passiv','lagledelse')),
+                    bruker_id               INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
+                    bilde                   TEXT    DEFAULT NULL,
+                    notat                   TEXT    DEFAULT NULL,
+                    aktiv                   INTEGER NOT NULL DEFAULT 1,
+                    opprettet               TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+                    endret                  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+            ");
+            $pdo->exec("
+                INSERT INTO spillere_ny
+                SELECT id, fornavn, etternavn, visningsnavn, epost, telefon,
+                       posisjon1, posisjon2, posisjon3, nivaa,
+                       foretrukket_medspiller1, foretrukket_medspiller2,
+                       spillerstatus, NULL, bilde, notat, aktiv, opprettet, endret
+                FROM spillere
+            ");
+            $pdo->exec('DROP TABLE spillere');
+            $pdo->exec('ALTER TABLE spillere_ny RENAME TO spillere');
+            $pdo->exec("
+                CREATE TRIGGER spillere_endret
+                    AFTER UPDATE ON spillere FOR EACH ROW
+                BEGIN
+                    UPDATE spillere SET endret = datetime('now', 'localtime') WHERE id = NEW.id;
+                END
+            ");
+            $pdo->exec('PRAGMA foreign_keys = ON');
+            innstilling_sett('sitenavn', 'Amatørhockeysjef');
+        }
+    ],
 ];
 
 $pdo       = db();
@@ -81,39 +196,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_valider()) {
 $sidetittel = 'Databasemigrering';
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="side-innhold">
-    <h1>Databasemigrering</h1>
-    <p>Gjeldende DB-versjon: <strong><?= h(innstilling('db_versjon', '1')) ?></strong> &nbsp;|&nbsp; App-versjon: <strong><?= h(APP_VERSION) ?></strong></p>
+<div class="side-innhold side-innhold--bred">
+    <div class="admin-layout">
 
-    <?php if (!empty($feil)): ?>
-        <div class="melding melding--feil">
-            <?php foreach ($feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
+        <?php require __DIR__ . '/../views/admin/sidemeny.php'; ?>
+
+        <div>
+            <div class="sidetopp">
+                <h1 class="sidetopp__tittel">Databasemigrering</h1>
+                <span class="merke merke--gra">DB-versjon: <?= h(innstilling('db_versjon', '1')) ?> &nbsp;/&nbsp; App: <?= h(APP_VERSION) ?></span>
+            </div>
+
+            <?php if (!empty($feil)): ?>
+                <div class="melding melding--feil">
+                    <?php foreach ($feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <?php if (!empty($kjort)): ?>
+                <div class="melding melding--ok">
+                    <?php foreach ($kjort as $k): ?><p><?= h($k) ?></p><?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <div class="kort">
+                <div class="kort__tittel">Tilgjengelige migreringer</div>
+                <?php if (empty($migreringer)): ?>
+                    <p>Ingen migreringer definert ennå.</p>
+                <?php else: ?>
+                    <ul style="margin:0.5rem 0 1rem 1.5rem">
+                        <?php foreach ($migreringer as $versjon => [$beskrivelse, $sql]): ?>
+                            <?php $nr = (int)str_replace('.', '', $versjon); ?>
+                            <li style="margin-bottom:0.5rem">
+                                <strong>v<?= h($versjon) ?></strong> – <?= h($beskrivelse) ?>
+                                <?= $nr <= $db_versjon ? ' <span style="color:#1a7a4a">✔ Kjørt</span>' : ' <span style="color:#e74c3c">Ikke kjørt</span>' ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+                <form method="POST">
+                    <?= csrf_felt() ?>
+                    <button class="knapp knapp--primaer" type="submit">Kjør nye migreringer</button>
+                </form>
+            </div>
         </div>
-    <?php endif; ?>
-    <?php if (!empty($kjort)): ?>
-        <div class="melding melding--ok">
-            <?php foreach ($kjort as $k): ?><p><?= h($k) ?></p><?php endforeach; ?>
-        </div>
-    <?php endif; ?>
 
-    <h2 style="margin-top:1.5rem">Tilgjengelige migreringer</h2>
-    <?php if (empty($migreringer)): ?>
-        <p>Ingen migreringer definert ennå.</p>
-    <?php else: ?>
-        <ul>
-            <?php foreach ($migreringer as $versjon => [$beskrivelse, $sql]): ?>
-                <?php $nr = (int)str_replace('.', '', $versjon); ?>
-                <li style="margin-bottom:0.5rem">
-                    <strong>v<?= h($versjon) ?></strong> – <?= h($beskrivelse) ?>
-                    <?= $nr <= $db_versjon ? ' <span style="color:#1a7a4a">✔ Kjørt</span>' : ' <span style="color:#e74c3c">Ikke kjørt</span>' ?>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    <?php endif; ?>
-
-    <form method="POST" style="margin-top:1.5rem">
-        <?= csrf_felt() ?>
-        <button class="knapp" type="submit">Kjør nye migreringer</button>
-    </form>
+    </div>
 </div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

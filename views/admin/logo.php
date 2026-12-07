@@ -1,0 +1,103 @@
+<?php
+declare(strict_types=1);
+krev_rolle(2);
+
+$pdo    = db();
+$feil   = [];
+$logo_fil = innstilling('logo_fil', '');
+$logo_sti = __DIR__ . '/../../public/img/';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_verifiser();
+
+    if (isset($_POST['slett_logo'])) {
+        foreach (['png','jpg','jpeg','gif','webp','svg'] as $e) {
+            @unlink($logo_sti . 'logo.' . $e);
+        }
+        innstilling_sett('logo_fil', '');
+        flash_sett('ok', 'Logo slettet.');
+        redirect('admin/logo');
+    }
+
+    if (!empty($_FILES['logo']['name'])) {
+        $fil   = $_FILES['logo'];
+        $ext   = strtolower(pathinfo($fil['name'], PATHINFO_EXTENSION));
+        $tillatteExt = ['png','jpg','jpeg','gif','webp','svg'];
+
+        if ($fil['error'] !== UPLOAD_ERR_OK) {
+            $feil[] = 'Opplastingsfeil (kode ' . $fil['error'] . ').';
+        } elseif (!in_array($ext, $tillatteExt)) {
+            $feil[] = 'Kun PNG, JPG, GIF, WebP eller SVG er tillatt.';
+        } elseif ($fil['size'] > 2 * 1024 * 1024) {
+            $feil[] = 'Filen er for stor (maks 2 MB).';
+        } elseif ($ext === 'svg' && stripos(file_get_contents($fil['tmp_name']), '<svg') === false) {
+            $feil[] = 'SVG-filen er ugyldig.';
+        } elseif ($ext !== 'svg' && !getimagesize($fil['tmp_name'])) {
+            $feil[] = 'Filen er ikke et gyldig bilde.';
+        } else {
+            foreach ($tillatteExt as $e) {
+                @unlink($logo_sti . 'logo.' . $e);
+            }
+            $maal = $logo_sti . 'logo.' . $ext;
+            if (move_uploaded_file($fil['tmp_name'], $maal)) {
+                innstilling_sett('logo_fil', 'logo.' . $ext);
+                flash_sett('ok', 'Logo lastet opp.');
+                redirect('admin/logo');
+            } else {
+                $feil[] = 'Klarte ikke lagre filen. Sjekk skriverettigheter på public/img/.';
+            }
+        }
+    }
+}
+
+$logo_url_now = logo_url();
+$sidetittel   = 'Logo';
+require __DIR__ . '/../../includes/header.php';
+?>
+<div class="side-innhold side-innhold--bred">
+    <div class="admin-layout">
+        <?php require __DIR__ . '/sidemeny.php'; ?>
+        <div>
+            <div class="sidetopp">
+                <h1 class="sidetopp__tittel">Logo</h1>
+            </div>
+
+            <?php if (!empty($feil)): ?>
+                <div class="melding melding--feil">
+                    <?php foreach ($feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <div class="kort">
+                <div class="kort__tittel">Nåværende logo</div>
+                <?php if ($logo_url_now): ?>
+                    <img src="<?= h($logo_url_now) ?>" alt="Logo" class="logo-forhandsvisning">
+                    <form method="POST" style="margin-top:1rem">
+                        <?= csrf_felt() ?>
+                        <button type="submit" name="slett_logo" value="1" class="knapp knapp--fare knapp--liten"
+                                data-slett-bekreft="Vil du slette logoen?">Slett logo</button>
+                    </form>
+                <?php else: ?>
+                    <p style="color:var(--gra-500)">Ingen logo lastet opp.</p>
+                <?php endif; ?>
+            </div>
+
+            <div class="kort" style="margin-top:1.5rem">
+                <div class="kort__tittel">Last opp ny logo</div>
+                <p class="hint" style="margin-bottom:1rem">PNG, JPG, GIF eller WebP. Maks 2 MB. Logoen vises i toppmeny og brukes som favicon.</p>
+                <form method="POST" enctype="multipart/form-data">
+                    <?= csrf_felt() ?>
+                    <div class="felt">
+                        <label for="logo">Velg bildefil</label>
+                        <input type="file" id="logo" name="logo" accept="image/png,image/jpeg,image/gif,image/webp">
+                    </div>
+                    <div class="knapp-rad">
+                        <button type="submit" class="knapp knapp--primaer">Last opp logo</button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+<?php require __DIR__ . '/../../includes/footer.php'; ?>

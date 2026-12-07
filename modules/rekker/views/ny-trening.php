@@ -4,7 +4,10 @@ krev_rolle(2);
 
 $pdo    = db();
 $feil   = [];
-$steder = $pdo->query('SELECT id, navn FROM steder WHERE aktiv = 1 ORDER BY navn')->fetchAll();
+$lag_id = aktiv_lag_id();
+$st_stmt = $pdo->prepare('SELECT id, navn FROM steder WHERE aktiv = 1 AND (lag_id IS NULL OR lag_id = ?) ORDER BY navn');
+$st_stmt->execute([$lag_id]);
+$steder = $st_stmt->fetchAll();
 
 // POST: Opprett trening og hopp til rekke-editor
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -27,26 +30,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Håndter nytt sted
     if ($nytt_sted && !$sted_id) {
-        // Legg til sted
-        $sted_sjekk = $pdo->prepare('SELECT id FROM steder WHERE navn = ?');
-        $sted_sjekk->execute([$nytt_sted]);
+        $sted_sjekk = $pdo->prepare('SELECT id FROM steder WHERE lag_id = ? AND navn = ?');
+        $sted_sjekk->execute([$lag_id, $nytt_sted]);
         $eks_sted = $sted_sjekk->fetch();
         if ($eks_sted) {
             $sted_id = (int)$eks_sted['id'];
         } else {
-            $pdo->prepare('INSERT INTO steder (navn) VALUES (?)')->execute([$nytt_sted]);
+            $pdo->prepare('INSERT INTO steder (lag_id, navn) VALUES (?, ?)')->execute([$lag_id, $nytt_sted]);
             $sted_id = (int)$pdo->lastInsertId();
-            // Oppdater stedliste for videre bruk
-            $steder = $pdo->query('SELECT id, navn FROM steder WHERE aktiv = 1 ORDER BY navn')->fetchAll();
+            $st_stmt = $pdo->prepare('SELECT id, navn FROM steder WHERE aktiv = 1 AND (lag_id IS NULL OR lag_id = ?) ORDER BY navn');
+            $st_stmt->execute([$lag_id]);
+            $steder = $st_stmt->fetchAll();
         }
     }
 
     if (empty($feil)) {
         // Opprett trening
         $pdo->prepare(
-            'INSERT INTO treninger (dato, starttid, sluttid, sted_id, kommentar, opprettet_av)
-             VALUES (?, ?, ?, ?, ?, ?)'
+            'INSERT INTO treninger (lag_id, dato, starttid, sluttid, sted_id, kommentar, opprettet_av)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
         )->execute([
+            $lag_id,
             $dato,
             $starttid ?: null,
             $sluttid  ?: null,
@@ -71,22 +75,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 // Eksakt match på fornavn + etternavn
                 if ($etternavn) {
-                    $stmt = $pdo->prepare('SELECT id FROM spillere WHERE fornavn = ? AND etternavn = ? AND aktiv = 1 LIMIT 1');
-                    $stmt->execute([$fornavn, $etternavn]);
+                    $stmt = $pdo->prepare('SELECT id FROM spillere WHERE lag_id = ? AND fornavn = ? AND etternavn = ? AND aktiv = 1 LIMIT 1');
+                    $stmt->execute([$lag_id, $fornavn, $etternavn]);
                     $spiller = $stmt->fetch();
                 }
 
                 // Fuzzy: vis_navn-match
                 if (!$spiller) {
-                    $stmt = $pdo->prepare('SELECT id FROM spillere WHERE visningsnavn = ? AND aktiv = 1 LIMIT 1');
-                    $stmt->execute([$linje]);
+                    $stmt = $pdo->prepare('SELECT id FROM spillere WHERE lag_id = ? AND visningsnavn = ? AND aktiv = 1 LIMIT 1');
+                    $stmt->execute([$lag_id, $linje]);
                     $spiller = $stmt->fetch();
                 }
 
                 // Fornavn-only match (siste utvei)
                 if (!$spiller && $fornavn) {
-                    $stmt = $pdo->prepare('SELECT id FROM spillere WHERE fornavn = ? AND aktiv = 1 LIMIT 1');
-                    $stmt->execute([$fornavn]);
+                    $stmt = $pdo->prepare('SELECT id FROM spillere WHERE lag_id = ? AND fornavn = ? AND aktiv = 1 LIMIT 1');
+                    $stmt->execute([$lag_id, $fornavn]);
                     $spiller = $stmt->fetch();
                 }
 

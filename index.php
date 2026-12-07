@@ -38,6 +38,29 @@ husket_innlogging_sjekk();
 // Ruting
 $rute = trim($_GET['rute'] ?? '', '/');
 
+// Multilag: ekstraher lag-slug som første URL-segment
+$rute_deler = explode('/', $rute, 2);
+if ($rute_deler[0] !== '') {
+    $lag_stmt = db()->prepare('SELECT * FROM lag WHERE slug = ? AND aktiv = 1 LIMIT 1');
+    $lag_stmt->execute([$rute_deler[0]]);
+    $lag_rad = $lag_stmt->fetch();
+    if ($lag_rad) {
+        sett_aktiv_lag($lag_rad);
+        $rute = $rute_deler[1] ?? '';
+    }
+}
+
+// Ingen lag-kontekst: redirect til første aktive lag
+if (!aktiv_lag()) {
+    $foerste = db()->query('SELECT slug FROM lag WHERE aktiv = 1 ORDER BY id LIMIT 1')->fetch();
+    if ($foerste) {
+        header('Location: ' . rtrim(APP_URL, '/') . '/' . $foerste['slug'] . '/');
+        exit;
+    }
+    http_response_code(503);
+    die('Ingen lag registrert. <a href="/hockey/setup/">Kjør installasjonsveilederen</a>.');
+}
+
 // Last inn aktive moduler og registrer ruter
 $modulruter = last_modulruter();
 
@@ -50,8 +73,10 @@ $kjernruter = [
     'nytt-passord'    => __DIR__ . '/views/nytt-passord.php',
     'engangskode'     => __DIR__ . '/views/engangskode.php',
     'admin'           => __DIR__ . '/views/admin/index.php',
-    'admin/brukere'   => __DIR__ . '/views/admin/brukere.php',
+    'admin/brukere'         => __DIR__ . '/views/admin/brukere.php',
     'admin/brukere/rediger' => __DIR__ . '/views/admin/rediger-bruker.php',
+    'admin/lag'             => __DIR__ . '/views/admin/lag.php',
+    'admin/lag/rediger'     => __DIR__ . '/views/admin/rediger-lag.php',
     'admin/spillere'  => __DIR__ . '/views/admin/spillere.php',
     'admin/spillere/rediger' => __DIR__ . '/views/admin/rediger-spiller.php',
     'admin/spillere/hurtig'  => __DIR__ . '/views/admin/hurtig-spiller.php',

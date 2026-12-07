@@ -23,10 +23,14 @@ $posisjon_map = [
     'hoeyre back'  => 'hoeyre_back',
     'hoeyre_back'  => 'hoeyre_back',
     'wing'         => 'venstre_wing',
+    'ving'         => 'venstre_wing',
     'venstre wing' => 'venstre_wing',
+    'venstre ving' => 'venstre_wing',
     'venstre_wing' => 'venstre_wing',
     'høyre wing'   => 'hoeyre_wing',
+    'høyre ving'   => 'hoeyre_wing',
     'hoeyre wing'  => 'hoeyre_wing',
+    'hoeyre ving'  => 'hoeyre_wing',
     'hoeyre_wing'  => 'hoeyre_wing',
     'senter'       => 'senter',
     's'            => 'senter',
@@ -119,25 +123,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ── Faktisk import ───────────────────────────────────────────────────────
     if ($handling === 'importer' && empty($feil) && !empty($forhan)) {
+        $lag_id = aktiv_lag_id();
         $stmt_sjekk = $pdo->prepare(
-            'SELECT id FROM spillere WHERE fornavn = ? AND etternavn = ? LIMIT 1'
+            'SELECT id FROM spillere WHERE lag_id = ? AND fornavn = ? AND etternavn = ? LIMIT 1'
         );
         $stmt_insert = $pdo->prepare(
-            'INSERT INTO spillere (fornavn, etternavn, visningsnavn, epost, telefon,
+            'INSERT INTO spillere (lag_id, fornavn, etternavn, visningsnavn, epost, telefon,
              posisjon1, posisjon2, posisjon3, nivaa, spillerstatus, notat)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
         $n_ny  = 0;
         $n_dup = 0;
 
         foreach ($forhan as $r) {
-            $stmt_sjekk->execute([$r['fornavn'], $r['etternavn']]);
+            $stmt_sjekk->execute([$lag_id, $r['fornavn'], $r['etternavn']]);
             if ($stmt_sjekk->fetch()) {
                 $n_dup++;
                 continue;
             }
             $stmt_insert->execute([
+                $lag_id,
                 $r['fornavn'], $r['etternavn'], $r['visningsnavn'],
                 $r['epost'], $r['telefon'],
                 $r['posisjon1'], $r['posisjon2'], $r['posisjon3'],

@@ -52,7 +52,7 @@ require __DIR__ . '/../../includes/header.php';
         <ul style="margin:0.75rem 0 0 1.5rem;line-height:2">
             <li><strong>Keeper</strong> – Én per lag, automatisk fordelt</li>
             <li><strong>Venstre back / Høyre back</strong> – To per rekke</li>
-            <li><strong>Venstre wing / Senter / Høyre wing</strong> – Tre løpere per rekke</li>
+            <li><strong>Venstre ving / Senter / Høyre ving</strong> – Tre løpere per rekke</li>
         </ul>
     </div>
 
@@ -74,7 +74,7 @@ require __DIR__ . '/../../includes/header.php';
             <li><a href="<?= url('admin/innstillinger') ?>">Innstillinger</a> – Sitenavn, slogan, farger, lagnavn</li>
             <li><a href="<?= url('admin/brukere') ?>">Brukere</a> – Administrer admin-logins</li>
             <li><a href="<?= url('admin/moduler') ?>">Moduler</a> – Aktiver/deaktiver moduler</li>
-            <li><a href="<?= url('setup/migrering') ?>">Migrering</a> – Kjør databaseoppdateringer</li>
+            <li><a href="<?= url('admin/migrering') ?>">Migrering</a> – Kjør databaseoppdateringer</li>
         </ul>
     </div>
     <?php endif; ?>

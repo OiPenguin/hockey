@@ -9,8 +9,11 @@ $side  = max(1, (int)($_GET['side'] ?? 1));
 $per_s = 30;
 $offset = ($side - 1) * $per_s;
 
-$totalt    = (int)$pdo->query('SELECT COUNT(*) FROM treninger')->fetchColumn();
-$sider     = (int)ceil($totalt / $per_s);
+$lag_id = aktiv_lag_id();
+$tot_stmt = $pdo->prepare('SELECT COUNT(*) FROM treninger WHERE lag_id = ?');
+$tot_stmt->execute([$lag_id]);
+$totalt = (int)$tot_stmt->fetchColumn();
+$sider  = (int)ceil($totalt / $per_s);
 
 $treninger = $pdo->prepare(
     'SELECT t.*, s.navn AS sted_navn,
@@ -20,11 +23,12 @@ $treninger = $pdo->prepare(
      LEFT JOIN steder s ON s.id = t.sted_id
      LEFT JOIN deltakelse d ON d.trening_id = t.id
      LEFT JOIN rekker r ON r.trening_id = t.id
+     WHERE t.lag_id = ?
      GROUP BY t.id
      ORDER BY t.dato DESC, t.id DESC
      LIMIT ? OFFSET ?'
 );
-$treninger->execute([$per_s, $offset]);
+$treninger->execute([$lag_id, $per_s, $offset]);
 $treninger = $treninger->fetchAll();
 
 $sidetittel = 'Treningsarkiv';

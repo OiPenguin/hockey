@@ -2,70 +2,83 @@
 declare(strict_types=1);
 krev_rolle(1);
 
-$pdo = db();
+$pdo    = db();
+$lag_id = aktiv_lag_id();
 
 // Treninger per måned (siste 12 måneder)
-$treninger_per_mnd_raw = $pdo->query(
-    "SELECT strftime('%Y-%m', dato) AS mnd,
-            COUNT(*) AS antall
+$stmt = $pdo->prepare(
+    "SELECT strftime('%Y-%m', dato) AS mnd, COUNT(*) AS antall
      FROM treninger
-     WHERE dato >= date('now', '-12 months')
+     WHERE lag_id = ? AND dato >= date('now', '-12 months')
      GROUP BY mnd
      ORDER BY mnd"
-)->fetchAll();
-// Legg til lesbart månedsnavn
+);
+$stmt->execute([$lag_id]);
 $treninger_per_mnd = array_map(function (array $r): array {
     $r['mnd_navn'] = date('M Y', strtotime($r['mnd'] . '-01'));
     return $r;
-}, $treninger_per_mnd_raw);
+}, $stmt->fetchAll());
 
 // Total statistikk
-$totalt = $pdo->query(
+$tot_stmt = $pdo->prepare(
     "SELECT COUNT(*) AS ant_treninger,
             COALESCE(SUM(d.ant), 0) AS tot_deltakelser,
             COALESCE(AVG(d.ant), 0) AS snitt_deltakere
      FROM treninger t
      LEFT JOIN (
          SELECT trening_id, COUNT(*) AS ant FROM deltakelse GROUP BY trening_id
-     ) d ON d.trening_id = t.id"
-)->fetch();
+     ) d ON d.trening_id = t.id
+     WHERE t.lag_id = ?"
+);
+$tot_stmt->execute([$lag_id]);
+$totalt = $tot_stmt->fetch();
 
 // Topp 10 spillere (flest treninger)
-$topp_spillere = $pdo->query(
+$topp_stmt = $pdo->prepare(
     "SELECT s.fornavn, s.etternavn, s.visningsnavn, s.posisjon1,
             COUNT(d.id) AS ant_treninger
      FROM spillere s
      JOIN deltakelse d ON d.spiller_id = s.id
-     WHERE s.aktiv = 1
+     JOIN treninger t ON t.id = d.trening_id
+     WHERE s.aktiv = 1 AND s.lag_id = ? AND t.lag_id = ?
      GROUP BY s.id
      ORDER BY ant_treninger DESC
      LIMIT 10"
-)->fetchAll();
+);
+$topp_stmt->execute([$lag_id, $lag_id]);
+$topp_spillere = $topp_stmt->fetchAll();
 
 // Siste 5 treninger med fremmøte
-$siste_treninger = $pdo->query(
+$siste_stmt = $pdo->prepare(
     "SELECT t.dato, t.starttid, s.navn AS sted_navn, COUNT(d.id) AS ant
      FROM treninger t
      LEFT JOIN steder s ON s.id = t.sted_id
      LEFT JOIN deltakelse d ON d.trening_id = t.id
+     WHERE t.lag_id = ?
      GROUP BY t.id
      ORDER BY t.dato DESC
      LIMIT 5"
-)->fetchAll();
+);
+$siste_stmt->execute([$lag_id]);
+$siste_treninger = $siste_stmt->fetchAll();
 
 // Spillere per posisjon
-$per_posisjon = $pdo->query(
+$pos_stmt = $pdo->prepare(
     "SELECT COALESCE(posisjon1, 'Ukjent') AS posisjon, COUNT(*) AS antall
-     FROM spillere WHERE aktiv = 1
+     FROM spillere WHERE lag_id = ? AND aktiv = 1
      GROUP BY posisjon1
      ORDER BY antall DESC"
-)->fetchAll();
+);
+$pos_stmt->execute([$lag_id]);
+$per_posisjon = $pos_stmt->fetchAll();
 
 // Treningstetthet: antall treninger per uke i snitt siste 12 uker
-$uker_data = $pdo->query(
+$uke_stmt = $pdo->prepare(
     "SELECT COUNT(*) AS ant FROM treninger
-     WHERE dato >= date('now', '-84 days')"
-)->fetchColumn();
+     WHERE lag_id = ? AND dato >= date('now', '-84 days')"
+);
+$uke_stmt->execute([$lag_id]);
+$uker_data     = (int)$uke_stmt->fetchColumn();
 $snitt_per_uke = $uker_data > 0 ? round($uker_data / 12, 1) : 0;
 
 $sidetittel = 'Treningsstatistikk';

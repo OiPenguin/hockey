@@ -3,7 +3,7 @@ declare(strict_types=1);
 krev_rolle(3);
 
 $pdo     = db();
-$brukere = $pdo->query('SELECT id, navn, epost, rolle, aktiv, opprettet FROM brukere ORDER BY rolle DESC, navn ASC')->fetchAll();
+$brukere = $pdo->query('SELECT b.id, b.navn, b.epost, b.rolle, b.aktiv, b.opprettet, l.navn AS lag_navn FROM brukere b LEFT JOIN lag l ON l.id = b.lag_id ORDER BY b.rolle DESC, b.navn ASC')->fetchAll();
 
 $sidetittel = 'Adminbrukere';
 require __DIR__ . '/../../includes/header.php';
@@ -24,6 +24,7 @@ require __DIR__ . '/../../includes/header.php';
                             <th>Navn</th>
                             <th>E-post</th>
                             <th>Rolle</th>
+                            <th>Lag</th>
                             <th>Status</th>
                             <th>Registrert</th>
                             <th></th>
@@ -35,6 +36,7 @@ require __DIR__ . '/../../includes/header.php';
                             <td><strong><?= h($b['navn']) ?></strong></td>
                             <td><?= h($b['epost']) ?></td>
                             <td><span class="merke merke--primaer"><?= h(rollenavn((int)$b['rolle'])) ?></span></td>
+                            <td><?= $b['lag_navn'] ? h($b['lag_navn']) : '<span style="color:var(--gra-400)">Alle lag</span>' ?></td>
                             <td>
                                 <?php if ($b['aktiv']): ?>
                                     <span class="merke merke--ok">Aktiv</span>

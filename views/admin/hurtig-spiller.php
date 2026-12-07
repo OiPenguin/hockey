@@ -29,7 +29,7 @@ if ($felt === 'posisjon1' && !in_array($verdi, ['', 'keeper', 'venstre_wing', 's
 }
 
 $pdo = db();
-$pdo->prepare("UPDATE spillere SET {$felt} = ? WHERE id = ?")
-    ->execute([$verdi === '' ? null : $verdi, $id]);
+$pdo->prepare("UPDATE spillere SET {$felt} = ? WHERE id = ? AND lag_id = ?")
+    ->execute([$verdi === '' ? null : $verdi, $id, aktiv_lag_id()]);
 
 redirect('admin/spillere');

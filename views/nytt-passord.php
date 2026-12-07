@@ -84,10 +84,7 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
                     <div class="passord-wrapper">
                         <input type="password" id="passord" name="passord"
                                autocomplete="new-password" required autofocus>
-                        <button type="button" class="vis-passord-knapp"
-                                onclick="vekslePassord('passord', this)" aria-label="Vis passord">
-                            <span class="vis-ikon">👁</span>
-                        </button>
+                        <?= passord_toggle_knapp('passord') ?>
                     </div>
                     <div class="felt__hint">Minst 10 tegn</div>
                 </div>
@@ -96,10 +93,7 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
                     <div class="passord-wrapper">
                         <input type="password" id="passord2" name="passord2"
                                autocomplete="new-password" required>
-                        <button type="button" class="vis-passord-knapp"
-                                onclick="vekslePassord('passord2', this)" aria-label="Vis passord">
-                            <span class="vis-ikon">👁</span>
-                        </button>
+                        <?= passord_toggle_knapp('passord2') ?>
                     </div>
                 </div>
                 <button type="submit" class="knapp knapp--primaer knapp--stor" style="width:100%">
@@ -109,19 +103,6 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
         <?php endif; ?>
     </div>
 </main>
-<script>
-function vekslePassord(id, knapp) {
-    var felt = document.getElementById(id);
-    if (felt.type === 'password') {
-        felt.type = 'text';
-        knapp.setAttribute('aria-label', 'Skjul passord');
-        knapp.querySelector('.vis-ikon').textContent = '🙈';
-    } else {
-        felt.type = 'password';
-        knapp.setAttribute('aria-label', 'Vis passord');
-        knapp.querySelector('.vis-ikon').textContent = '👁';
-    }
-}
-</script>
+<script src="<?= url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
 </body>
 </html>

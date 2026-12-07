@@ -5,16 +5,19 @@ $kan_redigere = har_rolle(2);
 
 $pdo = db();
 
-$treninger = $pdo->query(
+$stmt = $pdo->prepare(
     'SELECT t.*, s.navn AS sted_navn,
             COUNT(d.id) AS antall_deltakere
      FROM treninger t
      LEFT JOIN steder s ON s.id = t.sted_id
      LEFT JOIN deltakelse d ON d.trening_id = t.id
+     WHERE t.lag_id = ?
      GROUP BY t.id
      ORDER BY t.dato DESC, t.id DESC
      LIMIT 20'
-)->fetchAll();
+);
+$stmt->execute([aktiv_lag_id()]);
+$treninger = $stmt->fetchAll();
 
 $sidetittel = 'Rekker';
 require __DIR__ . '/../../../includes/header.php';
@@ -25,6 +28,7 @@ require __DIR__ . '/../../../includes/header.php';
         <div class="knapp-rad" style="margin-top:0">
             <?php if ($kan_redigere): ?>
                 <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
+                <a href="<?= url('rekker/sjekkinn') ?>" class="knapp knapp--aksent">Sjekkinn</a>
             <?php endif; ?>
             <a href="<?= url('rekker/statistikk') ?>" class="knapp knapp--sekunder">Statistikk</a>
         </div>

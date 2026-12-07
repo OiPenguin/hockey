@@ -247,12 +247,51 @@ function initSlettBekreftelse() {
     });
 }
 
+// ─── Vis/skjul passord ───────────────────────────────────────────────────────
+
+function initVisPassord() {
+    document.addEventListener('click', function(e) {
+        const knapp = e.target.closest('.vis-passord-knapp');
+        if (!knapp) return;
+        const felt = document.getElementById(knapp.dataset.felt);
+        if (!felt) return;
+        const erPassord = felt.type === 'password';
+        felt.type = erPassord ? 'text' : 'password';
+        knapp.classList.toggle('aktiv', erPassord);
+        knapp.setAttribute('aria-label', erPassord ? 'Skjul passord' : 'Vis passord');
+    });
+}
+
+// ─── Mobilmeny ───────────────────────────────────────────────────────────────
+
+function initMobilmeny() {
+    const knapp = document.getElementById('mobilmeny-knapp');
+    const meny  = document.getElementById('mobilmeny');
+    if (!knapp || !meny) return;
+
+    knapp.addEventListener('click', e => {
+        e.stopPropagation();
+        const aktiv = meny.classList.toggle('aktiv');
+        knapp.classList.toggle('aktiv', aktiv);
+        knapp.setAttribute('aria-expanded', aktiv ? 'true' : 'false');
+        meny.setAttribute('aria-hidden',    aktiv ? 'false' : 'true');
+    });
+
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.toppmeny') && meny.classList.contains('aktiv')) {
+            meny.classList.remove('aktiv');
+            knapp.classList.remove('aktiv');
+            knapp.setAttribute('aria-expanded', 'false');
+            meny.setAttribute('aria-hidden', 'true');
+        }
+    });
+}
+
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
     if (document.querySelector('.rekke-wrapper')) {
         DragDrop.init();
-        // Initialiser slot-klasser
         document.querySelectorAll('.posisjon-slot, .ventesone__liste').forEach(oppdaterSlotKlasse);
     }
 
@@ -260,4 +299,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initVisningsnavnForslag();
     initSlettBekreftelse();
+    initVisPassord();
+    initMobilmeny();
 });

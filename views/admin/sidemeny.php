@@ -22,6 +22,7 @@ if (!function_exists('sidemeny_lenke')) {
     <?php if (har_rolle(3)): ?>
     <div class="admin-sidemeny__seksjon">System</div>
     <?php sidemeny_lenke('admin/brukere',       'Adminbrukere'); ?>
+    <?php sidemeny_lenke('admin/lag',           'Lag'); ?>
     <?php sidemeny_lenke('admin/innstillinger', 'Innstillinger'); ?>
     <?php sidemeny_lenke('admin/logo',          'Logo'); ?>
     <?php sidemeny_lenke('admin/moduler',       'Moduler'); ?>

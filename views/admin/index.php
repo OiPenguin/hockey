@@ -2,16 +2,26 @@
 declare(strict_types=1);
 krev_rolle(2);
 
-$pdo = db();
+$pdo    = db();
+$lag_id = aktiv_lag_id();
 
-$ant_spillere  = (int)$pdo->query('SELECT COUNT(*) FROM spillere WHERE aktiv = 1')->fetchColumn();
-$ant_brukere   = (int)$pdo->query('SELECT COUNT(*) FROM brukere WHERE aktiv = 1')->fetchColumn();
-$ant_treninger = (int)$pdo->query('SELECT COUNT(*) FROM treninger')->fetchColumn();
-$ant_steder    = (int)$pdo->query('SELECT COUNT(*) FROM steder WHERE aktiv = 1')->fetchColumn();
+$s1 = $pdo->prepare('SELECT COUNT(*) FROM spillere WHERE lag_id = ? AND aktiv = 1');
+$s1->execute([$lag_id]);
+$ant_spillere = (int)$s1->fetchColumn();
 
-$siste_trening = $pdo->query(
-    'SELECT dato, starttid FROM treninger ORDER BY dato DESC, id DESC LIMIT 1'
-)->fetch();
+$ant_brukere = (int)$pdo->query('SELECT COUNT(*) FROM brukere WHERE aktiv = 1')->fetchColumn();
+
+$s2 = $pdo->prepare('SELECT COUNT(*) FROM treninger WHERE lag_id = ?');
+$s2->execute([$lag_id]);
+$ant_treninger = (int)$s2->fetchColumn();
+
+$s3 = $pdo->prepare('SELECT COUNT(*) FROM steder WHERE aktiv = 1 AND (lag_id IS NULL OR lag_id = ?)');
+$s3->execute([$lag_id]);
+$ant_steder = (int)$s3->fetchColumn();
+
+$s4 = $pdo->prepare('SELECT dato, starttid FROM treninger WHERE lag_id = ? ORDER BY dato DESC, id DESC LIMIT 1');
+$s4->execute([$lag_id]);
+$siste_trening = $s4->fetch();
 
 $sidetittel = 'Adminpanel';
 require __DIR__ . '/../../includes/header.php';

@@ -79,10 +79,7 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
                 <div class="passord-wrapper">
                     <input type="password" id="passord" name="passord"
                            autocomplete="current-password" required>
-                    <button type="button" class="vis-passord-knapp" onclick="vekslePassord('passord', this)"
-                            aria-label="Vis passord">
-                        <span class="vis-ikon">👁</span>
-                    </button>
+                    <?= passord_toggle_knapp('passord') ?>
                 </div>
             </div>
             <div class="felt felt--rad">
@@ -104,19 +101,5 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
     </div>
 </main>
 <script src="<?= url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
-<script>
-function vekslePassord(id, knapp) {
-    var felt = document.getElementById(id);
-    if (felt.type === 'password') {
-        felt.type = 'text';
-        knapp.setAttribute('aria-label', 'Skjul passord');
-        knapp.querySelector('.vis-ikon').textContent = '🙈';
-    } else {
-        felt.type = 'password';
-        knapp.setAttribute('aria-label', 'Vis passord');
-        knapp.querySelector('.vis-ikon').textContent = '👁';
-    }
-}
-</script>
 </body>
 </html>

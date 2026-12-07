@@ -1,9 +1,18 @@
 <?php
 declare(strict_types=1);
-krev_rolle(1);
 
 $pdo        = db();
+$team_id    = aktiv_lag_id();
 $trening_id = (int)($_GET['trening_id'] ?? 0);
+
+// Tillat offentlig tilgang med gyldig token
+$offentlig = $trening_id
+    && isset($_GET['t'])
+    && hash_equals(offentlig_treningstoken($trening_id), (string)$_GET['t']);
+
+if (!$offentlig) {
+    krev_rolle(1);
+}
 
 if (!$trening_id) {
     flash_sett('feil', 'Ingen trenings-ID oppgitt.');
@@ -11,9 +20,9 @@ if (!$trening_id) {
 }
 
 $trening = $pdo->prepare(
-    'SELECT t.*, s.navn AS sted_navn FROM treninger t LEFT JOIN steder s ON s.id = t.sted_id WHERE t.id = ?'
+    'SELECT t.*, s.navn AS sted_navn FROM treninger t LEFT JOIN steder s ON s.id = t.sted_id WHERE t.id = ? AND t.lag_id = ?'
 );
-$trening->execute([$trening_id]);
+$trening->execute([$trening_id, $team_id]);
 $trening = $trening->fetch();
 
 if (!$trening) {
@@ -23,9 +32,11 @@ if (!$trening) {
 
 require_once __DIR__ . '/../includes/algoritme.php';
 
-$alle_spillere = $pdo->query(
-    'SELECT id, fornavn, etternavn, visningsnavn, posisjon1, nivaa FROM spillere ORDER BY etternavn, fornavn'
-)->fetchAll();
+$sp_stmt = $pdo->prepare(
+    'SELECT id, fornavn, etternavn, visningsnavn, posisjon1, nivaa FROM spillere WHERE lag_id = ? ORDER BY etternavn, fornavn'
+);
+$sp_stmt->execute([$team_id]);
+$alle_spillere  = $sp_stmt->fetchAll();
 $alle_sp_indeks = array_column($alle_spillere, null, 'id');
 
 $lagrede_rekker = $pdo->prepare('SELECT * FROM rekker WHERE trening_id = ? ORDER BY lag_id, rekke_nr');
@@ -33,9 +44,9 @@ $lagrede_rekker->execute([$trening_id]);
 $lagrede_rekker = $lagrede_rekker->fetchAll();
 
 $deltakere = $pdo->prepare(
-    'SELECT s.* FROM spillere s JOIN deltakelse d ON d.spiller_id = s.id WHERE d.trening_id = ? AND s.aktiv = 1'
+    'SELECT s.* FROM spillere s JOIN deltakelse d ON d.spiller_id = s.id WHERE d.trening_id = ? AND s.aktiv = 1 AND s.lag_id = ?'
 );
-$deltakere->execute([$trening_id]);
+$deltakere->execute([$trening_id, $team_id]);
 $deltakere = $deltakere->fetchAll();
 
 $lag_a_navn = innstilling('lag_a_navn', 'Lag A');
@@ -70,7 +81,7 @@ $visningsnavn = bygg_visningsnavn($alle_spillere);
 $kopi_tekst   = $result ? RekkeAlgoritme::til_tekst($result, $visningsnavn) : '';
 
 $posisjoner = [
-    'venstre_wing' => 'V-wing', 'senter' => 'Senter', 'hoeyre_wing' => 'H-wing',
+    'venstre_wing' => 'V-ving', 'senter' => 'Senter', 'hoeyre_wing' => 'H-ving',
     'venstre_back' => 'V-back', 'hoeyre_back' => 'H-back',
 ];
 
@@ -94,8 +105,17 @@ require __DIR__ . '/../../../includes/header.php';
             <?php if ($kopi_tekst): ?>
                 <button class="knapp knapp--sekunder" data-kopier-knapp>📋 Kopier rekker</button>
             <?php endif; ?>
+            <?php if (er_innlogget()): ?>
+                <?php $del_url = url('rekker/vis') . '?trening_id=' . $trening_id . '&t=' . offentlig_treningstoken($trening_id); ?>
+                <button class="knapp knapp--sekunder" id="del-lenke-knapp"
+                        onclick="navigator.clipboard.writeText('<?= h($del_url) ?>');this.textContent='Lenke kopiert!'">
+                    Del lenke
+                </button>
+            <?php endif; ?>
+            <?php if (!$offentlig): ?>
             <button class="knapp knapp--sekunder" onclick="window.print()">🖨 Skriv ut</button>
             <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
+            <?php endif; ?>
         </div>
     </div>
 

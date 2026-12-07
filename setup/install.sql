@@ -1,13 +1,26 @@
 -- Hockey-app installasjonsscript
--- Versjon 0.3.0 (SQLite)
+-- Versjon 1.0.0 (SQLite, multilag)
 -- Trygt å kjøre på nytt (idempotent)
 
 PRAGMA foreign_keys = ON;
 PRAGMA journal_mode = WAL;
 
+-- Lag (hockey-team – ett per slug)
+CREATE TABLE IF NOT EXISTS lag (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug      TEXT    NOT NULL UNIQUE,
+    navn      TEXT    NOT NULL,
+    aktiv     INTEGER NOT NULL DEFAULT 1,
+    opprettet TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+INSERT OR IGNORE INTO lag (id, slug, navn) VALUES (1, 'furusetveteran', 'Furuset-veteraner');
+
 -- Brukere (admin/superadmin-logins)
+-- lag_id NULL = superadmin (kan se alle lag)
 CREATE TABLE IF NOT EXISTS brukere (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    lag_id       INTEGER DEFAULT NULL REFERENCES lag(id) ON DELETE SET NULL,
     navn         TEXT    NOT NULL,
     epost        TEXT    NOT NULL UNIQUE,
     passord_hash TEXT    NOT NULL,
@@ -19,6 +32,7 @@ CREATE TABLE IF NOT EXISTS brukere (
 -- Spillere
 CREATE TABLE IF NOT EXISTS spillere (
     id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+    lag_id                  INTEGER NOT NULL DEFAULT 1 REFERENCES lag(id) ON DELETE CASCADE,
     fornavn                 TEXT    NOT NULL,
     etternavn               TEXT    NOT NULL,
     visningsnavn            TEXT    DEFAULT NULL,
@@ -28,9 +42,11 @@ CREATE TABLE IF NOT EXISTS spillere (
     posisjon2               TEXT    DEFAULT NULL,
     posisjon3               TEXT    DEFAULT NULL,
     nivaa                   INTEGER NOT NULL DEFAULT 5,
-    foretrukket_medspiller1 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
-    foretrukket_medspiller2 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
-    spillerstatus           TEXT    NOT NULL DEFAULT 'lag' CHECK(spillerstatus IN ('lag','gjest')),
+    foretrukket_medspiller1 INTEGER DEFAULT NULL,
+    foretrukket_medspiller2 INTEGER DEFAULT NULL,
+    spillerstatus           TEXT    NOT NULL DEFAULT 'lag'
+                            CHECK(spillerstatus IN ('lag','gjest','passiv','lagledelse')),
+    bruker_id               INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
     bilde                   TEXT    DEFAULT NULL,
     notat                   TEXT    DEFAULT NULL,
     aktiv                   INTEGER NOT NULL DEFAULT 1,
@@ -45,17 +61,20 @@ BEGIN
     UPDATE spillere SET endret = datetime('now', 'localtime') WHERE id = NEW.id;
 END;
 
--- Treningssteder
+-- Treningssteder (lag_id NULL = delt/globalt sted)
 CREATE TABLE IF NOT EXISTS steder (
     id      INTEGER PRIMARY KEY AUTOINCREMENT,
-    navn    TEXT    NOT NULL UNIQUE,
+    lag_id  INTEGER DEFAULT NULL REFERENCES lag(id) ON DELETE SET NULL,
+    navn    TEXT    NOT NULL,
     adresse TEXT    DEFAULT NULL,
-    aktiv   INTEGER NOT NULL DEFAULT 1
+    aktiv   INTEGER NOT NULL DEFAULT 1,
+    UNIQUE(lag_id, navn)
 );
 
 -- Treningsøkter
 CREATE TABLE IF NOT EXISTS treninger (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    lag_id       INTEGER NOT NULL DEFAULT 1 REFERENCES lag(id) ON DELETE CASCADE,
     dato         TEXT    NOT NULL,
     starttid     TEXT    DEFAULT NULL,
     sluttid      TEXT    DEFAULT NULL,
@@ -75,6 +94,7 @@ CREATE TABLE IF NOT EXISTS deltakelse (
 );
 
 -- Rekker (lagoppstilling per trening)
+-- lag_id her = 1 (Lag A) eller 2 (Lag B) innad i treningsøkten – ikke FK til lag-tabellen
 CREATE TABLE IF NOT EXISTS rekker (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     trening_id   INTEGER NOT NULL REFERENCES treninger(id) ON DELETE CASCADE,
@@ -98,11 +118,13 @@ BEGIN
     UPDATE rekker SET endret = datetime('now', 'localtime') WHERE id = NEW.id;
 END;
 
--- Systeminnstillinger (nøkkel/verdi)
+-- Systeminnstillinger (nøkkel/verdi per lag)
 CREATE TABLE IF NOT EXISTS innstillinger (
     id     INTEGER PRIMARY KEY AUTOINCREMENT,
-    nokkel TEXT    NOT NULL UNIQUE,
-    verdi  TEXT    DEFAULT NULL
+    lag_id INTEGER NOT NULL DEFAULT 1,
+    nokkel TEXT    NOT NULL,
+    verdi  TEXT    DEFAULT NULL,
+    UNIQUE(lag_id, nokkel)
 );
 
 -- Husket innlogging (90 dager, per enhet)
@@ -125,15 +147,15 @@ CREATE TABLE IF NOT EXISTS passord_tokens (
     opprettet TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
--- Standard innstillinger
-INSERT OR IGNORE INTO innstillinger (nokkel, verdi) VALUES
-    ('sitenavn',       'Hockey-app'),
-    ('slogan',         ''),
-    ('farge_primaer',  '#1a5276'),
-    ('farge_aksent',   '#e74c3c'),
-    ('farge_bakgrunn', '#f4f6f8'),
-    ('lag_a_navn',     'Lag A'),
-    ('lag_b_navn',     'Lag B'),
-    ('modul_rekker',   '1'),
-    ('installert',     '1'),
-    ('db_versjon',     '3');
+-- Standard innstillinger for lag 1
+INSERT OR IGNORE INTO innstillinger (lag_id, nokkel, verdi) VALUES
+    (1, 'sitenavn',       'Furuset-veteraner'),
+    (1, 'slogan',         ''),
+    (1, 'farge_primaer',  '#1a5276'),
+    (1, 'farge_aksent',   '#e74c3c'),
+    (1, 'farge_bakgrunn', '#f4f6f8'),
+    (1, 'lag_a_navn',     'Lag A'),
+    (1, 'lag_b_navn',     'Lag B'),
+    (1, 'modul_rekker',   '1'),
+    (1, 'installert',     '1'),
+    (1, 'db_versjon',     '100');

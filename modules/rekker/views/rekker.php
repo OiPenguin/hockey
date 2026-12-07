@@ -5,6 +5,7 @@ krev_rolle(2);
 require_once __DIR__ . '/../includes/algoritme.php';
 
 $pdo        = db();
+$lag_id     = aktiv_lag_id();
 $trening_id = (int)($_GET['trening_id'] ?? $_POST['trening_id'] ?? 0);
 
 if (!$trening_id) {
@@ -33,9 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'del
 }
 
 $trening = $pdo->prepare(
-    'SELECT t.*, s.navn AS sted_navn FROM treninger t LEFT JOIN steder s ON s.id = t.sted_id WHERE t.id = ?'
+    'SELECT t.*, s.navn AS sted_navn FROM treninger t LEFT JOIN steder s ON s.id = t.sted_id WHERE t.id = ? AND t.lag_id = ?'
 );
-$trening->execute([$trening_id]);
+$trening->execute([$trening_id, $lag_id]);
 $trening = $trening->fetch();
 if (!$trening) {
     flash_sett('feil', 'Trening ikke funnet.');
@@ -46,16 +47,18 @@ if (!$trening) {
 $deltakere = $pdo->prepare(
     'SELECT s.* FROM spillere s
      JOIN deltakelse d ON d.spiller_id = s.id
-     WHERE d.trening_id = ? AND s.aktiv = 1
+     WHERE d.trening_id = ? AND s.aktiv = 1 AND s.lag_id = ?
      ORDER BY s.etternavn, s.fornavn'
 );
-$deltakere->execute([$trening_id]);
+$deltakere->execute([$trening_id, $lag_id]);
 $deltakere = $deltakere->fetchAll();
 
-// Hent alle aktive spillere (for å legge til manuelt)
-$alle_spillere = $pdo->query(
-    'SELECT id, fornavn, etternavn, visningsnavn, posisjon1, nivaa FROM spillere WHERE aktiv = 1 ORDER BY etternavn, fornavn'
-)->fetchAll();
+// Hent alle aktive spillere for dette laget (for å legge til manuelt)
+$sp_stmt = $pdo->prepare(
+    'SELECT id, fornavn, etternavn, visningsnavn, posisjon1, nivaa FROM spillere WHERE lag_id = ? AND aktiv = 1 ORDER BY etternavn, fornavn'
+);
+$sp_stmt->execute([$lag_id]);
+$alle_spillere = $sp_stmt->fetchAll();
 
 // Hent allerede lagrede rekker
 $lagrede_rekker = $pdo->prepare(

@@ -1,6 +1,6 @@
 # Hockey-app – Prosjektinstruksjoner for Claude
 
-**Versjon:** 0.2.0  
+**Versjon:** 1.0.0  
 **Repo:** https://github.com/OiPenguin/hockey  
 **URL:** https://lak.kvisle.no/hockey  
 **Forfatter:** Lars Kvisle / Lars Arnesen Termonuklære Industrier
@@ -50,17 +50,30 @@ Funksjon: `krev_rolle(int $krev)` / `har_rolle(int $krev)`
 
 ---
 
+## Multilag-arkitektur (1.0.0)
+
+URL-struktur: `lak.kvisle.no/hockey/{slug}/` – slug hentes fra `lag`-tabellen.
+
+Routeren i `index.php` ekstraherer første URL-segment og setter lag-kontekst via `sett_aktiv_lag()`.
+Alle views henter `aktiv_lag_id()` og filtrerer DB-spørringer på `lag_id`.
+
+- Superadmin (rolle=3): kan se alle lag, `lag_id=NULL` i brukere
+- Admin (rolle=2): knyttes til ett lag, `lag_id = lag.id` i brukere
+- Lag-kontekst: `aktiv_lag()` / `aktiv_lag_id()` i `includes/funksjoner.php`
+- `url($sti)` inkluderer automatisk lag-slug i genererte URLer
+
 ## Databasetabeller
 
 | Tabell | Innhold |
 |---|---|
-| `brukere` | Admin-logins |
-| `spillere` | Alle spillere med nøkkeldata |
-| `steder` | Treningssteder |
-| `treninger` | Treningsøkter |
+| `lag` | Hockey-team (slug, navn, aktiv) |
+| `brukere` | Admin-logins (lag_id=NULL for superadmin) |
+| `spillere` | Alle spillere med nøkkeldata (lag_id FK) |
+| `steder` | Treningssteder (lag_id=NULL for delte steder) |
+| `treninger` | Treningsøkter (lag_id FK) |
 | `deltakelse` | Spillere per trening |
-| `rekker` | Lagret rekkeoppstilling per trening |
-| `innstillinger` | Nøkkel/verdi-innstillinger |
+| `rekker` | Lagret rekkeoppstilling per trening (lag_id=1/2 = Lag A/B, IKKE FK til lag-tabellen) |
+| `innstillinger` | Nøkkel/verdi per lag (UNIQUE lag_id+nokkel) |
 | `innlogging_tokens` | Husket innlogging (90 dager, per enhet) |
 | `passord_tokens` | Passord-reset-lenker (type='reset') og engangskoder (type='otp') |
 

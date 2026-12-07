@@ -3,11 +3,13 @@ declare(strict_types=1);
 krev_rolle(2);
 
 $pdo = db();
-$id  = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-$spiller = $id ? $pdo->prepare('SELECT * FROM spillere WHERE id = ?') : null;
-if ($id && $spiller) {
-    $spiller->execute([$id]);
-    $spiller = $spiller->fetch();
+$id     = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$lag_id = aktiv_lag_id();
+$spiller = null;
+if ($id) {
+    $s_stmt = $pdo->prepare('SELECT * FROM spillere WHERE id = ? AND lag_id = ?');
+    $s_stmt->execute([$id, $lag_id]);
+    $spiller = $s_stmt->fetch();
     if (!$spiller) {
         flash_sett('feil', 'Spiller ikke funnet.');
         redirect('admin/spillere');
@@ -21,11 +23,14 @@ $posisjon_navn = [
     'keeper'       => 'Keeper',
     'venstre_back' => 'Venstre back',
     'hoeyre_back'  => 'Høyre back',
-    'venstre_wing' => 'Venstre wing',
+    'venstre_wing' => 'Venstre ving',
     'senter'       => 'Senter',
-    'hoeyre_wing'  => 'Høyre wing',
+    'hoeyre_wing'  => 'Høyre ving',
 ];
-$alle_spillere = $pdo->query('SELECT id, fornavn, etternavn FROM spillere WHERE aktiv = 1 ORDER BY etternavn, fornavn')->fetchAll();
+$sp_stmt = $pdo->prepare('SELECT id, fornavn, etternavn FROM spillere WHERE lag_id = ? AND aktiv = 1 ORDER BY etternavn, fornavn');
+$sp_stmt->execute([$lag_id]);
+$alle_spillere = $sp_stmt->fetchAll();
+$alle_brukere  = $pdo->query('SELECT id, navn, epost FROM brukere WHERE aktiv = 1 ORDER BY navn')->fetchAll();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
@@ -42,7 +47,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'nivaa'      => max(1, min(10, (int)($_POST['nivaa'] ?? 5))),
         'foretrukket_medspiller1' => (int)($_POST['medspiller1'] ?? 0) ?: null,
         'foretrukket_medspiller2' => (int)($_POST['medspiller2'] ?? 0) ?: null,
-        'spillerstatus' => in_array($_POST['spillerstatus'] ?? '', ['lag', 'gjest']) ? $_POST['spillerstatus'] : 'lag',
+        'spillerstatus' => in_array($_POST['spillerstatus'] ?? '', ['lag','gjest','passiv','lagledelse']) ? $_POST['spillerstatus'] : 'lag',
+        'bruker_id'  => (int)($_POST['bruker_id'] ?? 0) ?: null,
         'notat'      => trim($_POST['notat'] ?? '') ?: null,
         'aktiv'      => isset($_POST['aktiv']) ? 1 : 0,
     ];
@@ -58,21 +64,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($feil)) {
         if ($er_ny) {
             $pdo->prepare(
-                'INSERT INTO spillere (fornavn, etternavn, visningsnavn, epost, telefon,
+                'INSERT INTO spillere (lag_id, fornavn, etternavn, visningsnavn, epost, telefon,
                  posisjon1, posisjon2, posisjon3, nivaa,
                  foretrukket_medspiller1, foretrukket_medspiller2,
-                 spillerstatus, notat, aktiv)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            )->execute(array_values($data));
+                 spillerstatus, bruker_id, notat, aktiv)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute(array_merge([$lag_id], array_values($data)));
             flash_sett('ok', 'Spiller lagt til.');
         } else {
             $pdo->prepare(
                 'UPDATE spillere SET fornavn=?, etternavn=?, visningsnavn=?, epost=?, telefon=?,
                  posisjon1=?, posisjon2=?, posisjon3=?, nivaa=?,
                  foretrukket_medspiller1=?, foretrukket_medspiller2=?,
-                 spillerstatus=?, notat=?, aktiv=?
-                 WHERE id=?'
-            )->execute([...array_values($data), $id]);
+                 spillerstatus=?, bruker_id=?, notat=?, aktiv=?
+                 WHERE id=? AND lag_id=?'
+            )->execute([...array_values($data), $id, $lag_id]);
             flash_sett('ok', 'Spiller oppdatert.');
         }
         redirect('admin/spillere');
@@ -96,7 +102,7 @@ require __DIR__ . '/../../includes/header.php';
                     <form method="POST" style="display:inline">
                         <?= csrf_felt() ?>
                         <input type="hidden" name="aktiv" value="0">
-                        <?php foreach (['fornavn','etternavn','visningsnavn','epost','telefon','posisjon1','posisjon2','posisjon3','nivaa','medspiller1','medspiller2','spillerstatus','notat'] as $felt): ?>
+                        <?php foreach (['fornavn','etternavn','visningsnavn','epost','telefon','posisjon1','posisjon2','posisjon3','nivaa','medspiller1','medspiller2','spillerstatus','bruker_id','notat'] as $felt): ?>
                             <input type="hidden" name="<?= $felt ?>" value="<?= h((string)($s[$felt] ?? $spiller[$felt] ?? '')) ?>">
                         <?php endforeach; ?>
                         <button type="submit" class="knapp knapp--fare knapp--liten"
@@ -191,12 +197,28 @@ require __DIR__ . '/../../includes/header.php';
                     <?php endforeach; ?>
                 </div>
 
-                <div class="felt">
-                    <label for="spillerstatus">Spillerstatus</label>
-                    <select id="spillerstatus" name="spillerstatus">
-                        <option value="lag"   <?= ($s['spillerstatus'] ?? 'lag') === 'lag'   ? 'selected' : '' ?>>Lag</option>
-                        <option value="gjest" <?= ($s['spillerstatus'] ?? '') === 'gjest' ? 'selected' : '' ?>>Gjest</option>
-                    </select>
+                <div class="felt-rad">
+                    <div class="felt">
+                        <label for="spillerstatus">Spillerstatus</label>
+                        <select id="spillerstatus" name="spillerstatus">
+                            <option value="lag"        <?= ($s['spillerstatus'] ?? 'lag') === 'lag'        ? 'selected' : '' ?>>Lag (aktiv spiller)</option>
+                            <option value="gjest"      <?= ($s['spillerstatus'] ?? '') === 'gjest'      ? 'selected' : '' ?>>Gjest</option>
+                            <option value="passiv"     <?= ($s['spillerstatus'] ?? '') === 'passiv'     ? 'selected' : '' ?>>Passiv (ikke i rekker)</option>
+                            <option value="lagledelse" <?= ($s['spillerstatus'] ?? '') === 'lagledelse' ? 'selected' : '' ?>>Lagledelse</option>
+                        </select>
+                    </div>
+                    <div class="felt">
+                        <label for="bruker_id">Innloggingskonto</label>
+                        <select id="bruker_id" name="bruker_id">
+                            <option value="">– Ikke koblet –</option>
+                            <?php foreach ($alle_brukere as $b): ?>
+                                <option value="<?= $b['id'] ?>" <?= (int)($s['bruker_id'] ?? 0) === $b['id'] ? 'selected' : '' ?>>
+                                    <?= h($b['navn']) ?> (<?= h($b['epost']) ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div class="hint">Kobler spillerprofil til innloggingskonto for selvbetjening.</div>
+                    </div>
                 </div>
 
                 <div class="felt">

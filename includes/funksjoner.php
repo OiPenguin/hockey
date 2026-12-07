@@ -151,17 +151,28 @@ function krev_rolle(int $krev): void {
         require __DIR__ . '/../views/403.php';
         exit;
     }
+    // Superadmin kan se alle lag
+    if (har_rolle(3)) return;
+    // Admin/bruker: sjekk at de tilhører aktivt lag
+    $lag = aktiv_lag();
+    if ($lag && (int)($_SESSION['bruker_lag_id'] ?? 0) !== (int)$lag['id']) {
+        http_response_code(403);
+        require __DIR__ . '/../views/403.php';
+        exit;
+    }
 }
 
 function logg_inn_bruker(array $bruker): void {
     session_regenerate_id(true);
-    $_SESSION['bruker_id']    = (int)$bruker['id'];
-    $_SESSION['bruker_rolle'] = (int)$bruker['rolle'];
-    $_SESSION['bruker']       = [
-        'id'    => (int)$bruker['id'],
-        'navn'  => $bruker['navn'],
-        'epost' => $bruker['epost'],
-        'rolle' => (int)$bruker['rolle'],
+    $_SESSION['bruker_id']     = (int)$bruker['id'];
+    $_SESSION['bruker_rolle']  = (int)$bruker['rolle'];
+    $_SESSION['bruker_lag_id'] = (int)($bruker['lag_id'] ?? 0);
+    $_SESSION['bruker']        = [
+        'id'     => (int)$bruker['id'],
+        'navn'   => $bruker['navn'],
+        'epost'  => $bruker['epost'],
+        'rolle'  => (int)$bruker['rolle'],
+        'lag_id' => (int)($bruker['lag_id'] ?? 0),
     ];
     $_SESSION['innlogget_tid']   = time();
     $_SESSION['siste_aktivitet'] = time();
@@ -247,8 +258,26 @@ function h(string $str): string {
     return htmlspecialchars($str, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+// ─── Aktiv lag-kontekst ───────────────────────────────────────────────────────
+
+function aktiv_lag(): ?array {
+    return $GLOBALS['_aktiv_lag'] ?? null;
+}
+
+function sett_aktiv_lag(?array $lag): void {
+    $GLOBALS['_aktiv_lag'] = $lag;
+}
+
+function aktiv_lag_id(): int {
+    return (int)(aktiv_lag()['id'] ?? 0);
+}
+
 function url(string $sti = ''): string {
     $base = rtrim(APP_URL, '/');
+    $lag  = aktiv_lag();
+    if ($lag) {
+        $base .= '/' . $lag['slug'];
+    }
     return $sti ? $base . '/' . ltrim($sti, '/') : $base;
 }
 
@@ -269,25 +298,34 @@ function dato_tid_no(string $dato): string {
     return $ts ? date('d.m.Y H:i', $ts) : $dato;
 }
 
-// Hent én innstilling fra databasen
+// Hent én innstilling fra databasen (per aktivt lag)
 function innstilling(string $nokkel, string $standard = ''): string {
-    static $cache = null;
-    if ($cache === null) {
+    $lag_id = aktiv_lag_id() ?: 1;
+    if (!isset($GLOBALS['_innst_cache'][$lag_id])) {
         try {
-            $rows  = db()->query('SELECT nokkel, verdi FROM innstillinger')->fetchAll();
-            $cache = array_column($rows, 'verdi', 'nokkel');
+            $stmt = db()->prepare('SELECT nokkel, verdi FROM innstillinger WHERE lag_id = ?');
+            $stmt->execute([$lag_id]);
+            $GLOBALS['_innst_cache'][$lag_id] = array_column($stmt->fetchAll(), 'verdi', 'nokkel');
         } catch (Exception $e) {
-            $cache = [];
+            // Fallback: gammelt skjema uten lag_id (ved migrering)
+            try {
+                $rows = db()->query('SELECT nokkel, verdi FROM innstillinger')->fetchAll();
+                $GLOBALS['_innst_cache'][$lag_id] = array_column($rows, 'verdi', 'nokkel');
+            } catch (Exception $e2) {
+                $GLOBALS['_innst_cache'][$lag_id] = [];
+            }
         }
     }
-    return $cache[$nokkel] ?? $standard;
+    return $GLOBALS['_innst_cache'][$lag_id][$nokkel] ?? $standard;
 }
 
 function innstilling_sett(string $nokkel, string $verdi): void {
+    $lag_id = aktiv_lag_id() ?: 1;
     db()->prepare(
-        'INSERT INTO innstillinger (nokkel, verdi) VALUES (?, ?)
-         ON CONFLICT(nokkel) DO UPDATE SET verdi = excluded.verdi'
-    )->execute([$nokkel, $verdi]);
+        'INSERT INTO innstillinger (lag_id, nokkel, verdi) VALUES (?, ?, ?)
+         ON CONFLICT(lag_id, nokkel) DO UPDATE SET verdi = excluded.verdi'
+    )->execute([$lag_id, $nokkel, $verdi]);
+    unset($GLOBALS['_innst_cache'][$lag_id]);
 }
 
 // ─── Modul-system ────────────────────────────────────────────────────────────
@@ -407,6 +445,29 @@ function passord_token_hent(string $token, string $type): ?array {
 
 function passord_token_bruk(int $token_id): void {
     db()->prepare('UPDATE passord_tokens SET brukt = 1 WHERE id = ?')->execute([$token_id]);
+}
+
+// ─── Passord-toggle-knapp (SVG) ──────────────────────────────────────────────
+
+function passord_toggle_knapp(string $felt_id): string {
+    $svg_vis   = '<svg class="ikon-vis" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    $svg_skjul = '<svg class="ikon-skjul" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+    return '<button type="button" class="vis-passord-knapp" data-felt="' . h($felt_id) . '" aria-label="Vis passord">' . $svg_vis . $svg_skjul . '</button>';
+}
+
+// ─── Offentlig treningslenke (tokenbasert, ingen innlogging) ─────────────────
+
+function offentlig_treningstoken(int $trening_id): string {
+    return substr(hash_hmac('sha256', 'rekker-publik:' . $trening_id, APP_SECRET), 0, 32);
+}
+
+// ─── Logo-URL ─────────────────────────────────────────────────────────────────
+
+function logo_url(): string {
+    $fil = innstilling('logo_fil', '');
+    if (!$fil) return '';
+    $sti = __DIR__ . '/../public/img/' . $fil;
+    return file_exists($sti) ? url('public/img/' . $fil) . '?v=' . APP_VERSION : '';
 }
 
 // ─── Visningsnavn for spillere ───────────────────────────────────────────────

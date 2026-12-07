@@ -170,10 +170,40 @@ GitHub push → Plesk webhook → auto-deploy til `lak.kvisle.no/hockey`
 
 - Webhook-URL: `https://lak.kvisle.no/hockey/deploy/webhook.php`
 - GitHub: Content type = application/json, branch = main
-- Secret: satt som miljøvariabel `HOCKEY_DEPLOY_SECRET` i Plesk
+- Secret: `HOCKEY_DEPLOY_SECRET` – settes i Plesk Environment Variables ELLER i `config.php` som `define('HOCKEY_DEPLOY_SECRET', '...')`
 - Deploy-logg: `data/deploy.log`
 
 Kjør migrering etter versjonsbump: https://lak.kvisle.no/hockey/setup/migrering.php
+
+---
+
+## VIKTIG: Serverbegrensninger på lak.kvisle.no
+
+**Alltid sjekk disse begrensningene før du foreslår operasjoner.**
+
+### OPcache (LiteSpeed, validate_timestamps=0)
+
+Endringer i eksisterende PHP-filer vises IKKE uten OPcache-reset. Eneste pålitelige løsning er **LiteSpeed-restart via hostingleverandøren**.
+
+**Fungerer IKKE:**
+- `opcache_reset()` fra web-PHP (multi-worker, kun én tømmes)
+- Plesk PHP-innstillingsendring (restarter ikke workers)
+- «Run PHP as»-bytte FastCGI → CGI (bekreftet utilgjengelig 07.12.2026)
+- .htaccess-endringer (caches av LiteSpeed)
+- SSH service/systemctl-kommandoer (blokkert av chrootsh)
+
+**Fungerer:**
+- Nye PHP-filer som aldri har vært i OPcache (men kun om stat-cachen er fersk)
+- PHP CLI via SSH (PHP 7.2.24, ikke 8.3)
+
+### OPcache-nødscript
+
+`opcache-reset.php` i rotkatalogen kan brukes som nødscript:
+1. SSH: `cat ~/lak.kvisle.no/hockey/config.php` – finn `APP_SECRET`-verdien
+2. Regn ut token: `php -r "echo substr(hash('sha256', 'DIN_APP_SECRET' . 'opcache'), 0, 20);"`
+3. Åpne: `https://lak.kvisle.no/hockey/opcache-reset.php?t=TOKEN`
+
+Når ny kode er aktiv: Admin → Innstillinger → «Tøm OPcache» for fremtidige deploys.
 
 ---
 

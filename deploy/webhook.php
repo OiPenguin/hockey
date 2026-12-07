@@ -5,7 +5,12 @@ declare(strict_types=1);
 // Konfigurer: sett DEPLOY_SECRET som miljøvariabel eller hardkod under (ikke i git).
 // GitHub-innstilling: Content type = application/json, Branch = main
 
+// Les secret fra miljøvariabel ELLER config.php
 $secret = getenv('HOCKEY_DEPLOY_SECRET') ?: '';
+if (!$secret && file_exists(dirname(__DIR__) . '/config.php')) {
+    require_once dirname(__DIR__) . '/config.php';
+    $secret = defined('HOCKEY_DEPLOY_SECRET') ? HOCKEY_DEPLOY_SECRET : '';
+}
 
 if (!$secret) {
     http_response_code(500);

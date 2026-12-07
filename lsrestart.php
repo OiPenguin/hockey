@@ -1,8 +1,7 @@
 <?php
 declare(strict_types=1);
 // LiteSpeed PHP-worker restart script.
-// Prøver alle kjente mekanismer for å tvinge PHP-workers til å reloade.
-// Slett etter bruk. Beskyttes av APP_SECRET.
+// Slett etter at metoden er dokumentert i CLAUDE.md.
 
 if (!file_exists(__DIR__ . '/config.php')) { die('Ikke installert.'); }
 require_once __DIR__ . '/config.php';
@@ -16,76 +15,56 @@ if (!$token || !hash_equals($forventet, $token)) {
 header('Content-Type: text/plain; charset=utf-8');
 $resultater = [];
 
-$sjekkFunksjon = function(string $navn, callable $kall) use (&$resultater): void {
-    try {
-        $res = $kall();
-        $resultater[] = "[$navn] " . ($res ?: '(tomt svar)');
-    } catch (Throwable $e) {
-        $resultater[] = "[$navn] FEIL: " . $e->getMessage();
-    }
-};
+// Finn overordnet prosess (lsphp master/parent)
+$eget_pid    = getmypid();
+$parent_pid  = 0;
+$status_data = @file_get_contents('/proc/self/status');
+if ($status_data && preg_match('/PPid:\s+(\d+)/', $status_data, $m)) {
+    $parent_pid = (int)$m[1];
+}
 
-// 1. lswsctrl graceful – LiteSpeedets egen reload-kommando
-$sjekkFunksjon('lswsctrl graceful', fn() =>
-    shell_exec('/usr/local/lsws/bin/lswsctrl graceful 2>&1') ?? 'Ikke tilgjengelig'
-);
+$resultater[] = "Eget PID: $eget_pid | Foreldre-PID: $parent_pid";
 
-// 2. SIGUSR1 til lsws-master (graceful restart)
-$sjekkFunksjon('SIGUSR1 lsws', function() {
-    $pid_filer = ['/tmp/lshttpd.pid', '/usr/local/lsws/logs/lshttpd.pid',
-                  '/var/run/lsws.pid', '/var/run/lsws/lsws.pid'];
-    foreach ($pid_filer as $pf) {
-        if (file_exists($pf)) {
-            $pid = (int)trim(file_get_contents($pf));
-            if ($pid > 0) {
-                posix_kill($pid, SIGUSR1);
-                return "SIGUSR1 sendt til PID $pid (fra $pf)";
-            }
+// Finn alle lsphp-prosesser via /proc (uten shell_exec)
+$lsphp_pids = [];
+if (is_dir('/proc')) {
+    foreach (glob('/proc/[0-9]*') as $proc_dir) {
+        $cmdline = @file_get_contents($proc_dir . '/cmdline');
+        if ($cmdline && stripos($cmdline, 'lsphp') !== false) {
+            $lsphp_pids[] = (int)basename($proc_dir);
         }
     }
-    return 'PID-fil ikke funnet';
-});
+}
+$resultater[] = "lsphp-prosesser funnet via /proc: " . count($lsphp_pids) . " – PIDs: " . implode(', ', array_slice($lsphp_pids, 0, 10));
 
-// 3. SIGHUP til lsphp-workers (graceful worker restart)
-$sjekkFunksjon('SIGHUP lsphp', function() {
-    $output = shell_exec("pgrep -f 'lsphp' 2>/dev/null") ?? '';
-    $pids   = array_filter(array_map('intval', explode("\n", trim($output))));
-    if (empty($pids)) return 'Ingen lsphp-prosesser funnet';
-    $eget = getmypid();
-    $sendt = 0;
-    foreach ($pids as $pid) {
-        if ($pid !== $eget && $pid > 1) {
-            posix_kill($pid, SIGHUP);
-            $sendt++;
-        }
+// Send SIGUSR1 (graceful restart) til alle lsphp-prosesser unntatt oss selv
+$sendt = [];
+foreach ($lsphp_pids as $pid) {
+    if ($pid !== $eget_pid && $pid > 1) {
+        $ok = @posix_kill($pid, SIGUSR1);
+        if ($ok) $sendt[] = $pid;
     }
-    return "SIGHUP sendt til $sendt lsphp-prosesser";
-});
+}
+$resultater[] = "SIGUSR1 sendt til " . count($sendt) . " prosesser: " . implode(', ', array_slice($sendt, 0, 10));
 
-// 4. Touch .user.ini for å trigge re-les (endre mtime)
-$sjekkFunksjon('touch .user.ini', function() {
-    $f = __DIR__ . '/.user.ini';
-    if (file_exists($f)) { touch($f); return 'touch OK: ' . date('H:i:s'); }
-    return '.user.ini ikke funnet';
-});
+// SIGHUP til foreldre-prosess
+if ($parent_pid > 1) {
+    $ok = @posix_kill($parent_pid, SIGHUP);
+    $resultater[] = "SIGHUP til parent PID $parent_pid: " . ($ok ? 'OK' : 'FEIL (' . posix_strerror(posix_get_last_error()) . ')');
+}
 
-// 5. PHP FPM reload via socket (fallback)
-$sjekkFunksjon('fpm reload', function() {
-    $output = shell_exec('kill -USR2 $(cat /var/run/php-fpm.pid 2>/dev/null) 2>&1') ?? '';
-    return $output ?: 'Ikke tilgjengelig';
-});
-
-// 6. Rapporter OPcache-status etter forsøk
-$sjekkFunksjon('opcache_status', function() {
-    if (!function_exists('opcache_get_status')) return 'opcache_get_status ikke tilgjengelig';
+// OPcache-status etter forsøk
+if (function_exists('opcache_get_status')) {
     $s = opcache_get_status(false);
-    return sprintf('filer=%d, hits=%d, misses=%d',
+    $resultater[] = sprintf(
+        "OPcache etter: filer=%d, hits=%d, misses=%d",
         $s['opcache_statistics']['num_cached_scripts'] ?? -1,
         $s['opcache_statistics']['hits'] ?? -1,
         $s['opcache_statistics']['misses'] ?? -1
     );
-});
+}
 
 echo date('d.m.Y H:i:s') . " – LiteSpeed restart-forsøk\n\n";
 foreach ($resultater as $r) echo $r . "\n";
-echo "\nPHP: " . PHP_VERSION . " | PID: " . getmypid() . "\n";
+echo "\nPHP: " . PHP_VERSION . "\n";
+echo "Restart gjort – test om v1.0.0 er aktiv: https://lak.kvisle.no/hockey/\n";

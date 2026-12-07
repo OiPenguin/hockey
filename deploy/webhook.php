@@ -38,7 +38,10 @@ $ts       = date('d.m.Y H:i:s');
 $kommando = "cd " . escapeshellarg($app_rot) . " && git pull origin main 2>&1";
 $output   = shell_exec($kommando);
 
-$logg_linje = "[{$ts}] Deploy av {$payload['after']}\n{$output}\n---\n";
+// Tøm OPcache etter deploy
+$opcache_tømt = function_exists('opcache_reset') && opcache_reset();
+
+$logg_linje = "[{$ts}] Deploy av {$payload['after']} | OPcache: " . ($opcache_tømt ? 'tømt' : 'ikke tilgjengelig') . "\n{$output}\n---\n";
 file_put_contents($logg_fil, $logg_linje, FILE_APPEND);
 
 http_response_code(200);

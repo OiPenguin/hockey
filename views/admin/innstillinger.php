@@ -5,6 +5,17 @@ krev_rolle(3);
 $pdo  = db();
 $feil = [];
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'opcache') {
+    csrf_verifiser();
+    if (function_exists('opcache_reset')) {
+        opcache_reset();
+        flash_sett('ok', 'OPcache tømt. Alle PHP-filer leses nå fra disk.');
+    } else {
+        flash_sett('feil', 'opcache_reset() er ikke tilgjengelig på denne serveren.');
+    }
+    redirect('admin/innstillinger');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
 
@@ -112,6 +123,18 @@ require __DIR__ . '/../../includes/header.php';
                     <button type="submit" class="knapp knapp--primaer">Lagre innstillinger</button>
                 </div>
             </form>
+
+            <div class="kort" style="margin-top:var(--gap-l)">
+                <h2 style="font-size:1rem;font-weight:600;margin-bottom:0.5rem">Serverkasse</h2>
+                <p style="font-size:0.9rem;color:var(--gra-600);margin-bottom:1rem">
+                    Kjør dette etter deploy dersom nye endringer ikke vises (OPcache med <code>validate_timestamps=0</code>).
+                </p>
+                <form method="POST">
+                    <?= csrf_felt() ?>
+                    <input type="hidden" name="handling" value="opcache">
+                    <button type="submit" class="knapp knapp--sekunder">Tøm OPcache</button>
+                </form>
+            </div>
         </div>
     </div>
 </div>

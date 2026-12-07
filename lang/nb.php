@@ -1,0 +1,112 @@
+<?php
+// Norsk bokmål – standardspråk
+return [
+    // Generelt
+    'logg_inn'           => 'Logg inn',
+    'logg_ut'            => 'Logg ut',
+    'lagre'              => 'Lagre',
+    'avbryt'             => 'Avbryt',
+    'slett'              => 'Slett',
+    'rediger'            => 'Rediger',
+    'opprett'            => 'Opprett',
+    'tilbake'            => 'Tilbake',
+    'ja'                 => 'Ja',
+    'nei'                => 'Nei',
+    'aktiv'              => 'Aktiv',
+    'inaktiv'            => 'Inaktiv',
+    'alle'               => 'Alle',
+    'ingen'              => 'Ingen',
+    'feil'               => 'Feil',
+    'ok'                 => 'OK',
+    'advarsel'           => 'Advarsel',
+    'bekreft_slett'      => 'Er du sikker på at du vil slette {navn}?',
+    'lagret'             => 'Lagret.',
+    'slettet'            => 'Slettet.',
+
+    // Auth
+    'epost'              => 'E-post',
+    'passord'            => 'Passord',
+    'husk_meg'           => 'Husk meg (90 dager)',
+    'glemt_passord'      => 'Glemt passord?',
+    'ny_kode'            => 'Send ny kode',
+    'engangskode'        => 'Engangskode',
+    'skriv_inn_kode'     => 'Skriv inn engangskoden du mottok på e-post',
+    'nytt_passord'       => 'Nytt passord',
+    'bekreft_passord'    => 'Bekreft passord',
+    'passord_mismatch'   => 'Passordene er ikke like.',
+    'innlogging_feil'    => 'Feil e-post eller passord.',
+    'konto_inaktiv'      => 'Kontoen er deaktivert.',
+    'sesjon_utlopt'      => 'Sesjonen har utløpt. Logg inn på nytt.',
+
+    // Navigasjon
+    'hjem'               => 'Hjem',
+    'admin'              => 'Admin',
+    'min_profil'         => 'Min profil',
+    'rekker'             => 'Rekker',
+
+    // Spillere
+    'spillere'           => 'Spillere',
+    'spiller'            => 'Spiller',
+    'fornavn'            => 'Fornavn',
+    'etternavn'          => 'Etternavn',
+    'visningsnavn'       => 'Visningsnavn',
+    'telefon'            => 'Telefon',
+    'posisjon'           => 'Posisjon',
+    'posisjon1'          => 'Primærposisjon',
+    'posisjon2'          => 'Sekundærposisjon',
+    'posisjon3'          => 'Tertiærposisjon',
+    'nivaa'              => 'Nivå',
+    'spillerstatus'      => 'Status',
+    'status_lag'         => 'Lagspiller',
+    'status_gjest'       => 'Gjest',
+    'status_passiv'      => 'Passiv',
+    'status_lagledelse'  => 'Lagledelse',
+    'foretrukne_medsp'   => 'Foretrukne medspillere',
+    'notat'              => 'Notat',
+    'ny_spiller'         => '+ Ny spiller',
+    'ingen_spillere'     => 'Ingen spillere registrert ennå.',
+
+    // Treninger
+    'treninger'          => 'Treninger',
+    'trening'            => 'Trening',
+    'dato'               => 'Dato',
+    'starttid'           => 'Starttid',
+    'sluttid'            => 'Sluttid',
+    'sted'               => 'Sted',
+    'kommentar'          => 'Kommentar',
+    'deltakere'          => 'Deltakere',
+    'ny_trening'         => '+ Ny trening',
+    'ingen_treninger'    => 'Ingen treninger registrert ennå.',
+
+    // Steder
+    'steder'             => 'Treningssteder',
+    'sted_navn'          => 'Stedsnavn',
+    'adresse'            => 'Adresse',
+    'ny_sted'            => '+ Nytt sted',
+
+    // Lag
+    'lag'                => 'Lag',
+    'lag_navn'           => 'Lagnavn',
+    'lag_slug'           => 'URL-slug',
+    'alle_lag'           => 'Alle lag',
+    'nytt_lag'           => '+ Nytt lag',
+
+    // Admin
+    'innstillinger'      => 'Innstillinger',
+    'brukere'            => 'Brukere',
+    'rolle'              => 'Rolle',
+    'rolle_superadmin'   => 'Superadmin',
+    'rolle_admin'        => 'Admin',
+    'rolle_bruker'       => 'Bruker',
+    'registrert'         => 'Registrert',
+    'ny_bruker'          => '+ Ny bruker',
+
+    // Rekker
+    'rekker_tittel'      => 'Rekker',
+    'generer_rekker'     => 'Generer rekker',
+    'lagre_rekker'       => 'Lagre rekker',
+    'kopier_spond'       => 'Kopier for Spond',
+    'ventesone'          => 'Ventesone',
+    'lag_a'              => 'Lag A',
+    'lag_b'              => 'Lag B',
+];

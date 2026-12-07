@@ -1,6 +1,10 @@
 config.php
+data/hockey.sqlite
 data/php-errors.log
 data/php-errors.log.*
+data/deploy.log
+data/deploy_tmp.zip
+data/deploy_tmp/
 uploads/
 setup/setup.lock
 .DS_Store

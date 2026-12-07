@@ -1,26 +1,58 @@
 <?php
 declare(strict_types=1);
-// OPcache-invalidering — engangsskript.
-// Besøk /hockey/data/changelog én gang for å tømme OPcache.
-// Gjenopprett filen etterpå med: git checkout origin/main -- data/changelog.php
-// (etter at riktig changelog-innhold er lagt til i neste commit)
+krev_rolle(3);
 
-header('Content-Type: text/plain; charset=utf-8');
+$sidetittel = 'Endringslogg';
+require __DIR__ . '/../includes/header.php';
+?>
+<div class="side-innhold">
+    <h1 class="sidetopp__tittel">Endringslogg</h1>
 
-$webroot = '/var/www/vhosts/100791.webspace.stwcp.net/lak.kvisle.no';
-$count   = 0;
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.6.0 (07.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Multilag-arkitektur: én instans, flere hockey-team via slug-routing</li>
+            <li>asset_url() for statiske filer (CSS/JS/bilder) uten lag-slug</li>
+            <li>deploy/pull.php: GitHub-arkiv-deploy uten shell_exec/git</li>
+            <li>setup/migrate_emergency.php: nødmigrering uten innlogging</li>
+            <li>lang/nb.php + t(): infrastruktur for flerspråksstøtte</li>
+        </ul>
+    </div>
 
-opcache_invalidate($webroot . '/index.php', true);
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.5.0</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Stabilisering og bugfikser</li>
+        </ul>
+    </div>
 
-$iter = new RecursiveIteratorIterator(
-    new RecursiveDirectoryIterator($webroot . '/hockey', FilesystemIterator::SKIP_DOTS)
-);
-foreach ($iter as $fil) {
-    if ($fil->getExtension() === 'php') {
-        opcache_invalidate($fil->getPathname(), true);
-        $count++;
-    }
-}
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.4.0</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spillerstatus utvidet: passiv, lagledelse</li>
+            <li>bruker_id-kobling mellom spiller og brukerkonto</li>
+        </ul>
+    </div>
 
-echo date('d.m.Y H:i:s') . " – OPcache invalidert: {$count} filer i hockey/ + portal/index.php\n";
-echo "Besøk /hockey/setup/ for å installere appen.\n";
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.3.0</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>SQLite (erstatter MySQL, blokkert av CageFS)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.2.0</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Auth: husk meg (90 dager), passord-reset, engangskode</li>
+        </ul>
+    </div>
+
+    <div class="kort">
+        <div class="kort__tittel">v0.1.0</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Første versjon: spillere, treninger, rekker, rollesystem</li>
+        </ul>
+    </div>
+</div>
+<?php require __DIR__ . '/../includes/footer.php'; ?>

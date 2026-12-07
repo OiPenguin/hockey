@@ -291,6 +291,20 @@ function redirect(string $sti): void {
     exit;
 }
 
+function t(string $nokkel, array $data = []): string {
+    static $strenger = null;
+    if ($strenger === null) {
+        $lang = defined('APP_LANG') ? APP_LANG : 'nb';
+        $fil  = __DIR__ . '/../lang/' . $lang . '.php';
+        $strenger = file_exists($fil) ? (require $fil) : [];
+    }
+    $tekst = $strenger[$nokkel] ?? $nokkel;
+    foreach ($data as $k => $v) {
+        $tekst = str_replace('{' . $k . '}', (string)$v, $tekst);
+    }
+    return $tekst;
+}
+
 function dato_no(string $dato): string {
     if (!$dato) return '';
     $ts = strtotime($dato);

@@ -215,5 +215,5 @@ require __DIR__ . '/../../../includes/header.php';
 
     <?php endif; ?>
 </div>
-<script src="<?= url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
+<script src="<?= asset_url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

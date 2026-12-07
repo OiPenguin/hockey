@@ -48,7 +48,7 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
     <title>Logg inn – <?= h($sitenavn) ?></title>
-    <link rel="stylesheet" href="<?= url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
+    <link rel="stylesheet" href="<?= asset_url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
     <?php
     $p = innstilling('farge_primaer', '#1a5276');
     $a = innstilling('farge_aksent',  '#e74c3c');
@@ -100,6 +100,6 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
         </div>
     </div>
 </main>
-<script src="<?= url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
+<script src="<?= asset_url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
 </body>
 </html>

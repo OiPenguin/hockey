@@ -281,6 +281,11 @@ function url(string $sti = ''): string {
     return $sti ? $base . '/' . ltrim($sti, '/') : $base;
 }
 
+function asset_url(string $sti = ''): string {
+    $base = rtrim(APP_URL, '/');
+    return $sti ? $base . '/' . ltrim($sti, '/') : $base;
+}
+
 function redirect(string $sti): void {
     header('Location: ' . url($sti));
     exit;
@@ -467,7 +472,7 @@ function logo_url(): string {
     $fil = innstilling('logo_fil', '');
     if (!$fil) return '';
     $sti = __DIR__ . '/../public/img/' . $fil;
-    return file_exists($sti) ? url('public/img/' . $fil) . '?v=' . APP_VERSION : '';
+    return file_exists($sti) ? asset_url('public/img/' . $fil) . '?v=' . APP_VERSION : '';
 }
 
 // ─── Visningsnavn for spillere ───────────────────────────────────────────────

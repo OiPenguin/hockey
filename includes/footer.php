@@ -11,6 +11,6 @@ declare(strict_types=1);
     </div>
 </footer>
 
-<script src="<?= url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
+<script src="<?= asset_url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
 </body>
 </html>

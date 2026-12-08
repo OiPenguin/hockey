@@ -12,5 +12,19 @@ declare(strict_types=1);
 </footer>
 
 <script src="<?= asset_url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
+<script src="<?= asset_url('public/js/flatpickr.min.js') ?>?v=<?= APP_VERSION ?>"></script>
+<script src="<?= asset_url('public/js/flatpickr-no.js') ?>?v=<?= APP_VERSION ?>"></script>
+<script>
+flatpickr.localize(flatpickr.l10ns.no);
+document.querySelectorAll('input[type="date"]').forEach(function (el) {
+    flatpickr(el, {
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd.m.Y',
+        disableMobile: false,
+        allowInput: true,
+    });
+});
+</script>
 </body>
 </html>

@@ -96,25 +96,19 @@ require __DIR__ . '/../../includes/header.php';
                         <?php foreach ($spillere as $s): ?>
                             <tr>
                                 <td>
-                                    <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
-                                        <strong><?= h($s['etternavn']) ?>, <?= h($s['fornavn']) ?></strong>
-                                        <form method="POST" action="<?= $hurtig_url ?>" style="line-height:1">
-                                            <?= csrf_felt() ?>
-                                            <input type="hidden" name="id" value="<?= $s['id'] ?>">
-                                            <input type="hidden" name="felt" value="aktiv">
-                                            <label title="<?= $s['aktiv'] ? 'Deaktiver' : 'Aktiver' ?>"
-                                                   style="cursor:pointer;display:inline-flex;align-items:center;gap:0.25rem;font-size:0.75rem;color:var(--gra-500)">
-                                                <input type="checkbox" name="verdi" value="1"
-                                                       <?= $s['aktiv'] ? 'checked' : '' ?>
-                                                       onchange="document.getElementById('aktiv-form-<?= $s['id'] ?>').submit()"
-                                                       style="margin:0">
-                                            </label>
-                                            <button type="submit" id="aktiv-form-<?= $s['id'] ?>" style="display:none"></button>
-                                        </form>
-                                        <?php if (!$s['aktiv']): ?>
-                                            <span class="merke merke--gra">Inaktiv</span>
-                                        <?php endif; ?>
-                                    </div>
+                                    <strong><?= h($s['etternavn']) ?>, <?= h($s['fornavn']) ?></strong>
+                                    <?php if (!$s['aktiv']): ?>
+                                        <span class="merke merke--gra" style="margin-left:0.4rem">Inaktiv</span>
+                                    <?php endif; ?>
+                                    <form method="POST" action="<?= $hurtig_url ?>" style="display:inline;margin-left:0.4rem">
+                                        <?= csrf_felt() ?>
+                                        <input type="hidden" name="id" value="<?= $s['id'] ?>">
+                                        <input type="hidden" name="felt" value="aktiv">
+                                        <input type="hidden" name="verdi" value="<?= $s['aktiv'] ? '0' : '1' ?>">
+                                        <button type="submit" class="knapp knapp--liten" style="font-size:0.7rem;padding:0.1rem 0.4rem;opacity:0.5" title="<?= $s['aktiv'] ? 'Deaktiver spiller' : 'Aktiver spiller' ?>">
+                                            <?= $s['aktiv'] ? 'Deaktiver' : 'Aktiver' ?>
+                                        </button>
+                                    </form>
                                 </td>
                                 <td>
                                     <form method="POST" action="<?= $hurtig_url ?>">

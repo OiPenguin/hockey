@@ -25,6 +25,7 @@ $_logo_url      = logo_url();
     <?php if ($_logo_url): ?>
         <link rel="icon" href="<?= h($_logo_url) ?>">
     <?php endif; ?>
+    <link rel="stylesheet" href="<?= asset_url('public/css/flatpickr.min.css') ?>?v=<?= APP_VERSION ?>">
     <link rel="stylesheet" href="<?= asset_url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
     <style>
         :root {

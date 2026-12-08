@@ -1163,3 +1163,24 @@ p + p { margin-top: var(--gap-m); }
     .rekke-wrapper { grid-template-columns: 1fr; }
     .posisjon-rad { grid-template-columns: 1fr 1fr; }
 }
+
+/* ─── Flatpickr: tilpass primærfarge ───────────────────────────────────── */
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover {
+    background: var(--farge-primaer);
+    border-color: var(--farge-primaer);
+}
+.flatpickr-day:hover {
+    background: color-mix(in srgb, var(--farge-primaer) 15%, transparent);
+}
+.flatpickr-months .flatpickr-month,
+.flatpickr-current-month,
+.flatpickr-weekday {
+    color: var(--farge-primaer);
+    fill: var(--farge-primaer);
+}
+.flatpickr-input.form-control.input[readonly],
+input.flatpickr-input[readonly] {
+    background: #fff;
+    cursor: pointer;
+}

@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.7.1 (08.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Fikset 500-feil på ny trening (sted_id FK-constraint)</li>
+            <li>Sluttid settes automatisk til 60 min etter starttid</li>
+            <li>Dato/klokkeslett-felt bruker norsk format (lang="nb")</li>
+            <li>Spillerlisten: visningsnavn, medspillere og aktiv/inaktiv redigeres direkte</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.7.0 (07.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Globale spillere: spillere er nå individer på tvers av lag</li>

@@ -3,13 +3,14 @@ declare(strict_types=1);
 krev_rolle(2);
 csrf_verifiser();
 
-$id   = (int)($_POST['id'] ?? 0);
-$felt = $_POST['felt'] ?? '';
+$id    = (int)($_POST['id'] ?? 0);
+$felt  = $_POST['felt'] ?? '';
 $verdi = $_POST['verdi'] ?? '';
 
-$tillattefelt = ['spillerstatus', 'nivaa', 'posisjon1'];
+$tillattefelt_lag      = ['spillerstatus', 'nivaa', 'posisjon1', 'foretrukket_medspiller1', 'foretrukket_medspiller2', 'aktiv'];
+$tillattefelt_spiller  = ['visningsnavn'];
 
-if (!$id || !in_array($felt, $tillattefelt, true)) {
+if (!$id || (!in_array($felt, $tillattefelt_lag, true) && !in_array($felt, $tillattefelt_spiller, true))) {
     flash_sett('feil', 'Ugyldig forespørsel.');
     redirect('admin/spillere');
 }
@@ -28,8 +29,22 @@ if ($felt === 'posisjon1' && !in_array($verdi, ['', 'keeper', 'venstre_wing', 's
     redirect('admin/spillere');
 }
 
+if (in_array($felt, ['foretrukket_medspiller1', 'foretrukket_medspiller2'], true)) {
+    $verdi = (int)$verdi > 0 ? (string)(int)$verdi : null;
+}
+
+if ($felt === 'aktiv') {
+    $verdi = $verdi === '1' ? '1' : '0';
+}
+
 $pdo = db();
-$pdo->prepare("UPDATE lag_spillere SET {$felt} = ? WHERE spiller_id = ? AND lag_id = ?")
-    ->execute([$verdi === '' ? null : $verdi, $id, aktiv_lag_id()]);
+
+if (in_array($felt, $tillattefelt_spiller, true)) {
+    $pdo->prepare("UPDATE spillere SET {$felt} = ? WHERE id = ?")
+        ->execute([$verdi === '' ? null : $verdi, $id]);
+} else {
+    $pdo->prepare("UPDATE lag_spillere SET {$felt} = ? WHERE spiller_id = ? AND lag_id = ?")
+        ->execute([$verdi === '' ? null : $verdi, $id, aktiv_lag_id()]);
+}
 
 redirect('admin/spillere');

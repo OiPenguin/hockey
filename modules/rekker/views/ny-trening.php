@@ -18,7 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dato      = trim($_POST['dato']      ?? '');
     $starttid  = trim($_POST['starttid']  ?? '');
     $sluttid   = trim($_POST['sluttid']   ?? '');
-    $sted_id   = (int)($_POST['sted_id']  ?? 0) ?: null;
+    $sted_id_raw = (int)($_POST['sted_id'] ?? 0);
+    $sted_id     = $sted_id_raw > 0 ? $sted_id_raw : null;
     $nytt_sted = trim($_POST['nytt_sted'] ?? '');
     $kommentar = trim($_POST['kommentar'] ?? '');
 
@@ -145,17 +146,17 @@ require __DIR__ . '/../../../includes/header.php';
         <div class="felt-rad">
             <div class="felt">
                 <label for="dato">Dato *</label>
-                <input type="date" id="dato" name="dato"
+                <input type="date" id="dato" name="dato" lang="nb"
                        value="<?= h($_POST['dato'] ?? date('Y-m-d')) ?>" required>
             </div>
             <div class="felt">
                 <label for="starttid">Starttid</label>
-                <input type="time" id="starttid" name="starttid"
+                <input type="time" id="starttid" name="starttid" lang="nb"
                        value="<?= h($_POST['starttid'] ?? '') ?>">
             </div>
             <div class="felt">
                 <label for="sluttid">Sluttid</label>
-                <input type="time" id="sluttid" name="sluttid"
+                <input type="time" id="sluttid" name="sluttid" lang="nb"
                        value="<?= h($_POST['sluttid'] ?? '') ?>">
             </div>
         </div>
@@ -209,10 +210,20 @@ document.getElementById('sted_id').addEventListener('change', function() {
     document.getElementById('nytt-sted-felt').style.display = this.value === '-1' ? '' : 'none';
     if (this.value !== '-1') document.getElementById('nytt_sted').value = '';
 });
-// Vis felt ved sidelasting om verdi er -1
 if (document.getElementById('sted_id').value === '-1') {
     document.getElementById('nytt-sted-felt').style.display = '';
 }
+
+// Auto-sett sluttid = starttid + 60 min når starttid settes
+document.getElementById('starttid').addEventListener('change', function () {
+    var sluttid = document.getElementById('sluttid');
+    if (!this.value || sluttid.value) return;
+    var deler = this.value.split(':');
+    var totMin = parseInt(deler[0]) * 60 + parseInt(deler[1]) + 60;
+    var hh = Math.floor(totMin / 60) % 24;
+    var mm = totMin % 60;
+    sluttid.value = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+});
 </script>
 
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

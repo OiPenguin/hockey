@@ -73,8 +73,10 @@ $posisjon_visning = [
 $sidetittel = 'Sjekkinn';
 require __DIR__ . '/../../../includes/header.php';
 ?>
-<div class="side-innhold">
-
+<div class="side-innhold side-innhold--bred">
+    <div class="admin-layout">
+        <?php require __DIR__ . '/../../../views/admin/sidemeny.php'; ?>
+        <div>
     <div class="sidetopp">
         <div>
             <h1 class="sidetopp__tittel">Sjekkinn</h1>
@@ -158,6 +160,8 @@ require __DIR__ . '/../../../includes/header.php';
     </form>
 
     <?php endif; ?>
+        </div>
+    </div>
 </div>
 
 <script>

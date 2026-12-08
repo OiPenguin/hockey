@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.7.5 (08.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Rekker-module: admin-sidemeny vises på alle admin-sider (dashboard, ny trening, sjekkinn, arkiv)</li>
+            <li>Rediger bruker: lenke til koblet spillerprofil (og tilbake)</li>
+            <li>Rediger spiller: lenke til koblet brukerkonto</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.7.4 (08.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Invitasjonslenke sender automatisk e-post til adminbrukeren</li>

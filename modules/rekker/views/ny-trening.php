@@ -128,7 +128,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $sidetittel = 'Ny trening';
 require __DIR__ . '/../../../includes/header.php';
 ?>
-<div class="side-innhold">
+<div class="side-innhold side-innhold--bred">
+    <div class="admin-layout">
+        <?php require __DIR__ . '/../../../views/admin/sidemeny.php'; ?>
+        <div>
     <div class="sidetopp">
         <h1 class="sidetopp__tittel">Ny trening</h1>
         <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
@@ -203,6 +206,8 @@ require __DIR__ . '/../../../includes/header.php';
             <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">Avbryt</a>
         </div>
     </form>
+        </div>
+    </div>
 </div>
 
 <script>

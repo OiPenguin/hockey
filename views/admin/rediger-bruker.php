@@ -84,6 +84,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } // end if not 'inviter'
 }
 
+// Finn koblet spiller (hvis denne brukeren er koblet til en spillerprofil)
+$koblet_spiller = null;
+if (!$er_ny) {
+    $ks = $pdo->prepare('SELECT s.id, s.fornavn, s.etternavn FROM lag_spillere ls JOIN spillere s ON s.id = ls.spiller_id WHERE ls.bruker_id = ? LIMIT 1');
+    $ks->execute([$id]);
+    $koblet_spiller = $ks->fetch();
+}
+
 $sidetittel = $er_ny ? 'Ny bruker' : 'Rediger bruker';
 require __DIR__ . '/../../includes/header.php';
 ?>
@@ -178,6 +186,18 @@ require __DIR__ . '/../../includes/header.php';
                         Generer ny invitasjonslenke
                     </button>
                 </form>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($koblet_spiller): ?>
+            <div class="kort" style="margin-top:1.5rem">
+                <div class="kort__tittel">Spillerprofil</div>
+                <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1rem">
+                    Denne brukeren er koblet til en spillerprofil. Posisjoner, nivå og andre lagdata redigeres der.
+                </p>
+                <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $koblet_spiller['id'] ?>" class="knapp knapp--sekunder">
+                    Rediger spillerprofil for <?= h($koblet_spiller['fornavn'] . ' ' . $koblet_spiller['etternavn']) ?> →
+                </a>
             </div>
             <?php endif; ?>
 

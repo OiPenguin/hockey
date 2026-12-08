@@ -134,6 +134,11 @@ require __DIR__ . '/../../includes/header.php';
         <div>
             <div class="sidetopp">
                 <h1 class="sidetopp__tittel"><?= $er_ny ? 'Ny spiller' : 'Rediger spiller' ?></h1>
+                <?php if (!$er_ny && ($spiller['bruker_id'] ?? null)): ?>
+                    <a href="<?= url('admin/brukere/rediger') ?>?id=<?= (int)$spiller['bruker_id'] ?>" class="knapp knapp--sekunder knapp--liten" style="margin-right:0.5rem">
+                        ← Brukerkonto
+                    </a>
+                <?php endif; ?>
                 <?php if (!$er_ny): ?>
                     <form method="POST" style="display:inline">
                         <?= csrf_felt() ?>

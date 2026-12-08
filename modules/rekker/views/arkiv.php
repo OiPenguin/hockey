@@ -34,7 +34,10 @@ $treninger = $treninger->fetchAll();
 $sidetittel = 'Treningsarkiv';
 require __DIR__ . '/../../../includes/header.php';
 ?>
-<div class="side-innhold">
+<div class="side-innhold side-innhold--bred">
+    <div class="admin-layout">
+        <?php require __DIR__ . '/../../../views/admin/sidemeny.php'; ?>
+        <div>
     <div class="sidetopp">
         <h1 class="sidetopp__tittel">Treningsarkiv (<?= $totalt ?>)</h1>
         <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
@@ -85,5 +88,7 @@ require __DIR__ . '/../../../includes/header.php';
         <?php endfor; ?>
     </div>
     <?php endif; ?>
+        </div>
+    </div>
 </div>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

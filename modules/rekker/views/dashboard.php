@@ -22,7 +22,12 @@ $treninger = $stmt->fetchAll();
 $sidetittel = 'Rekker';
 require __DIR__ . '/../../../includes/header.php';
 ?>
-<div class="side-innhold">
+<div class="side-innhold<?= $kan_redigere ? ' side-innhold--bred' : '' ?>">
+    <?php if ($kan_redigere): ?>
+    <div class="admin-layout">
+        <?php require __DIR__ . '/../../../views/admin/sidemeny.php'; ?>
+        <div>
+    <?php endif; ?>
     <div class="sidetopp">
         <h1 class="sidetopp__tittel">Treninger og rekker</h1>
         <div class="knapp-rad" style="margin-top:0">
@@ -101,5 +106,6 @@ require __DIR__ . '/../../../includes/header.php';
             <p style="color:var(--gra-600);margin-top:1rem;font-size:0.9rem">Viser de 20 siste treningene. <a href="<?= url('rekker/arkiv') ?>">Se fullstendig arkiv</a>.</p>
         <?php endif; ?>
     <?php endif; ?>
+    <?php if ($kan_redigere): ?></div></div><?php endif; ?>
 </div>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

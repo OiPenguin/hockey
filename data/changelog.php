@@ -9,6 +9,13 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.7.4 (08.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Invitasjonslenke sender automatisk e-post til adminbrukeren</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.7.2 (08.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Flatpickr datovelger: viser dd.mm.yyyy på desktop, native picker på mobil</li>

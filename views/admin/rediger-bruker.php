@@ -2,6 +2,8 @@
 declare(strict_types=1);
 krev_rolle(3);
 
+require_once __DIR__ . '/../../includes/epost.php';
+
 $pdo = db();
 $id  = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $bruker = null;
@@ -15,6 +17,7 @@ $er_ny   = !$id;
 $innlogget_id = (int)($_SESSION['bruker_id'] ?? 0);
 $feil = [];
 $invitasjon_lenke = '';
+$epost_sendt = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
@@ -24,6 +27,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare("DELETE FROM passord_tokens WHERE bruker_id = ? AND type = 'reset'")->execute([$id]);
         $pdo->prepare("INSERT INTO passord_tokens (bruker_id, token, type, utloper) VALUES (?, ?, 'reset', datetime('now', '+7 days'))")->execute([$id, $token]);
         $invitasjon_lenke = url('nytt-passord') . '?token=' . $token;
+        $app = innstilling('sitenavn', 'Hockey-app');
+        $tekst = "Hei {$bruker['navn']},\n\nDu har fått tilgang til {$app} som administrator.\n\nBruk denne lenken for å sette passord og aktivere kontoen (gyldig i 7 dager):\n{$invitasjon_lenke}\n\nHvis du ikke forventet denne e-posten, kan du ignorere den.";
+        $html  = "<h2 style=\"color:#1a5276\">Velkommen til " . htmlspecialchars($app) . "</h2>
+<p>Hei <strong>" . htmlspecialchars($bruker['navn']) . "</strong>,</p>
+<p>Du har fått tilgang til <strong>" . htmlspecialchars($app) . "</strong> som administrator.</p>
+<p style=\"margin:1.5rem 0\">
+  <a href=\"{$invitasjon_lenke}\" style=\"background:#1a5276;color:#fff;padding:12px 24px;text-decoration:none;border-radius:5px;display:inline-block\">
+    Sett passord og logg inn
+  </a>
+</p>
+<p style=\"color:#888;font-size:0.875em\">Lenken er gyldig i 7 dager. Hvis du ikke forventet denne e-posten, kan du ignorere den.</p>";
+        $epost_sendt = send_epost($bruker['epost'], "Invitasjon til {$app}", $tekst, $html);
         // Fall through — vis skjema med lenken
     } else {
 
@@ -140,7 +155,13 @@ require __DIR__ . '/../../includes/header.php';
                     Generer en lenke brukeren bruker til å sette sitt eget passord. Gyldig i 7 dager.
                 </p>
                 <?php if ($invitasjon_lenke): ?>
-                    <div class="melding melding--ok" style="margin-bottom:0.75rem">Lenke klar – del den med brukeren:</div>
+                    <div class="melding melding--ok" style="margin-bottom:0.75rem">
+                        <?php if ($epost_sendt): ?>
+                            E-post sendt til <?= h($bruker['epost']) ?>. Del gjerne lenken direkte også:
+                        <?php else: ?>
+                            Lenke klar – del den med brukeren (e-post ble ikke sendt):
+                        <?php endif; ?>
+                    </div>
                     <div style="display:flex;gap:0.5rem;align-items:stretch;margin-bottom:1rem">
                         <input type="text" id="invitasjon-url" value="<?= h($invitasjon_lenke) ?>"
                                readonly style="font-family:var(--font-mono);font-size:0.78rem;flex:1;padding:0.5rem 0.75rem;border:1px solid var(--gra-200);border-radius:var(--radius-s)">

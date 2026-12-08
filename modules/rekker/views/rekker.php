@@ -86,9 +86,9 @@ if (!empty($lagrede_rekker)) {
 
     $result = ['lag' => [], 'ventesone' => [], 'antall' => count($deltakere)];
 
-    for ($lag_id = 1; $lag_id <= 2; $lag_id++) {
-        $lag_rekker = array_filter($lagrede_rekker, fn($r) => (int)$r['lag_id'] === $lag_id);
-        $lag_data   = ['lag_id' => $lag_id, 'navn' => $lag_id === 1 ? $lag_a_navn : $lag_b_navn, 'rekker' => [], 'keeper' => null];
+    for ($lagnr = 1; $lagnr <= 2; $lagnr++) {
+        $lag_rekker = array_filter($lagrede_rekker, fn($r) => (int)$r['lag_id'] === $lagnr);
+        $lag_data   = ['lag_id' => $lagnr, 'navn' => $lagnr === 1 ? $lag_a_navn : $lag_b_navn, 'rekker' => [], 'keeper' => null];
 
         foreach ($lag_rekker as $r) {
             $nr = (int)$r['rekke_nr'];

@@ -10,3 +10,4 @@ setup/setup.lock
 .DS_Store
 *.swp
 *.swo
+!data/.gitkeep

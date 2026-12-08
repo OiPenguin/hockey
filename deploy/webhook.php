@@ -35,18 +35,17 @@ if (($payload['ref'] ?? '') !== 'refs/heads/main') {
     die('Ikke main-branch – ignorert.');
 }
 
-// Deploy
-$app_rot  = dirname(__DIR__);
-$logg_fil = $app_rot . '/data/deploy.log';
-$ts       = date('d.m.Y H:i:s');
+// Deploy via pull.php (shell_exec/git ikke tilgjengelig på denne serveren)
+$app_rot    = dirname(__DIR__);
+$logg_fil   = $app_rot . '/data/deploy.log';
+$ts         = date('d.m.Y H:i:s');
+$pull_token = substr(hash('sha256', APP_SECRET . 'pull_deploy'), 0, 20);
+$pull_url   = rtrim(APP_URL, '/') . '/deploy/pull.php?t=' . $pull_token;
 
-$kommando = "cd " . escapeshellarg($app_rot) . " && git pull origin main 2>&1";
-$output   = shell_exec($kommando);
+$ctx    = stream_context_create(['ssl' => ['verify_peer' => false, 'verify_peer_name' => false]]);
+$output = @file_get_contents($pull_url, false, $ctx) ?: 'FEIL: Klarte ikke kalle pull.php';
 
-// Tøm OPcache etter deploy
-$opcache_tømt = function_exists('opcache_reset') && opcache_reset();
-
-$logg_linje = "[{$ts}] Deploy av {$payload['after']} | OPcache: " . ($opcache_tømt ? 'tømt' : 'ikke tilgjengelig') . "\n{$output}\n---\n";
+$logg_linje = "[{$ts}] Webhook: {$payload['after']}\n{$output}\n---\n";
 file_put_contents($logg_fil, $logg_linje, FILE_APPEND);
 
 http_response_code(200);

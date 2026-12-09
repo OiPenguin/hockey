@@ -122,58 +122,45 @@ class RekkeAlgoritme {
 
     /**
      * Regn ut hvor mange plasser hvert lag skal ha i hver rekke.
+     * Støtter >20 spillere ved å legge til rekke 3, 4 osv.
      * Returnerer to slot-definisjonsobjekter.
      */
     private static function regn_slots(int $n): array {
-        // Standard: 2 rekker × 5 spillere per lag = 10 per lag, 20 totalt
-        // Reduser backer først, deretter senter
-
-        // Per rekke: ['venstre_back', 'hoeyre_back', 'venstre_wing', 'senter', 'hoeyre_wing']
         $full = [
             'venstre_back' => 1, 'hoeyre_back' => 1,
             'venstre_wing' => 1, 'senter' => 1, 'hoeyre_wing' => 1,
         ];
 
-        // Bygg 4 rekker (2 per lag × 2 rekker) som vi kan fjerne posisjoner fra
-        $rekker = [
-            ['lag' => 'a', 'nr' => 2, 'posisjoner' => $full],
-            ['lag' => 'a', 'nr' => 1, 'posisjoner' => $full],
-            ['lag' => 'b', 'nr' => 2, 'posisjoner' => $full],
-            ['lag' => 'b', 'nr' => 1, 'posisjoner' => $full],
-        ];
+        // Regn ut antall hele rekker som trengs (5 spillere per rekke per lag)
+        // Minimumsrekker = 2, deretter legg til etter behov
+        $min_rekker = 2;
+        $spillere_per_rekke = 5;
+        $spillere_per_rekke_sett = $spillere_per_rekke * 2; // begge lag
+        $antall_rekker = max($min_rekker, (int)ceil($n / $spillere_per_rekke_sett));
 
-        $totalt = 20;
+        // Bygg rekke-strukturen dynamisk (høyest rekkenummer øverst)
+        $rekker = [];
+        $totalt = 0;
+        for ($nr = 1; $nr <= $antall_rekker; $nr++) {
+            $rekker[] = ['lag' => 'a', 'nr' => $nr, 'posisjoner' => $full];
+            $rekker[] = ['lag' => 'b', 'nr' => $nr, 'posisjoner' => $full];
+            $totalt += 10;
+        }
 
-        // Fjern spillerplasser til vi når riktig antall
-        // Prioritet: fjern back fra rekke 2 lag A, deretter rekke 2 lag B, osv.
-        // Så back fra rekke 1 lag A, deretter rekke 1 lag B
-        // Til slutt senter
-        $fjerning_rekkefoelge = [
-            ['lag' => 'a', 'nr' => 2, 'pos' => 'hoeyre_back'],
-            ['lag' => 'b', 'nr' => 2, 'pos' => 'hoeyre_back'],
-            ['lag' => 'a', 'nr' => 1, 'pos' => 'hoeyre_back'],
-            ['lag' => 'b', 'nr' => 1, 'pos' => 'hoeyre_back'],
-            ['lag' => 'a', 'nr' => 2, 'pos' => 'venstre_back'],
-            ['lag' => 'b', 'nr' => 2, 'pos' => 'venstre_back'],
-            ['lag' => 'a', 'nr' => 1, 'pos' => 'venstre_back'],
-            ['lag' => 'b', 'nr' => 1, 'pos' => 'venstre_back'],
-            ['lag' => 'a', 'nr' => 2, 'pos' => 'senter'],
-            ['lag' => 'b', 'nr' => 2, 'pos' => 'senter'],
-            ['lag' => 'a', 'nr' => 1, 'pos' => 'senter'],
-            ['lag' => 'b', 'nr' => 1, 'pos' => 'senter'],
-            ['lag' => 'a', 'nr' => 2, 'pos' => 'hoeyre_wing'],
-            ['lag' => 'b', 'nr' => 2, 'pos' => 'hoeyre_wing'],
-            ['lag' => 'a', 'nr' => 1, 'pos' => 'hoeyre_wing'],
-            ['lag' => 'b', 'nr' => 1, 'pos' => 'hoeyre_wing'],
-            ['lag' => 'a', 'nr' => 2, 'pos' => 'venstre_wing'],
-            ['lag' => 'b', 'nr' => 2, 'pos' => 'venstre_wing'],
-            ['lag' => 'a', 'nr' => 1, 'pos' => 'venstre_wing'],
-            ['lag' => 'b', 'nr' => 1, 'pos' => 'venstre_wing'],
-        ];
+        // Fjern spillerplasser bakfra (høyeste rekkenummer, backer og senter først)
+        // til vi er nede på $n plasser
+        $fjerning = [];
+        for ($nr = $antall_rekker; $nr >= 1; $nr--) {
+            foreach (['a', 'b'] as $lag) {
+                foreach (['hoeyre_back', 'venstre_back', 'senter', 'hoeyre_wing', 'venstre_wing'] as $pos) {
+                    $fjerning[] = ['lag' => $lag, 'nr' => $nr, 'pos' => $pos];
+                }
+            }
+        }
 
         $i = 0;
-        while ($totalt > $n && $i < count($fjerning_rekkefoelge)) {
-            $f = $fjerning_rekkefoelge[$i];
+        while ($totalt > $n && $i < count($fjerning)) {
+            $f = $fjerning[$i];
             foreach ($rekker as &$r) {
                 if ($r['lag'] === $f['lag'] && $r['nr'] === $f['nr']) {
                     if ($r['posisjoner'][$f['pos']] > 0) {
@@ -189,7 +176,7 @@ class RekkeAlgoritme {
 
         // Bygg slots-objekt per lag
         $bygg = function(string $lag) use ($rekker): array {
-            $rekkeliste  = [];
+            $rekkeliste = [];
             $totalt_lag = 0;
             foreach ($rekker as $r) {
                 if ($r['lag'] !== $lag) continue;

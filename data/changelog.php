@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.8.1 (09.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond-import: lim inn påmeldingsliste fra Spond og merk spillere automatisk</li>
+            <li>Navnematching mot spillerliste med Levenshtein-algoritme</li>
+            <li>Rekker støtter nå mer enn 20 spillere (ekstra rekker opprettes dynamisk)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.8.0 (08.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Regenerer-knapp fungerer nå: sletter lagret oppsett og genererer nytt med annen fordeling</li>

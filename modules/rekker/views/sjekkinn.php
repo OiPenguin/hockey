@@ -112,6 +112,29 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     <?php else: ?>
 
+    <!-- Lim inn fra Spond -->
+    <details id="spond-panel" style="margin-bottom:1.5rem">
+        <summary style="cursor:pointer;font-weight:600;padding:0.5rem 0;color:var(--farge-primaer)">
+            📋 Lim inn påmeldingsliste fra Spond
+        </summary>
+        <div class="kort" style="margin-top:0.75rem">
+            <div class="felt">
+                <label for="spond-tekst">Lim inn tekst fra Spond-deltakerlisten:</label>
+                <textarea id="spond-tekst" rows="8"
+                    style="width:100%;font-family:var(--font-mono);font-size:0.85rem;resize:vertical"
+                    placeholder="Ola Nordmann&#10;  Betalt 0 kr&#10;Kari Hansen&#10;  Betalt 50 kr&#10;…"></textarea>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+                <button type="button" class="knapp knapp--primaer" onclick="analysertSpond()">Analyser og merk</button>
+                <span id="spond-resultat" style="font-size:0.9rem;color:var(--gra-600)"></span>
+            </div>
+            <div id="spond-ukjente" style="display:none;margin-top:0.75rem">
+                <div style="font-size:0.85rem;font-weight:600;color:var(--farge-adv);margin-bottom:0.25rem">Navn som ikke ble matchet:</div>
+                <div id="spond-ukjente-liste" style="font-size:0.85rem;color:var(--gra-600)"></div>
+            </div>
+        </div>
+    </details>
+
     <form method="POST" id="sjekkinn-form">
         <?= csrf_felt() ?>
         <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
@@ -168,11 +191,120 @@ require __DIR__ . '/../../../includes/header.php';
 document.querySelectorAll('.sjekkinn-cb').forEach(cb => {
     cb.addEventListener('change', () => {
         cb.closest('.sjekkinn-kort').classList.toggle('sjekkinn-kort--aktiv', cb.checked);
-        const valgt = document.querySelectorAll('.sjekkinn-cb:checked').length;
-        const totalt = document.querySelectorAll('.sjekkinn-cb').length;
-        document.getElementById('sjekkinn-teller').textContent = valgt + ' / ' + totalt + ' valgt';
+        oppdaterTeller();
     });
 });
+
+function oppdaterTeller() {
+    const valgt = document.querySelectorAll('.sjekkinn-cb:checked').length;
+    const totalt = document.querySelectorAll('.sjekkinn-cb').length;
+    const el = document.getElementById('sjekkinn-teller');
+    if (el) el.textContent = valgt + ' / ' + totalt + ' valgt';
+}
+
+// ─── Spond-import ─────────────────────────────────────────────────────────────
+
+const SPILLERE_DB = <?= json_encode(array_map(fn($s) => [
+    'id'       => $s['id'],
+    'fornavn'  => mb_strtolower($s['fornavn']),
+    'etternavn'=> mb_strtolower($s['etternavn']),
+    'vn'       => mb_strtolower($s['visningsnavn'] ?? ''),
+], $alle_spillere), JSON_UNESCAPED_UNICODE) ?>;
+
+function rensSpond(tekst) {
+    return tekst.split('\n')
+        .map(l => l.trim())
+        .filter(l => l &&
+            !l.match(/^betalt/i) &&
+            !l.match(/^\d+\s*kr/i) &&
+            !l.match(/@/) &&
+            !l.match(/^[+\d][\d\s\-]{6,}$/) &&
+            !l.match(/^https?:\/\//)
+        )
+        .map(l => l
+            .replace(/\(.*?\)/g, '')
+            .replace(/[-–—].*$/, '')
+            .replace(/^\d+\.\s*/, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+        )
+        .filter(l => l.length > 2 && l.includes(' '));
+}
+
+function levenshtein(a, b) {
+    const m = a.length, n = b.length;
+    const dp = Array.from({length: m+1}, (_, i) => Array.from({length: n+1}, (_, j) => i || j));
+    for (let i = 1; i <= m; i++)
+        for (let j = 1; j <= n; j++)
+            dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1]
+                : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+    return dp[m][n];
+}
+
+function matchNavn(inputNavn) {
+    const inp = inputNavn.toLowerCase().trim();
+    const deler = inp.split(/\s+/);
+    // Eksakt match
+    for (const s of SPILLERE_DB) {
+        const full = s.fornavn + ' ' + s.etternavn;
+        if (full === inp || s.vn === inp) return s.id;
+    }
+    // Levenshtein < 2 på fullt navn
+    for (const s of SPILLERE_DB) {
+        const full = s.fornavn + ' ' + s.etternavn;
+        if (levenshtein(full, inp) <= 2) return s.id;
+    }
+    // Match på bare fornavn (første ord) + første bokstav i etternavn
+    if (deler.length >= 2) {
+        const fnMatch = SPILLERE_DB.filter(s => levenshtein(s.fornavn, deler[0]) <= 1);
+        for (const s of fnMatch) {
+            if (s.etternavn.startsWith(deler[deler.length-1].charAt(0))) return s.id;
+        }
+    }
+    return null;
+}
+
+function analysertSpond() {
+    const tekst = document.getElementById('spond-tekst').value;
+    const linjer = rensSpond(tekst);
+    if (!linjer.length) {
+        document.getElementById('spond-resultat').textContent = 'Ingen navn funnet i teksten.';
+        return;
+    }
+
+    // Fjern alle avkrysninger, start friskt
+    document.querySelectorAll('.sjekkinn-cb').forEach(cb => {
+        cb.checked = false;
+        cb.closest('.sjekkinn-kort').classList.remove('sjekkinn-kort--aktiv');
+    });
+
+    let matchet = 0, ukjente = [];
+    linjer.forEach(navn => {
+        const id = matchNavn(navn);
+        if (id) {
+            const cb = document.querySelector(`.sjekkinn-cb[value="${id}"]`);
+            if (cb) {
+                cb.checked = true;
+                cb.closest('.sjekkinn-kort').classList.add('sjekkinn-kort--aktiv');
+                matchet++;
+            }
+        } else {
+            ukjente.push(navn);
+        }
+    });
+
+    oppdaterTeller();
+    document.getElementById('spond-resultat').textContent =
+        matchet + ' av ' + linjer.length + ' navn matchet.';
+
+    const ukjEl = document.getElementById('spond-ukjente');
+    if (ukjente.length) {
+        ukjEl.style.display = 'block';
+        document.getElementById('spond-ukjente-liste').textContent = ukjente.join(', ');
+    } else {
+        ukjEl.style.display = 'none';
+    }
+}
 </script>
 
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

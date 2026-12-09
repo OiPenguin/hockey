@@ -48,6 +48,55 @@ $migreringer = [
             // Sikrer at db_versjon er satt til 3
         }
     ],
+    '0.4.0' => [
+        'Spillerstatus utvidet (passiv/lagledelse), bruker_id-kobling, sitenavn endret',
+        function(HockeyDb $pdo): void {
+            $pdo->exec('PRAGMA foreign_keys = OFF');
+            $pdo->exec("
+                CREATE TABLE spillere_ny (
+                    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+                    fornavn                 TEXT    NOT NULL,
+                    etternavn               TEXT    NOT NULL,
+                    visningsnavn            TEXT    DEFAULT NULL,
+                    epost                   TEXT    DEFAULT NULL,
+                    telefon                 TEXT    DEFAULT NULL,
+                    posisjon1               TEXT    DEFAULT NULL,
+                    posisjon2               TEXT    DEFAULT NULL,
+                    posisjon3               TEXT    DEFAULT NULL,
+                    nivaa                   INTEGER NOT NULL DEFAULT 5,
+                    foretrukket_medspiller1 INTEGER DEFAULT NULL,
+                    foretrukket_medspiller2 INTEGER DEFAULT NULL,
+                    spillerstatus           TEXT    NOT NULL DEFAULT 'lag'
+                                            CHECK(spillerstatus IN ('lag','gjest','passiv','lagledelse')),
+                    bruker_id               INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
+                    bilde                   TEXT    DEFAULT NULL,
+                    notat                   TEXT    DEFAULT NULL,
+                    aktiv                   INTEGER NOT NULL DEFAULT 1,
+                    opprettet               TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+                    endret                  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+            ");
+            $pdo->exec("
+                INSERT INTO spillere_ny
+                SELECT id, fornavn, etternavn, visningsnavn, epost, telefon,
+                       posisjon1, posisjon2, posisjon3, nivaa,
+                       foretrukket_medspiller1, foretrukket_medspiller2,
+                       spillerstatus, NULL, bilde, notat, aktiv, opprettet, endret
+                FROM spillere
+            ");
+            $pdo->exec('DROP TABLE spillere');
+            $pdo->exec('ALTER TABLE spillere_ny RENAME TO spillere');
+            $pdo->exec("
+                CREATE TRIGGER spillere_endret
+                    AFTER UPDATE ON spillere FOR EACH ROW
+                BEGIN
+                    UPDATE spillere SET endret = datetime('now', 'localtime') WHERE id = NEW.id;
+                END
+            ");
+            $pdo->exec('PRAGMA foreign_keys = ON');
+            innstilling_sett('sitenavn', 'Amatørhockeysjef');
+        }
+    ],
     '1.0.0' => [
         'Multilag: lag-tabell, lag_id på brukere/spillere/treninger/steder, innstillinger per lag',
         function(HockeyDb $pdo): void {
@@ -199,55 +248,6 @@ $migreringer = [
             ");
         }
     ],
-    '0.4.0' => [
-        'Spillerstatus utvidet (passiv/lagledelse), bruker_id-kobling, sitenavn endret',
-        function(HockeyDb $pdo): void {
-            $pdo->exec('PRAGMA foreign_keys = OFF');
-            $pdo->exec("
-                CREATE TABLE spillere_ny (
-                    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
-                    fornavn                 TEXT    NOT NULL,
-                    etternavn               TEXT    NOT NULL,
-                    visningsnavn            TEXT    DEFAULT NULL,
-                    epost                   TEXT    DEFAULT NULL,
-                    telefon                 TEXT    DEFAULT NULL,
-                    posisjon1               TEXT    DEFAULT NULL,
-                    posisjon2               TEXT    DEFAULT NULL,
-                    posisjon3               TEXT    DEFAULT NULL,
-                    nivaa                   INTEGER NOT NULL DEFAULT 5,
-                    foretrukket_medspiller1 INTEGER DEFAULT NULL,
-                    foretrukket_medspiller2 INTEGER DEFAULT NULL,
-                    spillerstatus           TEXT    NOT NULL DEFAULT 'lag'
-                                            CHECK(spillerstatus IN ('lag','gjest','passiv','lagledelse')),
-                    bruker_id               INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
-                    bilde                   TEXT    DEFAULT NULL,
-                    notat                   TEXT    DEFAULT NULL,
-                    aktiv                   INTEGER NOT NULL DEFAULT 1,
-                    opprettet               TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-                    endret                  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
-                )
-            ");
-            $pdo->exec("
-                INSERT INTO spillere_ny
-                SELECT id, fornavn, etternavn, visningsnavn, epost, telefon,
-                       posisjon1, posisjon2, posisjon3, nivaa,
-                       foretrukket_medspiller1, foretrukket_medspiller2,
-                       spillerstatus, NULL, bilde, notat, aktiv, opprettet, endret
-                FROM spillere
-            ");
-            $pdo->exec('DROP TABLE spillere');
-            $pdo->exec('ALTER TABLE spillere_ny RENAME TO spillere');
-            $pdo->exec("
-                CREATE TRIGGER spillere_endret
-                    AFTER UPDATE ON spillere FOR EACH ROW
-                BEGIN
-                    UPDATE spillere SET endret = datetime('now', 'localtime') WHERE id = NEW.id;
-                END
-            ");
-            $pdo->exec('PRAGMA foreign_keys = ON');
-            innstilling_sett('sitenavn', 'Amatørhockeysjef');
-        }
-    ],
 ];
 
 $pdo       = db();
@@ -311,9 +311,14 @@ require __DIR__ . '/../includes/header.php';
                     <ul style="margin:0.5rem 0 1rem 1.5rem">
                         <?php foreach ($migreringer as $versjon => [$beskrivelse, $sql]): ?>
                             <?php $nr = (int)str_replace('.', '', $versjon); ?>
+                            <?php $kjort_her = $nr <= $db_versjon; ?>
                             <li style="margin-bottom:0.5rem">
-                                <strong>v<?= h($versjon) ?></strong> – <?= h($beskrivelse) ?>
-                                <?= $nr <= $db_versjon ? ' <span style="color:#1a7a4a">✔ Kjørt</span>' : ' <span style="color:#e74c3c">Ikke kjørt</span>' ?>
+                                <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
+                                    <span style="flex:1 1 auto"><strong>v<?= h($versjon) ?></strong> – <?= h($beskrivelse) ?></span>
+                                    <span style="flex-shrink:0;white-space:nowrap;<?= $kjort_her ? 'color:#1a7a4a' : 'color:#e74c3c' ?>">
+                                        <?= $kjort_her ? '✔ Kjørt' : 'Ikke kjørt' ?>
+                                    </span>
+                                </div>
                             </li>
                         <?php endforeach; ?>
                     </ul>

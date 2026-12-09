@@ -7,10 +7,12 @@ $pdo = db();
 
 $stmt = $pdo->prepare(
     'SELECT t.*, s.navn AS sted_navn,
-            COUNT(d.id) AS antall_deltakere
+            COUNT(d.id) AS antall_deltakere,
+            tr.lag_a_maal, tr.lag_b_maal
      FROM treninger t
      LEFT JOIN steder s ON s.id = t.sted_id
      LEFT JOIN deltakelse d ON d.trening_id = t.id
+     LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
      WHERE t.lag_id = ?
      GROUP BY t.id
      ORDER BY t.dato DESC, t.id DESC
@@ -54,6 +56,7 @@ require __DIR__ . '/../../../includes/header.php';
                         <th>Sted</th>
                         <th>Deltakere</th>
                         <th>Status</th>
+                        <th>Resultat</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -84,6 +87,13 @@ require __DIR__ . '/../../../includes/header.php';
                                 <span class="merke merke--adv">Deltakere, ingen rekker</span>
                             <?php else: ?>
                                 <span class="merke merke--gra">Ikke satt opp</span>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php if ($t['lag_a_maal'] !== null): ?>
+                                <strong><?= (int)$t['lag_a_maal'] ?> – <?= (int)$t['lag_b_maal'] ?></strong>
+                            <?php else: ?>
+                                <span style="color:var(--gra-300)">–</span>
                             <?php endif; ?>
                         </td>
                         <td>

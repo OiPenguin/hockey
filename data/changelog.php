@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.9.0 (09.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Resultatregistrering: registrer målresultat per treningsøkt fra redigeringssiden</li>
+            <li>Spillerstatistikk: seire, tap og uavgjort per spiller på statistikksiden</li>
+            <li>Dashboard viser registrert resultat per trening</li>
+            <li>Statistikksiden vises nå med admin-sidemeny for adminbrukere</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.8.1 (09.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond-import: lim inn påmeldingsliste fra Spond og merk spillere automatisk</li>

@@ -103,6 +103,15 @@ CREATE TABLE IF NOT EXISTS deltakelse (
     UNIQUE(trening_id, spiller_id)
 );
 
+-- Treningsresultat (én rad per trening med registrert resultat)
+CREATE TABLE IF NOT EXISTS treningsresultat (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    trening_id  INTEGER NOT NULL UNIQUE REFERENCES treninger(id) ON DELETE CASCADE,
+    lag_a_maal  INTEGER NOT NULL DEFAULT 0,
+    lag_b_maal  INTEGER NOT NULL DEFAULT 0,
+    registrert  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
 -- Rekker (lagoppstilling per trening)
 -- lag_id her = 1 (Lag A) eller 2 (Lag B) innad i treningsøkten – ikke FK til lag-tabellen
 CREATE TABLE IF NOT EXISTS rekker (

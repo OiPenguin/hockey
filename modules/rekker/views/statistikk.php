@@ -84,10 +84,52 @@ $uke_stmt->execute([$lag_id]);
 $uker_data     = (int)$uke_stmt->fetchColumn();
 $snitt_per_uke = $uker_data > 0 ? round($uker_data / 12, 1) : 0;
 
+// Spillerstatistikk (seier/tap/uavgjort per spiller)
+$spiller_stat_stmt = $pdo->prepare(
+    "SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
+            COUNT(DISTINCT r.trening_id) AS kamper,
+            SUM(CASE
+                WHEN (r.lag_id = 1 AND tr.lag_a_maal > tr.lag_b_maal) OR
+                     (r.lag_id = 2 AND tr.lag_b_maal > tr.lag_a_maal) THEN 1
+                ELSE 0
+            END) AS seire,
+            SUM(CASE WHEN tr.lag_a_maal = tr.lag_b_maal THEN 1 ELSE 0 END) AS uavgjort,
+            SUM(CASE
+                WHEN (r.lag_id = 1 AND tr.lag_a_maal < tr.lag_b_maal) OR
+                     (r.lag_id = 2 AND tr.lag_b_maal < tr.lag_a_maal) THEN 1
+                ELSE 0
+            END) AS tap
+     FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+     JOIN rekker r ON (r.keeper = s.id OR r.venstre_back = s.id OR r.hoeyre_back = s.id OR
+                       r.venstre_wing = s.id OR r.senter = s.id OR r.hoeyre_wing = s.id)
+     JOIN treninger t ON t.id = r.trening_id AND t.lag_id = ?
+     JOIN treningsresultat tr ON tr.trening_id = t.id
+     WHERE s.aktiv = 1 AND ls.aktiv = 1
+     GROUP BY s.id
+     ORDER BY seire DESC, kamper DESC"
+);
+$spiller_stat_stmt->execute([$lag_id, $lag_id]);
+$spiller_statistikk = $spiller_stat_stmt->fetchAll();
+
+// Antall treninger med registrert resultat
+$med_resultat_stmt = $pdo->prepare(
+    "SELECT COUNT(*) FROM treningsresultat tr
+     JOIN treninger t ON t.id = tr.trening_id WHERE t.lag_id = ?"
+);
+$med_resultat_stmt->execute([$lag_id]);
+$ant_med_resultat = (int)$med_resultat_stmt->fetchColumn();
+
+$kan_redigere = har_rolle(2);
 $sidetittel = 'Treningsstatistikk';
 require __DIR__ . '/../../../includes/header.php';
 ?>
-<div class="side-innhold side-innhold--bred">
+<div class="side-innhold<?= $kan_redigere ? ' side-innhold--bred' : '' ?>">
+    <?php if ($kan_redigere): ?>
+    <div class="admin-layout">
+        <?php require __DIR__ . '/../../../views/admin/sidemeny.php'; ?>
+        <div>
+    <?php endif; ?>
     <div class="sidetopp">
         <h1 class="sidetopp__tittel">Treningsstatistikk</h1>
         <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
@@ -221,5 +263,67 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     </div>
 
+    <!-- Spillerstatistikk -->
+    <div class="kort" style="margin-top:1.5rem">
+        <div class="kort__tittel">
+            Spillerstatistikk
+            <?php if ($ant_med_resultat > 0): ?>
+                <span style="font-size:0.8rem;font-weight:normal;color:var(--gra-500);margin-left:0.5rem">
+                    (basert på <?= $ant_med_resultat ?> trening<?= $ant_med_resultat !== 1 ? 'er' : '' ?> med registrert resultat)
+                </span>
+            <?php endif; ?>
+        </div>
+        <?php if (empty($spiller_statistikk)): ?>
+            <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">
+                Ingen resultater registrert ennå. Registrer treningsresultat fra redigeringssiden.
+            </p>
+        <?php else: ?>
+            <div class="tabell-wrapper" style="margin-top:0.75rem">
+                <table class="tabell tabell--kompakt">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Spiller</th>
+                            <th>Pos</th>
+                            <th>Kamper</th>
+                            <th>Seire</th>
+                            <th>Uavgjort</th>
+                            <th>Tap</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($spiller_statistikk as $i => $s):
+                            $seire     = (int)$s['seire'];
+                            $uavgjort  = (int)$s['uavgjort'];
+                            $tap       = (int)$s['tap'];
+                            $kamper    = (int)$s['kamper'];
+                            $prosent   = $kamper > 0 ? round(($seire / $kamper) * 100) : 0;
+                        ?>
+                        <tr>
+                            <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
+                            <td><strong><?= h($s['visningsnavn'] ?: $s['fornavn'] . ' ' . $s['etternavn']) ?></strong></td>
+                            <td style="color:var(--gra-500)"><?= h($s['posisjon1'] ?? '–') ?></td>
+                            <td><?= $kamper ?></td>
+                            <td style="color:var(--farge-ok,#1a7a4a);font-weight:600"><?= $seire ?></td>
+                            <td style="color:var(--gra-600)"><?= $uavgjort ?></td>
+                            <td style="color:var(--farge-feil,#c0392b)"><?= $tap ?></td>
+                            <td>
+                                <div style="display:flex;align-items:center;gap:0.5rem">
+                                    <div style="width:50px;background:var(--gra-100);border-radius:3px;height:10px;overflow:hidden">
+                                        <div style="width:<?= $prosent ?>%;background:var(--farge-primaer);height:100%;border-radius:3px"></div>
+                                    </div>
+                                    <span style="font-size:0.8rem;color:var(--gra-600)"><?= $prosent ?>%</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($kan_redigere): ?></div></div><?php endif; ?>
 </div>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

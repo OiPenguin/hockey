@@ -33,6 +33,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'del
     redirect('rekker/rediger?trening_id=' . $trening_id);
 }
 
+// ── POST: Lagre treningsresultat ─────────────────────────────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'resultat') {
+    csrf_verifiser();
+    $lag_a_maal = max(0, (int)($_POST['lag_a_maal'] ?? 0));
+    $lag_b_maal = max(0, (int)($_POST['lag_b_maal'] ?? 0));
+    $sjekk = $pdo->prepare('SELECT id FROM treningsresultat WHERE trening_id = ?');
+    $sjekk->execute([$trening_id]);
+    if ($sjekk->fetch()) {
+        $pdo->prepare('UPDATE treningsresultat SET lag_a_maal = ?, lag_b_maal = ?, registrert = datetime(\'now\', \'localtime\') WHERE trening_id = ?')
+            ->execute([$lag_a_maal, $lag_b_maal, $trening_id]);
+    } else {
+        $pdo->prepare('INSERT INTO treningsresultat (trening_id, lag_a_maal, lag_b_maal) VALUES (?, ?, ?)')
+            ->execute([$trening_id, $lag_a_maal, $lag_b_maal]);
+    }
+    flash_sett('ok', 'Resultat lagret.');
+    redirect('rekker/rediger?trening_id=' . $trening_id);
+}
+
 $trening = $pdo->prepare(
     'SELECT t.*, s.navn AS sted_navn FROM treninger t LEFT JOIN steder s ON s.id = t.sted_id WHERE t.id = ? AND t.lag_id = ?'
 );
@@ -42,6 +60,11 @@ if (!$trening) {
     flash_sett('feil', 'Trening ikke funnet.');
     redirect('rekker');
 }
+
+// Hent lagret resultat
+$res_stmt = $pdo->prepare('SELECT * FROM treningsresultat WHERE trening_id = ?');
+$res_stmt->execute([$trening_id]);
+$treningsresultat = $res_stmt->fetch() ?: null;
 
 // Hent deltakere for denne treningsøkten (med per-lag data)
 $deltakere = $pdo->prepare(
@@ -365,6 +388,42 @@ require __DIR__ . '/../../../includes/header.php';
         <pre id="rekke-tekst-output" style="white-space:pre-wrap;font-family:var(--font-mono);font-size:0.85rem;line-height:1.6;background:var(--gra-50);padding:1rem;border-radius:var(--radius-s);overflow-x:auto"><?= h($kopi_tekst) ?></pre>
     </div>
     <?php endif; ?>
+
+    <!-- Resultat -->
+    <div class="kort" style="margin-top:2rem">
+        <div class="kort__tittel">Resultat</div>
+        <?php if ($treningsresultat): ?>
+        <p style="font-size:1.5rem;font-weight:700;margin:0.5rem 0;letter-spacing:0.05em">
+            <?= h($lag_a_navn) ?>
+            <span style="color:var(--farge-primaer)"><?= (int)$treningsresultat['lag_a_maal'] ?></span>
+            <span style="color:var(--gra-400);font-size:1rem;margin:0 0.25rem">–</span>
+            <span style="color:var(--farge-primaer)"><?= (int)$treningsresultat['lag_b_maal'] ?></span>
+            <?= h($lag_b_navn) ?>
+        </p>
+        <p style="font-size:0.8rem;color:var(--gra-500);margin-bottom:1rem">
+            Registrert <?= h(substr($treningsresultat['registrert'], 0, 16)) ?>
+        </p>
+        <?php endif; ?>
+        <form method="POST" action="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>">
+            <?= csrf_felt() ?>
+            <input type="hidden" name="handling" value="resultat">
+            <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+            <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+                <label style="font-weight:600;min-width:60px"><?= h($lag_a_navn) ?></label>
+                <input type="number" name="lag_a_maal" min="0" max="99"
+                       value="<?= (int)($treningsresultat['lag_a_maal'] ?? 0) ?>"
+                       style="width:60px;text-align:center;font-size:1.1rem;padding:0.3rem">
+                <span style="color:var(--gra-500);font-weight:600">–</span>
+                <input type="number" name="lag_b_maal" min="0" max="99"
+                       value="<?= (int)($treningsresultat['lag_b_maal'] ?? 0) ?>"
+                       style="width:60px;text-align:center;font-size:1.1rem;padding:0.3rem">
+                <label style="font-weight:600;min-width:60px"><?= h($lag_b_navn) ?></label>
+                <button type="submit" class="knapp knapp--primaer">
+                    <?= $treningsresultat ? 'Oppdater' : 'Lagre resultat' ?>
+                </button>
+            </div>
+        </form>
+    </div>
 
 </div>
 

@@ -185,6 +185,20 @@ $migreringer = [
             $pdo->exec('PRAGMA foreign_keys = ON');
         }
     ],
+    '1.1.0' => [
+        'Treningsresultat: tabell for å registrere målresultat per treningsøkt',
+        function(HockeyDb $pdo): void {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS treningsresultat (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    trening_id  INTEGER NOT NULL UNIQUE REFERENCES treninger(id) ON DELETE CASCADE,
+                    lag_a_maal  INTEGER NOT NULL DEFAULT 0,
+                    lag_b_maal  INTEGER NOT NULL DEFAULT 0,
+                    registrert  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+            ");
+        }
+    ],
     '0.4.0' => [
         'Spillerstatus utvidet (passiv/lagledelse), bruker_id-kobling, sitenavn endret',
         function(HockeyDb $pdo): void {

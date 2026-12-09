@@ -78,13 +78,19 @@ $lagrede_rekker = $lagrede_rekker->fetchAll();
 $lag_a_navn = innstilling('lag_a_navn', 'Lag A');
 $lag_b_navn = innstilling('lag_b_navn', 'Lag B');
 
+// Regenerer: slett lagrede rekker og kjør algoritmen på nytt med ny seed
+if (!empty($_GET['regenerer']) && !empty($lagrede_rekker)) {
+    $pdo->prepare('DELETE FROM rekker WHERE trening_id = ?')->execute([$trening_id]);
+    $lagrede_rekker = [];
+}
+
+$alle_sp_indeks = array_column($alle_spillere, null, 'id');
+$alle_sp_indeks += array_column($deltakere, null, 'id');
+
 if (!empty($lagrede_rekker)) {
     // Bygg resultat fra lagrede rekker
-    // (konverter spiller-id-er til spiller-objekter)
-    $alle_sp_indeks = array_column($alle_spillere, null, 'id');
-    $alle_sp_indeks += array_column($deltakere, null, 'id');
-
     $result = ['lag' => [], 'ventesone' => [], 'antall' => count($deltakere)];
+    $fordelt_ids = [];
 
     for ($lagnr = 1; $lagnr <= 2; $lagnr++) {
         $lag_rekker = array_filter($lagrede_rekker, fn($r) => (int)$r['lag_id'] === $lagnr);
@@ -103,14 +109,26 @@ if (!empty($lagrede_rekker)) {
             if ($r['keeper'] && isset($alle_sp_indeks[(int)$r['keeper']])) {
                 $lag_data['keeper'] = $alle_sp_indeks[(int)$r['keeper']];
             }
+            // Samle IDs for alle plasserte spillere
+            foreach (['venstre_back','hoeyre_back','venstre_wing','senter','hoeyre_wing','keeper'] as $pos) {
+                if (!empty($r[$pos])) $fordelt_ids[] = (int)$r[$pos];
+            }
         }
         $result['lag'][] = $lag_data;
     }
+
+    // Spillere i deltakelse men ikke i noen lagret rekke → ventesone
+    foreach ($deltakere as $d) {
+        if (!in_array((int)$d['id'], $fordelt_ids, true)) {
+            $result['ventesone'][] = $d;
+        }
+    }
 } elseif (!empty($deltakere)) {
-    // Generer automatisk fra deltakerlisten
+    // Generer automatisk fra deltakerlisten (med valgfri tilfeldig seed)
     $result = RekkeAlgoritme::generer($deltakere, [
         'lag_a_navn' => $lag_a_navn,
         'lag_b_navn' => $lag_b_navn,
+        'seed'       => (int)($_GET['seed'] ?? 0),
     ]);
 } else {
     $result = ['lag' => [
@@ -352,8 +370,9 @@ require __DIR__ . '/../../../includes/header.php';
 
 <script>
 function genererPaNytt() {
-    if (!confirm('Regenerer rekker? Eksisterende oppsett slettes.')) return;
-    window.location = '<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>&regenerer=1';
+    if (!confirm('Regenerer rekker? Eksisterende oppsett slettes og et nytt forslag lages.')) return;
+    const seed = Math.floor(Math.random() * 100000);
+    window.location = '<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>&regenerer=1&seed=' + seed;
 }
 
 // Håndter POST for deltaker-endringer

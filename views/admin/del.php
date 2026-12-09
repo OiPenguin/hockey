@@ -55,7 +55,7 @@ require __DIR__ . '/../../includes/header.php';
                 <h2 style="font-size:1rem;font-weight:600;margin-bottom:0.75rem">QR-kode</h2>
                 <p style="font-size:0.9rem;color:var(--gra-600);margin-bottom:1rem">Skriv ut eller vis denne på tavlen/storskjermen. Spillere skanner med kameramobilenket.</p>
                 <div id="qr-boks" style="display:flex;justify-content:center">
-                    <canvas id="qr-canvas" width="200" height="200" style="border:1px solid var(--gra-200);border-radius:var(--radius-s);padding:12px;background:#fff"></canvas>
+                    <div id="qr-div" style="border:1px solid var(--gra-200);border-radius:var(--radius-s);padding:12px;background:#fff;display:inline-block"></div>
                 </div>
                 <div style="text-align:center;margin-top:0.75rem">
                     <button onclick="lastNedQr()" class="knapp knapp--sekunder knapp--liten">Last ned QR-kode</button>
@@ -75,46 +75,21 @@ function kopierUrl() {
     });
 }
 
-// Minimal QR code generator (pure JS, ingen eksterne avhengigheter)
-// Bruker QR Code Model fra Kazuhiko Arase (MIT-lisens, minifisert)
-(function() {
-    // Minimal implementasjon – genererer et 25x25 QR-rutenett
-    // For produksjon: bytt ut med qrcode.js for bedre feilkorreksjon
-    const canvas = document.getElementById('qr-canvas');
-    const ctx = canvas.getContext('2d');
-    const size = 200;
-    const url = APP_URL;
-
-    // Enkel approach: bruk QR API fra nettleseren (Chrome 128+) hvis tilgjengelig
-    if (typeof QRCode !== 'undefined') {
-        new QRCode(canvas, { text: url, width: size, height: size });
-    } else {
-        // Fallback: vis URL med beskjed om å bruke ekstern generator
-        ctx.fillStyle = '#f9fafb';
-        ctx.fillRect(0, 0, size, size);
-        ctx.fillStyle = '#6b7280';
-        ctx.font = '12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('QR-kode:', size/2, size/2 - 20);
-        ctx.fillStyle = '#374151';
-        ctx.font = 'bold 10px monospace';
-
-        const urlDeler = url.match(/.{1,24}/g) || [];
-        urlDeler.forEach((del, i) => ctx.fillText(del, size/2, size/2 + i*14));
-
-        // Last qrcode.js dynamisk
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
-        script.onload = () => {
-            ctx.clearRect(0, 0, size, size);
-            new QRCode(canvas, { text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
-        };
-        document.head.appendChild(script);
-    }
-})();
+const script = document.createElement('script');
+script.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+script.onload = () => {
+    new QRCode(document.getElementById('qr-div'), {
+        text: APP_URL,
+        width: 200,
+        height: 200,
+        correctLevel: QRCode.CorrectLevel.M
+    });
+};
+document.head.appendChild(script);
 
 function lastNedQr() {
-    const canvas = document.getElementById('qr-canvas');
+    const canvas = document.getElementById('qr-div').querySelector('canvas');
+    if (!canvas) { alert('QR-kode er ikke klar ennå. Prøv igjen om et øyeblikk.'); return; }
     const a = document.createElement('a');
     a.download = 'hockey-qr.png';
     a.href = canvas.toDataURL('image/png');

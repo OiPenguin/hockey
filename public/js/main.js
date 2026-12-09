@@ -295,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.posisjon-slot, .ventesone__liste').forEach(oppdaterSlotKlasse);
     }
 
-    document.querySelector('[data-kopier-knapp]')?.addEventListener('click', kopierRekker);
+    document.querySelectorAll('[data-kopier-knapp]').forEach(k => k.addEventListener('click', kopierRekker));
 
     initVisningsnavnForslag();
     initSlettBekreftelse();

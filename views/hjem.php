@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+// Admin-brukere ledes direkte til adminpanelet
+if (er_innlogget() && har_rolle(2)) {
+    redirect('admin');
+}
+
 $sidenavn  = innstilling('sitenavn', 'Hockey-app');
 $slogan    = innstilling('slogan', 'Verktøy for lagledere');
 $sidetittel = $sidenavn;

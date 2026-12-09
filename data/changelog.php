@@ -9,6 +9,18 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.8.0 (08.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Regenerer-knapp fungerer nå: sletter lagret oppsett og genererer nytt med annen fordeling</li>
+            <li>Stokk-om: seed-basert randomisering gir ulikt forslag hver gang</li>
+            <li>Ventesone-bug: spillere lagt til etter lagring vises nå i ventesone (ikke usynlige)</li>
+            <li>Kopier rekker: fungerer nå fra begge knappene</li>
+            <li>QR-kode fungerer nå</li>
+            <li>Admin-brukere ledes direkte til adminpanelet ved innlogging</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.7.5 (08.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Rekker-module: admin-sidemeny vises på alle admin-sider (dashboard, ny trening, sjekkinn, arkiv)</li>

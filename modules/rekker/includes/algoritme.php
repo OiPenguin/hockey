@@ -26,6 +26,7 @@ class RekkeAlgoritme {
     public static function generer(array $spillere, array $opsjoner = []): array {
         $lag_a_navn = $opsjoner['lag_a_navn'] ?? 'Lag A';
         $lag_b_navn = $opsjoner['lag_b_navn'] ?? 'Lag B';
+        $seed       = (int)($opsjoner['seed'] ?? 0);
 
         // ── Steg 1: Skille ut keepere ────────────────────────────────────────
         $keepere  = [];
@@ -51,12 +52,18 @@ class RekkeAlgoritme {
         [$slots_a, $slots_b] = self::regn_slots($n);
 
         // ── Steg 3: Balanser spillere mellom to lag ───────────────────────────
-        // Sorter feltspillere etter nivå (høyest først)
-        usort($felt, fn($a, $b) => $b['nivaa'] <=> $a['nivaa']);
+        // Sorter feltspillere etter nivå (høyest først), shuffle spillere med likt nivå for variasjon
+        usort($felt, function($a, $b) use ($seed) {
+            if ($b['nivaa'] !== $a['nivaa']) return $b['nivaa'] <=> $a['nivaa'];
+            // Stabil tilfeldig rekkefølge innen samme nivå basert på seed
+            return (($a['id'] * 2654435761 + $seed) % 100) <=> (($b['id'] * 2654435761 + $seed) % 100);
+        });
+        // Veksle hvilket lag som går først ved seed-basert tilfeldig start
+        $opsjoner['start_lag'] = $seed % 2 === 0 ? 'a' : 'b';
 
         // Fordel etter snaking (1→A, 2→B, 3→B, 4→A, 5→A, 6→B, ...)
         // Men: forsøk å respektere foretrukne medspillere
-        [$lag_a_spillere, $lag_b_spillere] = self::fordel_spillere($felt, $slots_a['totalt'], $slots_b['totalt']);
+        [$lag_a_spillere, $lag_b_spillere] = self::fordel_spillere($felt, $slots_a['totalt'], $slots_b['totalt'], $opsjoner['start_lag'] ?? 'a');
 
         // ── Steg 4: Bygg rekkestruktur for hvert lag ─────────────────────────
         $rekker_a = self::bygg_rekker($lag_a_spillere, $slots_a, $keeper_a);
@@ -199,7 +206,7 @@ class RekkeAlgoritme {
      * Fordel spillere mellom to lag med snake-draft og nivåbalansering.
      * Forsøker å holde foretrukne medspillere på samme lag.
      */
-    private static function fordel_spillere(array $spillere, int $slots_a, int $slots_b): array {
+    private static function fordel_spillere(array $spillere, int $slots_a, int $slots_b, string $start_lag = 'a'): array {
         $lag_a = [];
         $lag_b = [];
 
@@ -233,7 +240,7 @@ class RekkeAlgoritme {
         }
 
         // Snake-draft: fordel med nivåbalansering
-        $snake_lag = 'a'; // Neste lag som skal ha spiller
+        $snake_lag = $start_lag; // Neste lag som skal ha spiller (veksler ved regenerer)
         $lag_a_sum = 0;
         $lag_b_sum = 0;
 

@@ -6,7 +6,7 @@ $kan_redigere = har_rolle(2);
 $pdo = db();
 
 $stmt = $pdo->prepare(
-    'SELECT t.*, s.navn AS sted_navn,
+    'SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse,
             COUNT(d.id) AS antall_deltakere,
             tr.lag_a_maal, tr.lag_b_maal
      FROM treninger t
@@ -65,7 +65,18 @@ require __DIR__ . '/../../../includes/header.php';
                     <tr>
                         <td><strong><?= h(dato_no($t['dato'])) ?></strong></td>
                         <td><?= $t['starttid'] ? h(substr($t['starttid'], 0, 5)) : '–' ?></td>
-                        <td><?= $t['sted_navn'] ? h($t['sted_navn']) : '<span style="color:var(--gra-400)">–</span>' ?></td>
+                        <td>
+                            <?php if ($t['sted_navn']): ?>
+                                <?= h($t['sted_navn']) ?>
+                                <?php if ($t['sted_adresse']): ?>
+                                    <a href="https://maps.google.com/?q=<?= urlencode($t['sted_adresse']) ?>"
+                                       target="_blank" rel="noopener" title="Åpne i Google Maps"
+                                       style="font-size:0.8rem;margin-left:0.3rem;color:var(--gra-400)">🗺</a>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <span style="color:var(--gra-400)">–</span>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <?php $n = (int)$t['antall_deltakere']; ?>
                             <?= $n ?>

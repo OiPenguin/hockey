@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($dato && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dato)) $feil[] = 'Ugyldig datoformat.';
 
     // Håndter nytt sted
+    $nytt_sted_adresse = trim($_POST['nytt_sted_adresse'] ?? '') ?: null;
     if ($nytt_sted && !$sted_id) {
         $sted_sjekk = $pdo->prepare('SELECT id FROM steder WHERE lag_id = ? AND navn = ?');
         $sted_sjekk->execute([$lag_id, $nytt_sted]);
@@ -37,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($eks_sted) {
             $sted_id = (int)$eks_sted['id'];
         } else {
-            $pdo->prepare('INSERT INTO steder (lag_id, navn) VALUES (?, ?)')->execute([$lag_id, $nytt_sted]);
+            $pdo->prepare('INSERT INTO steder (lag_id, navn, adresse) VALUES (?, ?, ?)')->execute([$lag_id, $nytt_sted, $nytt_sted_adresse]);
             $sted_id = (int)$pdo->lastInsertId();
             $st_stmt = $pdo->prepare('SELECT id, navn FROM steder WHERE aktiv = 1 AND (lag_id IS NULL OR lag_id = ?) ORDER BY navn');
             $st_stmt->execute([$lag_id]);
@@ -179,10 +180,17 @@ require __DIR__ . '/../../../includes/header.php';
 
         <div class="felt" id="nytt-sted-felt" style="display:none">
             <label for="nytt_sted">Nytt stedsnavn</label>
-            <input type="text" id="nytt_sted" name="nytt_sted"
-                   value="<?= h($_POST['nytt_sted'] ?? '') ?>"
-                   placeholder="F.eks. Vollen ishall">
-            <div class="hint">Lagres automatisk for fremtidig bruk.</div>
+            <div style="position:relative">
+                <input type="text" id="nytt_sted" name="nytt_sted" autocomplete="off"
+                       value="<?= h($_POST['nytt_sted'] ?? '') ?>"
+                       placeholder="Begynn å skrive stedsnavn...">
+                <input type="hidden" id="nytt_sted_adresse" name="nytt_sted_adresse"
+                       value="<?= h($_POST['nytt_sted_adresse'] ?? '') ?>">
+                <ul id="nominatim-forslag" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:100;
+                    list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--gra-200);
+                    border-radius:var(--radius-s);box-shadow:0 4px 12px rgba(0,0,0,0.1);max-height:220px;overflow-y:auto"></ul>
+            </div>
+            <div class="hint">Lagres automatisk. Søket bruker OpenStreetMap/Nominatim.</div>
         </div>
 
         <div class="felt">
@@ -218,6 +226,60 @@ document.getElementById('sted_id').addEventListener('change', function() {
 if (document.getElementById('sted_id').value === '-1') {
     document.getElementById('nytt-sted-felt').style.display = '';
 }
+
+// Nominatim autocomplete for nytt sted
+(function() {
+    const inp    = document.getElementById('nytt_sted');
+    const adresse = document.getElementById('nytt_sted_adresse');
+    const liste  = document.getElementById('nominatim-forslag');
+    if (!inp) return;
+
+    let timer = null;
+
+    inp.addEventListener('input', function() {
+        adresse.value = '';
+        clearTimeout(timer);
+        const q = this.value.trim();
+        if (q.length < 3) { liste.style.display = 'none'; liste.innerHTML = ''; return; }
+        timer = setTimeout(() => sokNominatim(q), 350);
+    });
+
+    async function sokNominatim(q) {
+        try {
+            const url = 'https://nominatim.openstreetmap.org/search?q=' + encodeURIComponent(q)
+                + '&format=json&limit=5&countrycodes=no&accept-language=no';
+            const res  = await fetch(url, { headers: { 'Accept-Language': 'no' } });
+            const data = await res.json();
+            visForslag(data);
+        } catch(e) {}
+    }
+
+    function visForslag(data) {
+        liste.innerHTML = '';
+        if (!data.length) { liste.style.display = 'none'; return; }
+        data.forEach(r => {
+            const li   = document.createElement('li');
+            const navn = r.display_name.split(',')[0].trim();
+            li.textContent = r.display_name;
+            li.style.cssText = 'padding:0.6rem 0.75rem;cursor:pointer;font-size:0.875rem;border-bottom:1px solid var(--gra-100)';
+            li.addEventListener('mouseenter', () => li.style.background = 'var(--gra-50)');
+            li.addEventListener('mouseleave', () => li.style.background = '');
+            li.addEventListener('mousedown', e => {
+                e.preventDefault();
+                inp.value     = navn;
+                adresse.value = r.display_name;
+                liste.style.display = 'none';
+                liste.innerHTML = '';
+            });
+            liste.appendChild(li);
+        });
+        liste.style.display = '';
+    }
+
+    document.addEventListener('click', e => {
+        if (!inp.contains(e.target)) { liste.style.display = 'none'; }
+    });
+})();
 
 // Auto-sett sluttid = starttid + 60 min når starttid settes
 document.getElementById('starttid').addEventListener('change', function () {

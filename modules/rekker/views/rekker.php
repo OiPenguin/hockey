@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'res
 }
 
 $trening = $pdo->prepare(
-    'SELECT t.*, s.navn AS sted_navn FROM treninger t LEFT JOIN steder s ON s.id = t.sted_id WHERE t.id = ? AND t.lag_id = ?'
+    'SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse FROM treninger t LEFT JOIN steder s ON s.id = t.sted_id WHERE t.id = ? AND t.lag_id = ?'
 );
 $trening->execute([$trening_id, $lag_id]);
 $trening = $trening->fetch();
@@ -185,7 +185,15 @@ require __DIR__ . '/../../../includes/header.php';
                 <?php if ($trening['starttid']): ?> kl. <?= h(substr($trening['starttid'], 0, 5)) ?><?php endif; ?>
             </h1>
             <p style="color:var(--gra-600);font-size:0.9rem">
-                <?= $trening['sted_navn'] ? h($trening['sted_navn']) . ' &nbsp;·&nbsp; ' : '' ?>
+                <?php if ($trening['sted_navn']): ?>
+                    <?= h($trening['sted_navn']) ?>
+                    <?php if ($trening['sted_adresse']): ?>
+                        <a href="https://maps.google.com/?q=<?= urlencode($trening['sted_adresse']) ?>"
+                           target="_blank" rel="noopener" title="Åpne i Google Maps"
+                           style="color:var(--gra-400);margin-left:0.2rem">🗺</a>
+                    <?php endif; ?>
+                    &nbsp;·&nbsp;
+                <?php endif; ?>
                 <?= count($deltakere) ?> registrerte deltakere
             </p>
         </div>

@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS spillere (
     visningsnavn TEXT    DEFAULT NULL,
     epost        TEXT    DEFAULT NULL,
     telefon      TEXT    DEFAULT NULL,
+    adresse      TEXT    DEFAULT NULL,
     bilde        TEXT    DEFAULT NULL,
     notat        TEXT    DEFAULT NULL,
     aktiv        INTEGER NOT NULL DEFAULT 1,

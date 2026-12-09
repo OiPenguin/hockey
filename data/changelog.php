@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.9.4 (09.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond xlsx-import: gruppemedlemskap avgjør spillerstatus (gjest/lag), adresse importeres</li>
+            <li>Spillere: nytt adresse-felt (vises og redigeres på spillerprofil og min profil)</li>
+            <li>Migrering 1.1.1: legger til adresse-kolonne i spillere-tabellen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.9.3 (09.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond-import: dra og slipp xlsx-fil direkte (SheetJS, klientsidekonvertering)</li>

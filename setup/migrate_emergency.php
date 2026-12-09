@@ -259,6 +259,18 @@ if ($db_versjon < 110) {
     echo "Migrering 1.1.0 ferdig.\n";
 }
 
+// --- Migrering 1.1.1 (versjon 111) ---
+if ($db_versjon < 111) {
+    if (!$kolonne_finnes('spillere', 'adresse')) {
+        $run('spillere.adresse', "ALTER TABLE spillere ADD COLUMN adresse TEXT DEFAULT NULL");
+    } else {
+        $kjort[] = 'spillere.adresse finnes allerede';
+    }
+    $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES (1,'db_versjon','111')");
+    $db_versjon = 111;
+    echo "Migrering 1.1.1 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

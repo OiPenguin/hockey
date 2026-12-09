@@ -51,6 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'visningsnavn' => trim($_POST['visningsnavn'] ?? ''),
         'epost'      => strtolower(trim($_POST['epost'] ?? '')) ?: null,
         'telefon'    => trim($_POST['telefon']    ?? '') ?: null,
+        'adresse'    => trim($_POST['adresse']    ?? '') ?: null,
         'posisjon1'  => $_POST['posisjon1']  ?? null ?: null,
         'posisjon2'  => $_POST['posisjon2']  ?? null ?: null,
         'posisjon3'  => $_POST['posisjon3']  ?? null ?: null,
@@ -78,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'visningsnavn' => $data['visningsnavn'],
             'epost'        => $data['epost'],
             'telefon'      => $data['telefon'],
+            'adresse'      => $data['adresse'],
             'notat'        => $data['notat'],
             'aktiv'        => $data['aktiv'],
         ];
@@ -95,8 +97,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($er_ny) {
             $pdo->prepare(
-                'INSERT INTO spillere (fornavn, etternavn, visningsnavn, epost, telefon, notat, aktiv)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO spillere (fornavn, etternavn, visningsnavn, epost, telefon, adresse, notat, aktiv)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute(array_values($global));
             $ny_id = $pdo->lastInsertId();
             $pdo->prepare(
@@ -107,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_sett('ok', 'Spiller lagt til.');
         } else {
             $pdo->prepare(
-                'UPDATE spillere SET fornavn=?, etternavn=?, visningsnavn=?, epost=?, telefon=?, notat=?, aktiv=?
+                'UPDATE spillere SET fornavn=?, etternavn=?, visningsnavn=?, epost=?, telefon=?, adresse=?, notat=?, aktiv=?
                  WHERE id=?'
             )->execute([...array_values($global), $id]);
             $pdo->prepare(
@@ -194,6 +196,12 @@ require __DIR__ . '/../../includes/header.php';
                         <label for="telefon">Telefon</label>
                         <input type="tel" id="telefon" name="telefon" value="<?= h((string)($s['telefon'] ?? '')) ?>">
                     </div>
+                </div>
+
+                <div class="felt">
+                    <label for="adresse">Adresse</label>
+                    <input type="text" id="adresse" name="adresse" value="<?= h((string)($s['adresse'] ?? '')) ?>"
+                           placeholder="Gateadresse, Postnummer By">
                 </div>
 
                 <div class="felt-rad">

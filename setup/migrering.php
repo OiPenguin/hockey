@@ -248,6 +248,12 @@ $migreringer = [
             ");
         }
     ],
+    '1.1.1' => [
+        'Spillere: adresse-kolonne (gateadresse + postnummer + by fra Spond-import)',
+        function(HockeyDb $pdo): void {
+            $pdo->exec('ALTER TABLE spillere ADD COLUMN adresse TEXT DEFAULT NULL');
+        }
+    ],
 ];
 
 $pdo       = db();

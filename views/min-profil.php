@@ -74,6 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $data = [
             'epost'   => strtolower(trim($_POST['epost'] ?? '')) ?: null,
             'telefon' => trim($_POST['telefon'] ?? '') ?: null,
+            'adresse' => trim($_POST['adresse'] ?? '') ?: null,
             'posisjon1' => $_POST['posisjon1'] ?? null ?: null,
             'posisjon2' => $_POST['posisjon2'] ?? null ?: null,
             'posisjon3' => $_POST['posisjon3'] ?? null ?: null,
@@ -89,8 +90,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data['foretrukket_medspiller1'], $data['foretrukket_medspiller2'],
             $spiller['id'], $lag_id
         ]);
-        db()->prepare('UPDATE spillere SET epost=?, telefon=? WHERE id=?')
-            ->execute([$data['epost'] ?? null, $data['telefon'] ?? null, $spiller['id']]);
+        db()->prepare('UPDATE spillere SET epost=?, telefon=?, adresse=? WHERE id=?')
+            ->execute([$data['epost'], $data['telefon'], $data['adresse'], $spiller['id']]);
         flash_sett('ok', 'Spillerprofil oppdatert.');
         redirect('min-profil');
     }
@@ -208,6 +209,11 @@ require __DIR__ . '/../includes/header.php';
                 </select>
             </div>
             <?php endforeach; ?>
+        </div>
+
+        <div class="felt" style="margin-bottom:var(--gap-m)">
+            <label for="adresse">Adresse</label>
+            <input type="text" id="adresse" name="adresse" value="<?= h((string)($spiller['adresse'] ?? '')) ?>">
         </div>
 
         <button class="knapp knapp--primaer" type="submit">Lagre spillerprofil</button>

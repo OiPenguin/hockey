@@ -103,14 +103,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nivaa = max(1, min(10, (int)($rad['nivaa'] ?? $rad['Nivå'] ?? $rad['Nivaa'] ?? 5)));
 
             $status_raw = mb_strtolower(trim($rad['spillerstatus'] ?? $rad['Spillerstatus'] ?? 'lag'));
-            $spillerstatus = in_array($status_raw, ['lag','gjest']) ? $status_raw : 'lag';
+            $spillerstatus = in_array($status_raw, ['lag','gjest','passiv','lagledelse']) ? $status_raw : 'lag';
 
             $forhan[] = [
                 'fornavn'      => $fornavn,
                 'etternavn'    => $etternavn,
                 'visningsnavn' => $visningsnavn,
                 'epost'        => strtolower(trim($rad['epost'] ?? $rad['E-post'] ?? '')) ?: null,
-                'telefon'      => trim($rad['telefon'] ?? $rad['Telefon'] ?? '') ?: null,
+                'telefon'      => trim($rad['telefon'] ?? $rad['Telefon'] ?? $rad['Mobil'] ?? '') ?: null,
+                'adresse'      => trim($rad['adresse'] ?? $rad['Adresse'] ?? '') ?: null,
                 'posisjon1'    => normaliser_posisjon($rad['posisjon1'] ?? $rad['Foretrukket posisjon'] ?? ''),
                 'posisjon2'    => normaliser_posisjon($rad['posisjon2'] ?? $rad['Andrevalg posisjon'] ?? ''),
                 'posisjon3'    => normaliser_posisjon($rad['posisjon3'] ?? $rad['Tredjevalg posisjon'] ?? ''),
@@ -135,8 +136,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'SELECT id FROM spillere WHERE fornavn = ? AND etternavn = ? LIMIT 1'
         );
         $stmt_insert_spiller = $pdo->prepare(
-            'INSERT INTO spillere (fornavn, etternavn, visningsnavn, epost, telefon, notat)
-             VALUES (?, ?, ?, ?, ?, ?)'
+            'INSERT INTO spillere (fornavn, etternavn, visningsnavn, epost, telefon, adresse, notat)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt_insert_lag_sp = $pdo->prepare(
             'INSERT OR IGNORE INTO lag_spillere
@@ -162,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $stmt_insert_spiller->execute([
                     $r['fornavn'], $r['etternavn'], $r['visningsnavn'],
-                    $r['epost'], $r['telefon'], $r['notat']
+                    $r['epost'], $r['telefon'], $r['adresse'], $r['notat']
                 ]);
                 $spiller_id = $pdo->lastInsertId();
             }
@@ -200,16 +201,16 @@ require __DIR__ . '/../../includes/header.php';
                 <div class="tabell-wrapper" style="margin-bottom:1.5rem">
                     <table class="tabell">
                         <thead><tr>
-                            <th>Navn</th><th>Visningsnavn</th><th>Posisjon</th><th>Nivå</th><th>Status</th>
+                            <th>Navn</th><th>Visningsnavn</th><th>Status</th><th>Posisjon</th><th>Adresse</th>
                         </tr></thead>
                         <tbody>
                             <?php foreach ($forhan as $r): ?>
                             <tr>
                                 <td><?= h($r['fornavn'] . ' ' . $r['etternavn']) ?></td>
                                 <td><?= h($r['visningsnavn']) ?></td>
-                                <td><?= $r['posisjon1'] ? h($r['posisjon1']) : '<span style="color:var(--gra-400)">–</span>' ?></td>
-                                <td><?= $r['nivaa'] ?></td>
                                 <td><?= h($r['spillerstatus']) ?></td>
+                                <td><?= $r['posisjon1'] ? h($r['posisjon1']) : '<span style="color:var(--gra-400)">–</span>' ?></td>
+                                <td style="font-size:.85rem;color:var(--gra-500)"><?= $r['adresse'] ? h($r['adresse']) : '' ?></td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -360,8 +361,8 @@ require __DIR__ . '/../../includes/header.php';
         reader.readAsArrayBuffer(fil);
     }
 
-    // Spond eksporterer «Navn» som én kolonne, «Mobil» og «Målvakt»-flagg.
-    // Konverterer til fornavn/etternavn/epost/telefon/posisjon1-kolonner.
+    // Spond eksporterer «Navn» som én kolonne, gruppemedlemskap som X-flagg,
+    // «Mobil», adressefelter og «Målvakt». Konverterer til importformat.
     function normaliserSpond(rader) {
         if (rader.length < 2) return rader;
         var header = rader[0].map(function(h) { return String(h || '').trim(); });
@@ -372,17 +373,28 @@ require __DIR__ . '/../../includes/header.php';
         // Allerede i riktig format – send as-is
         if (navnIdx === -1 || fornavnIdx !== -1) return rader;
 
-        var epostIdx   = header.indexOf('E-post');
-        if (epostIdx === -1) epostIdx = header.indexOf('Epost');
-        var mobilIdx   = header.indexOf('Mobil');
-        var telefonIdx = header.indexOf('Telefon');
-        var keeperIdx  = header.indexOf('Målvakt');
+        // Gruppekolonner = alle kolonner FØR «Navn»
+        var gjestKolonner = [];
+        for (var j = 0; j < navnIdx; j++) {
+            if (header[j].toLowerCase().indexOf('gjest') !== -1) {
+                gjestKolonner.push(j);
+            }
+        }
 
-        var nyRader = [['fornavn', 'etternavn', 'epost', 'telefon', 'posisjon1']];
+        var epostIdx       = header.indexOf('E-post');
+        if (epostIdx === -1) epostIdx = header.indexOf('Epost');
+        var mobilIdx       = header.indexOf('Mobil');
+        var telefonIdx     = header.indexOf('Telefon');
+        var keeperIdx      = header.indexOf('Målvakt');
+        var gateadresseIdx = header.indexOf('Gateadresse');
+        var postnummerIdx  = header.indexOf('Postnummer');
+        var byIdx          = header.indexOf('By');
+
+        var nyRader = [['fornavn', 'etternavn', 'epost', 'telefon', 'posisjon1', 'spillerstatus', 'adresse']];
 
         for (var i = 1; i < rader.length; i++) {
-            var rad   = rader[i];
-            var navn  = String(rad[navnIdx] || '').trim();
+            var rad  = rader[i];
+            var navn = String(rad[navnIdx] || '').trim();
             if (!navn) continue;
 
             var deler     = navn.split(/\s+/);
@@ -397,7 +409,23 @@ require __DIR__ . '/../../includes/header.php';
                            String(rad[keeperIdx] || '').trim().toLowerCase() === 'x'
                            ? 'keeper' : '';
 
-            nyRader.push([fornavn, etternavn, epost, telefon, posisjon]);
+            var erGjest = gjestKolonner.some(function(idx) {
+                return String(rad[idx] || '').trim().toLowerCase() === 'x';
+            });
+            var status = erGjest ? 'gjest' : 'lag';
+
+            var adresseDeler = [];
+            if (gateadresseIdx !== -1) {
+                var ga = String(rad[gateadresseIdx] || '').trim();
+                if (ga) adresseDeler.push(ga);
+            }
+            var pnr = postnummerIdx !== -1 ? String(rad[postnummerIdx] || '').trim() : '';
+            var by  = byIdx !== -1 ? String(rad[byIdx] || '').trim() : '';
+            var pnrBy = [pnr, by].filter(Boolean).join(' ');
+            if (pnrBy) adresseDeler.push(pnrBy);
+            var adresse = adresseDeler.join(', ');
+
+            nyRader.push([fornavn, etternavn, epost, telefon, posisjon, status, adresse]);
         }
         return nyRader;
     }

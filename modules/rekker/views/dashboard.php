@@ -5,6 +5,17 @@ $kan_redigere = har_rolle(2);
 
 $pdo = db();
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'slett_trening' && $kan_redigere) {
+    csrf_verifiser();
+    $slett_id = (int)($_POST['trening_id'] ?? 0);
+    if ($slett_id) {
+        $pdo->prepare('DELETE FROM treninger WHERE id = ? AND lag_id = ?')
+            ->execute([$slett_id, aktiv_lag_id()]);
+    }
+    flash_sett('ok', 'Treningsøkt slettet.');
+    redirect('rekker');
+}
+
 $stmt = $pdo->prepare(
     'SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse,
             COUNT(d.id) AS antall_deltakere,
@@ -107,11 +118,20 @@ require __DIR__ . '/../../../includes/header.php';
                                 <span style="color:var(--gra-300)">–</span>
                             <?php endif; ?>
                         </td>
-                        <td>
+                        <td style="white-space:nowrap">
                             <?php if ($kan_redigere): ?>
                                 <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--primaer knapp--liten">
                                     <?= $ant_rekker > 0 ? 'Rediger' : 'Sett opp' ?>
                                 </a>
+                                <form method="POST" style="display:inline;margin-left:0.35rem">
+                                    <?= csrf_felt() ?>
+                                    <input type="hidden" name="handling" value="slett_trening">
+                                    <input type="hidden" name="trening_id" value="<?= $t['id'] ?>">
+                                    <button type="submit" class="knapp knapp--fare knapp--liten"
+                                            data-slett-bekreft="Slett treningsøkt <?= h(dato_no($t['dato'])) ?>? Deltakere og rekker slettes også.">
+                                        Slett
+                                    </button>
+                                </form>
                             <?php elseif ($ant_rekker > 0): ?>
                                 <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">
                                     Se rekker

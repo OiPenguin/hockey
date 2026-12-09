@@ -344,6 +344,7 @@ require __DIR__ . '/../../includes/header.php';
                 var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
                 var ws = wb.Sheets[wb.SheetNames[0]];
                 var rader = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                rader = normaliserSpond(rader);
                 if (rader.length < 2) { visStatus('Fant ingen data i filen.', true); return; }
                 var csv = raderTilCsv(rader);
                 var inndata = document.getElementById('inndata');
@@ -357,6 +358,48 @@ require __DIR__ . '/../../includes/header.php';
             }
         };
         reader.readAsArrayBuffer(fil);
+    }
+
+    // Spond eksporterer «Navn» som én kolonne, «Mobil» og «Målvakt»-flagg.
+    // Konverterer til fornavn/etternavn/epost/telefon/posisjon1-kolonner.
+    function normaliserSpond(rader) {
+        if (rader.length < 2) return rader;
+        var header = rader[0].map(function(h) { return String(h || '').trim(); });
+
+        var navnIdx    = header.indexOf('Navn');
+        var fornavnIdx = header.indexOf('Fornavn');
+
+        // Allerede i riktig format – send as-is
+        if (navnIdx === -1 || fornavnIdx !== -1) return rader;
+
+        var epostIdx   = header.indexOf('E-post');
+        if (epostIdx === -1) epostIdx = header.indexOf('Epost');
+        var mobilIdx   = header.indexOf('Mobil');
+        var telefonIdx = header.indexOf('Telefon');
+        var keeperIdx  = header.indexOf('Målvakt');
+
+        var nyRader = [['fornavn', 'etternavn', 'epost', 'telefon', 'posisjon1']];
+
+        for (var i = 1; i < rader.length; i++) {
+            var rad   = rader[i];
+            var navn  = String(rad[navnIdx] || '').trim();
+            if (!navn) continue;
+
+            var deler     = navn.split(/\s+/);
+            var etternavn = deler.pop() || '';
+            var fornavn   = deler.join(' ');
+
+            var epost   = epostIdx  !== -1 ? String(rad[epostIdx]  || '').trim() : '';
+            var telefon = mobilIdx  !== -1 ? String(rad[mobilIdx]  || '').trim() :
+                          telefonIdx !== -1 ? String(rad[telefonIdx] || '').trim() : '';
+
+            var posisjon = keeperIdx !== -1 &&
+                           String(rad[keeperIdx] || '').trim().toLowerCase() === 'x'
+                           ? 'keeper' : '';
+
+            nyRader.push([fornavn, etternavn, epost, telefon, posisjon]);
+        }
+        return nyRader;
     }
 
     function raderTilCsv(rader) {

@@ -241,6 +241,24 @@ if ($db_versjon < 101) {
     echo "Migrering 1.0.1 ferdig.\n";
 }
 
+// --- Migrering 1.1.0 (versjon 110) ---
+if ($db_versjon < 110) {
+    if (!$finnes('treningsresultat')) {
+        $run('treningsresultat', "CREATE TABLE treningsresultat (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            trening_id  INTEGER NOT NULL UNIQUE REFERENCES treninger(id) ON DELETE CASCADE,
+            lag_a_maal  INTEGER NOT NULL DEFAULT 0,
+            lag_b_maal  INTEGER NOT NULL DEFAULT 0,
+            registrert  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+        )");
+    } else {
+        $kjort[] = 'treningsresultat finnes allerede';
+    }
+    $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES (1,'db_versjon','110')");
+    $db_versjon = 110;
+    echo "Migrering 1.1.0 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

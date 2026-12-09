@@ -20,6 +20,7 @@ if (!function_exists('sidemeny_lenke')) {
     <?php sidemeny_lenke('admin/spillere', 'Spillerliste'); ?>
     <?php sidemeny_lenke('admin/import',   'Importer spillere'); ?>
     <?php sidemeny_lenke('admin/del',      'Del med spillere'); ?>
+    <?php sidemeny_lenke('admin/steder',   'Treningssteder'); ?>
 
     <div class="admin-sidemeny__seksjon">Konto</div>
     <?php sidemeny_lenke('min-profil', 'Min profil'); ?>

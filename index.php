@@ -83,6 +83,7 @@ $kjernruter = [
     'admin/del'              => __DIR__ . '/views/admin/del.php',
     'manifest.json'          => __DIR__ . '/views/manifest.php',
     'admin/import'    => __DIR__ . '/views/admin/import-spillere.php',
+    'admin/steder'    => __DIR__ . '/views/admin/steder.php',
     'admin/innstillinger' => __DIR__ . '/views/admin/innstillinger.php',
     'admin/moduler'    => __DIR__ . '/views/admin/moduler.php',
     'admin/logo'       => __DIR__ . '/views/admin/logo.php',

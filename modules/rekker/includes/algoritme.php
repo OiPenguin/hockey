@@ -278,7 +278,7 @@ class RekkeAlgoritme {
         foreach ($ufordelt as $k => $s) {
             if (!$s['posisjon1']) continue;
             foreach ($rekker as $nr => &$rekke) {
-                if (!isset($rekke[$s['posisjon1']])) continue;
+                if (!array_key_exists($s['posisjon1'], $rekke)) continue;
                 if ($rekke[$s['posisjon1']] === null) {
                     $rekke[$s['posisjon1']] = $s;
                     unset($ufordelt[$k]);
@@ -292,7 +292,7 @@ class RekkeAlgoritme {
         foreach ($ufordelt as $k => $s) {
             if (!$s['posisjon2']) continue;
             foreach ($rekker as $nr => &$rekke) {
-                if (!isset($rekke[$s['posisjon2']])) continue;
+                if (!array_key_exists($s['posisjon2'], $rekke)) continue;
                 if ($rekke[$s['posisjon2']] === null) {
                     $rekke[$s['posisjon2']] = $s;
                     unset($ufordelt[$k]);
@@ -307,7 +307,7 @@ class RekkeAlgoritme {
             $plassert = false;
             foreach ($rekker as $nr => &$rekke) {
                 foreach (self::ALLE_POS as $pos) {
-                    if (!isset($rekke[$pos])) continue;
+                    if (!array_key_exists($pos, $rekke)) continue;
                     if ($rekke[$pos] === null) {
                         $rekke[$pos] = $s;
                         unset($ufordelt[$k]);

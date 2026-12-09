@@ -9,6 +9,13 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.9.3 (09.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond-import: dra og slipp xlsx-fil direkte (SheetJS, klientsidekonvertering)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.9.2 (09.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Steder: Nominatim (OpenStreetMap) autocomplete ved opprettelse av nytt sted</li>

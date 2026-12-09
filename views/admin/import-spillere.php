@@ -227,9 +227,23 @@ require __DIR__ . '/../../includes/header.php';
                 </form>
 
             <?php else: ?>
+                <!-- xlsx-opplasting -->
+                <div class="kort" id="xlsx-kort">
+                    <div class="kort__tittel">Last opp xlsx-fil fra Spond</div>
+                    <div id="xlsx-sone"
+                         style="border:2px dashed var(--gra-300);border-radius:8px;padding:2rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s"
+                         onclick="document.getElementById('xlsx-fil').click()">
+                        <div style="font-size:2rem;margin-bottom:.5rem">📂</div>
+                        <div style="color:var(--gra-500)">Dra og slipp xlsx-fil her, eller klikk for å velge</div>
+                        <div style="font-size:.85rem;color:var(--gra-400);margin-top:.4rem">Eksportert fra Spond (xlsx-format)</div>
+                    </div>
+                    <input type="file" id="xlsx-fil" accept=".xlsx,.xls,.ods,.csv" style="display:none">
+                    <div id="xlsx-status" style="margin-top:.75rem;display:none"></div>
+                </div>
+
                 <!-- Importskjema -->
                 <div class="kort">
-                    <form method="POST">
+                    <form method="POST" id="csv-form">
                         <?= csrf_felt() ?>
                         <input type="hidden" name="handling" value="forhandsvis">
 
@@ -255,7 +269,7 @@ require __DIR__ . '/../../includes/header.php';
                     </form>
                 </div>
 
-                <div class="kort">
+                <div class="kort" id="spond-tekst-kort">
                     <div class="kort__tittel">Enkel tekstliste (lim inn fra Spond)</div>
                     <form method="POST" id="spond-form">
                         <?= csrf_felt() ?>
@@ -277,6 +291,88 @@ require __DIR__ . '/../../includes/header.php';
 </div>
 
 <script>
+// ── xlsx-import ─────────────────────────────────────────────────────────────
+(function() {
+    var sone = document.getElementById('xlsx-sone');
+    var filinput = document.getElementById('xlsx-fil');
+    var status = document.getElementById('xlsx-status');
+    if (!sone) return;
+
+    function visStatus(melding, feil) {
+        status.style.display = 'block';
+        status.style.color = feil ? '#c0392b' : '#1a7a4a';
+        status.textContent = melding;
+    }
+
+    sone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        sone.style.borderColor = 'var(--primaer)';
+        sone.style.background = 'var(--primaer-lys, #eaf2ff)';
+    });
+    sone.addEventListener('dragleave', function() {
+        sone.style.borderColor = 'var(--gra-300)';
+        sone.style.background = '';
+    });
+    sone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        sone.style.borderColor = 'var(--gra-300)';
+        sone.style.background = '';
+        var fil = e.dataTransfer.files[0];
+        if (fil) behandleFil(fil);
+    });
+    filinput.addEventListener('change', function() {
+        if (this.files[0]) behandleFil(this.files[0]);
+    });
+
+    function behandleFil(fil) {
+        visStatus('Leser fil…', false);
+        if (typeof XLSX === 'undefined') {
+            var s = document.createElement('script');
+            s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+            s.onload = function() { parseXlsx(fil); };
+            s.onerror = function() { visStatus('Kunne ikke laste xlsx-bibliotek. Sjekk internettforbindelsen.', true); };
+            document.head.appendChild(s);
+        } else {
+            parseXlsx(fil);
+        }
+    }
+
+    function parseXlsx(fil) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                var ws = wb.Sheets[wb.SheetNames[0]];
+                var rader = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                if (rader.length < 2) { visStatus('Fant ingen data i filen.', true); return; }
+                var csv = raderTilCsv(rader);
+                var inndata = document.getElementById('inndata');
+                var formatValg = document.getElementById('format-valg');
+                inndata.value = csv;
+                if (formatValg) formatValg.value = 'csv';
+                visStatus('✔ ' + (rader.length - 1) + ' rader lest fra «' + fil.name + '». Forhåndsvisning under.', false);
+                document.getElementById('csv-form').submit();
+            } catch (err) {
+                visStatus('Feil ved lesing av fil: ' + err.message, true);
+            }
+        };
+        reader.readAsArrayBuffer(fil);
+    }
+
+    function raderTilCsv(rader) {
+        return rader.map(function(rad) {
+            return rad.map(function(celle) {
+                var s = (celle === null || celle === undefined) ? '' : String(celle).trim();
+                if (s.indexOf(';') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1) {
+                    s = '"' + s.replace(/"/g, '""') + '"';
+                }
+                return s;
+            }).join(';');
+        }).join('\n');
+    }
+})();
+
+// ── Spond tekstliste ────────────────────────────────────────────────────────
 function konverterSpondTekst() {
     const tekst = document.getElementById('spond-tekst').value.trim();
     if (!tekst) return;

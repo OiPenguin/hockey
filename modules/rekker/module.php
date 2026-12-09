@@ -22,5 +22,6 @@ return [
         'rekker/lagre'      => $modulmappe . '/views/lagre-rekker.php',
         'rekker/arkiv'      => $modulmappe . '/views/arkiv.php',
         'rekker/statistikk' => $modulmappe . '/views/statistikk.php',
+        'rekker/regler'     => $modulmappe . '/views/regler.php',
     ],
 ];

@@ -124,13 +124,11 @@ require __DIR__ . '/../includes/header.php';
             <form method="POST">
                 <?= csrf_felt() ?>
                 <input type="hidden" name="handling" value="brukernavn">
-                <div class="felt">
+                <div class="felt" style="margin-bottom:var(--gap-m)">
                     <label for="navn">Navn som vises i appen</label>
                     <input type="text" id="navn" name="navn" value="<?= h($bruker['navn']) ?>" required autofocus>
                 </div>
-                <div class="knapp-rad">
-                    <button class="knapp knapp--primaer" type="submit">Lagre navn</button>
-                </div>
+                <button class="knapp knapp--primaer" type="submit">Lagre navn</button>
             </form>
         </div>
 
@@ -139,56 +137,42 @@ require __DIR__ . '/../includes/header.php';
             <form method="POST">
                 <?= csrf_felt() ?>
                 <input type="hidden" name="handling" value="passord">
-                <div class="felt">
+                <div class="felt" style="margin-bottom:var(--gap-m)">
                     <label for="gammelt_passord">Nåværende passord</label>
                     <div class="passord-wrapper">
                         <input type="password" id="gammelt_passord" name="gammelt_passord" autocomplete="current-password">
                         <?= passord_toggle_knapp('gammelt_passord') ?>
                     </div>
                 </div>
-                <div class="felt">
-                    <label for="nytt_passord">Nytt passord</label>
+                <div class="felt" style="margin-bottom:var(--gap-m)">
+                    <label for="nytt_passord">Nytt passord <span class="hint" style="display:inline;margin-left:0.5rem">(minst 10 tegn)</span></label>
                     <div class="passord-wrapper">
                         <input type="password" id="nytt_passord" name="nytt_passord" autocomplete="new-password">
                         <?= passord_toggle_knapp('nytt_passord') ?>
                     </div>
-                    <div class="hint">Minst 10 tegn</div>
                 </div>
-                <div class="felt">
+                <div class="felt" style="margin-bottom:var(--gap-m)">
                     <label for="nytt_passord2">Gjenta nytt passord</label>
                     <div class="passord-wrapper">
                         <input type="password" id="nytt_passord2" name="nytt_passord2" autocomplete="new-password">
                         <?= passord_toggle_knapp('nytt_passord2') ?>
                     </div>
                 </div>
-                <div class="knapp-rad">
-                    <button class="knapp knapp--primaer" type="submit">Endre passord</button>
-                </div>
+                <button class="knapp knapp--primaer" type="submit">Endre passord</button>
             </form>
         </div>
 
     </div>
 
     <?php if ($spiller): ?>
-    <h2 style="margin:2rem 0 1rem">Spillerprofil</h2>
-    <form method="POST" class="kort">
+    <form method="POST" class="kort" style="margin-top:var(--gap-l)">
+        <div class="kort__tittel">Spillerprofil</div>
         <?= csrf_felt() ?>
         <input type="hidden" name="handling" value="spiller">
 
-        <div class="felt-rad">
-            <div class="felt">
-                <label for="epost">E-post</label>
-                <input type="email" id="epost" name="epost" value="<?= h((string)($spiller['epost'] ?? '')) ?>">
-            </div>
-            <div class="felt">
-                <label for="telefon">Telefon</label>
-                <input type="tel" id="telefon" name="telefon" value="<?= h((string)($spiller['telefon'] ?? '')) ?>">
-            </div>
-        </div>
-
-        <div class="felt-rad">
+        <div class="felt-rad" style="grid-template-columns:1fr 1fr 1fr">
             <?php foreach (['posisjon1' => 'Foretrukket posisjon', 'posisjon2' => 'Andrevalg', 'posisjon3' => 'Tredjevalg'] as $felt => $etikett): ?>
-            <div class="felt">
+            <div class="felt" style="margin-bottom:var(--gap-m)">
                 <label for="<?= $felt ?>"><?= $etikett ?></label>
                 <select id="<?= $felt ?>" name="<?= $felt ?>">
                     <option value="">– Ikke satt –</option>
@@ -200,9 +184,17 @@ require __DIR__ . '/../includes/header.php';
             <?php endforeach; ?>
         </div>
 
-        <div class="felt-rad">
+        <div class="felt-rad" style="grid-template-columns:1fr 1fr 1fr 1fr">
+            <div class="felt" style="margin-bottom:var(--gap-m)">
+                <label for="epost">E-post</label>
+                <input type="email" id="epost" name="epost" value="<?= h((string)($spiller['epost'] ?? '')) ?>">
+            </div>
+            <div class="felt" style="margin-bottom:var(--gap-m)">
+                <label for="telefon">Telefon</label>
+                <input type="tel" id="telefon" name="telefon" value="<?= h((string)($spiller['telefon'] ?? '')) ?>">
+            </div>
             <?php foreach (['medspiller1' => 'Foretrukket medspiller', 'medspiller2' => 'Andrevalg'] as $felt => $etikett): ?>
-            <div class="felt">
+            <div class="felt" style="margin-bottom:var(--gap-m)">
                 <label for="<?= $felt ?>"><?= $etikett ?></label>
                 <select id="<?= $felt ?>" name="<?= $felt ?>">
                     <option value="">– Ingen –</option>
@@ -218,12 +210,10 @@ require __DIR__ . '/../includes/header.php';
             <?php endforeach; ?>
         </div>
 
-        <div class="knapp-rad">
-            <button class="knapp knapp--primaer" type="submit">Lagre spillerprofil</button>
-        </div>
+        <button class="knapp knapp--primaer" type="submit">Lagre spillerprofil</button>
     </form>
     <?php else: ?>
-    <div class="melding melding--info" style="margin-top:1.5rem">
+    <div class="melding melding--info" style="margin-top:var(--gap-l)">
         Ingen spillerprofil er koblet til denne kontoen.
         <?php if (har_rolle(2)): ?>
             En administrator kan koble profilen under <a href="<?= url('admin/spillere') ?>">spillerredigering</a>.

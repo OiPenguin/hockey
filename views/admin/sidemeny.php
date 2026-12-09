@@ -11,6 +11,11 @@ if (!function_exists('sidemeny_lenke')) {
 }
 ?>
 <nav class="admin-sidemeny" aria-label="Adminnavigasjon">
+    <div class="admin-sidemeny__seksjon">Rekker</div>
+    <?php sidemeny_lenke('rekker',            'Treningsoversikt'); ?>
+    <?php sidemeny_lenke('rekker/statistikk', 'Statistikk'); ?>
+    <?php sidemeny_lenke('rekker/regler',     'Rekke-regler'); ?>
+
     <div class="admin-sidemeny__seksjon">Spillere</div>
     <?php sidemeny_lenke('admin/spillere', 'Spillerliste'); ?>
     <?php sidemeny_lenke('admin/import',   'Importer spillere'); ?>

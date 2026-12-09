@@ -1034,10 +1034,18 @@ p + p { margin-top: var(--gap-m); }
 /* ─── Print ───────────────────────────────────────────────────────────── */
 
 @media print {
-    .toppmeny, .bunn, .knapp, .admin-sidemeny { display: none !important; }
-    .hoved-innhold { padding: 0; }
-    body { background: white; color: black; }
-    .rekke-wrapper { grid-template-columns: 1fr 1fr; }
+    @page { size: landscape; margin: 1cm; }
+    .toppmeny, .bunn, .knapp, .admin-sidemeny, .ventesone, details { display: none !important; }
+    .hoved-innhold, .side-innhold { padding: 0; }
+    body { background: white; color: black; font-size: 11pt; }
+    .admin-layout { display: block; }
+    .rekke-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 1cm; }
+    .lag-kolonne { break-inside: avoid; }
+    .posisjon-slot { border: 1px solid #ccc; padding: 3pt 6pt; }
+    .spiller-brikke { font-size: 10pt; }
+    .kort { border: none; box-shadow: none; padding: 0; }
+    .sidetopp { margin-bottom: 0.5cm; }
+    .sidetopp .knapp-rad { display: none; }
 }
 
 /* ─── Min profil ─────────────────────────────────────────────────────── */

@@ -39,7 +39,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id) {
     foreach ($valgte as $sid) {
         if ($sid > 0) $stmt->execute([$trening_id, $sid]);
     }
-    flash_sett('ok', count($valgte) . ' spillere sjekket inn.');
+    // Slett lagrede rekker — deltakerlisten er endret, rekker må genereres på nytt
+    $pdo->prepare('DELETE FROM rekker WHERE trening_id = ?')->execute([$trening_id]);
+    flash_sett('ok', count($valgte) . ' spillere sjekket inn. Lagrede rekker er nullstilt.');
     redirect('rekker/sjekkinn?trening_id=' . $trening_id);
 }
 
@@ -129,11 +131,19 @@ require __DIR__ . '/../../../includes/header.php';
                 <span id="spond-resultat" style="font-size:0.9rem;color:var(--gra-600)"></span>
             </div>
             <div id="spond-ukjente" style="display:none;margin-top:0.75rem">
-                <div style="font-size:0.85rem;font-weight:600;color:var(--farge-adv);margin-bottom:0.25rem">Navn som ikke ble matchet:</div>
-                <div id="spond-ukjente-liste" style="font-size:0.85rem;color:var(--gra-600)"></div>
+                <div style="font-size:0.85rem;font-weight:600;color:var(--farge-adv);margin-bottom:0.4rem">
+                    Navn som ikke ble matchet – merk manuelt:
+                </div>
+                <div id="spond-ukjente-liste" style="display:flex;flex-wrap:wrap;gap:0.4rem"></div>
             </div>
         </div>
     </details>
+
+    <div style="margin-bottom:0.75rem">
+        <input type="search" id="spiller-sok" placeholder="Søk etter spiller…"
+               style="width:100%;max-width:320px;padding:0.4rem 0.75rem;border:1px solid var(--gra-300);border-radius:6px;font-size:0.95rem"
+               oninput="filtrerSpillere(this.value)">
+    </div>
 
     <form method="POST" id="sjekkinn-form">
         <?= csrf_felt() ?>
@@ -202,6 +212,24 @@ function oppdaterTeller() {
     if (el) el.textContent = valgt + ' / ' + totalt + ' valgt';
 }
 
+function filtrerSpillere(q) {
+    const qn = q.toLowerCase().trim();
+    document.querySelectorAll('.sjekkinn-kort').forEach(kort => {
+        const navn = (kort.querySelector('.sjekkinn-kort__navn')?.textContent || '').toLowerCase();
+        kort.style.display = (!qn || navn.includes(qn)) ? '' : 'none';
+    });
+}
+
+function fremhevSoek(navn) {
+    const sokFelt = document.getElementById('spiller-sok');
+    // Bruk første ord (fornavn) for søk
+    const fornavn = navn.split(' ')[0];
+    sokFelt.value = fornavn;
+    filtrerSpillere(fornavn);
+    sokFelt.scrollIntoView({behavior: 'smooth', block: 'start'});
+    sokFelt.focus();
+}
+
 // ─── Spond-import ─────────────────────────────────────────────────────────────
 
 const SPILLERE_DB = <?= json_encode(array_map(fn($s) => [
@@ -244,23 +272,39 @@ function levenshtein(a, b) {
 function matchNavn(inputNavn) {
     const inp = inputNavn.toLowerCase().trim();
     const deler = inp.split(/\s+/);
-    // Eksakt match
+    const fornavn0 = deler[0];
+    const sistOrd  = deler[deler.length - 1];
+
+    // 1. Eksakt match på fullt navn eller visningsnavn
     for (const s of SPILLERE_DB) {
-        const full = s.fornavn + ' ' + s.etternavn;
-        if (full === inp || s.vn === inp) return s.id;
+        if (s.fornavn + ' ' + s.etternavn === inp || s.vn === inp) return s.id;
     }
-    // Levenshtein < 2 på fullt navn
+
+    // 2. Levenshtein ≤ 2 på fullt navn
     for (const s of SPILLERE_DB) {
-        const full = s.fornavn + ' ' + s.etternavn;
-        if (levenshtein(full, inp) <= 2) return s.id;
+        if (levenshtein(s.fornavn + ' ' + s.etternavn, inp) <= 2) return s.id;
     }
-    // Match på bare fornavn (første ord) + første bokstav i etternavn
+
+    // 3. Fornavn-match (første ord ≤ 1 edit) + etternavn inneholder siste ord
     if (deler.length >= 2) {
-        const fnMatch = SPILLERE_DB.filter(s => levenshtein(s.fornavn, deler[0]) <= 1);
-        for (const s of fnMatch) {
-            if (s.etternavn.startsWith(deler[deler.length-1].charAt(0))) return s.id;
+        for (const s of SPILLERE_DB) {
+            if (levenshtein(s.fornavn.split(' ')[0], fornavn0) <= 1 &&
+                (s.etternavn.includes(sistOrd) || levenshtein(s.etternavn, sistOrd) <= 2)) {
+                return s.id;
+            }
         }
     }
+
+    // 4. Fullt navn (fra Spond) matchet mot fornavn+etternavn med 3 edits (grov fallback)
+    if (inp.length > 6) {
+        let best = null, bestDist = 4;
+        for (const s of SPILLERE_DB) {
+            const d = levenshtein(s.fornavn + ' ' + s.etternavn, inp);
+            if (d < bestDist) { bestDist = d; best = s.id; }
+        }
+        if (best) return best;
+    }
+
     return null;
 }
 
@@ -297,12 +341,23 @@ function analysertSpond() {
     document.getElementById('spond-resultat').textContent =
         matchet + ' av ' + linjer.length + ' navn matchet.';
 
-    const ukjEl = document.getElementById('spond-ukjente');
+    const ukjEl    = document.getElementById('spond-ukjente');
+    const ukjListe = document.getElementById('spond-ukjente-liste');
     if (ukjente.length) {
         ukjEl.style.display = 'block';
-        document.getElementById('spond-ukjente-liste').textContent = ukjente.join(', ');
+        ukjListe.innerHTML = '';
+        ukjente.forEach(navn => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'knapp knapp--sekunder knapp--liten';
+            btn.textContent = navn;
+            btn.title = 'Søk etter ' + navn + ' i listen under';
+            btn.onclick = () => fremhevSoek(navn);
+            ukjListe.appendChild(btn);
+        });
     } else {
         ukjEl.style.display = 'none';
+        ukjListe.innerHTML = '';
     }
 }
 </script>

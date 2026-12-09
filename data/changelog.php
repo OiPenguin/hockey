@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.9.5 (09.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Sjekkinn: lagrede rekker slettes automatisk når deltakerlisten endres (fikser ventesone-bug)</li>
+            <li>Sjekkinn: forbedret navnematching (3-delte navn, fornavn+etternavn-varianter, Levenshtein-fallback)</li>
+            <li>Sjekkinn: umatchede navn blir klikbare knapper som aktiverer søk i spillerlisten</li>
+            <li>Sjekkinn: søkefelt for å raskt finne spiller i listen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.9.4 (09.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond xlsx-import: gruppemedlemskap avgjør spillerstatus (gjest/lag), adresse importeres</li>

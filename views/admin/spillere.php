@@ -18,9 +18,20 @@ $sorter_felt = in_array($_GET['sorter'] ?? '', ['etternavn', 'fornavn', 'nivaa',
     ? $_GET['sorter'] : 'etternavn';
 $sorter_ret  = ($_GET['ret'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
 
-$vis_inaktive = isset($_GET['inaktive']);
+$vis_inaktive   = isset($_GET['inaktive']);
+$filter_status  = in_array($_GET['status'] ?? '', ['lag', 'gjest', 'lagledelse', 'passiv'])
+    ? $_GET['status'] : '';
+$filter_posisjon = in_array($_GET['pos'] ?? '', ['keeper', 'venstre_wing', 'senter', 'hoeyre_wing', 'venstre_back', 'hoeyre_back'])
+    ? $_GET['pos'] : '';
+
 $lag_id = aktiv_lag_id();
-$aktiv_filter_sql = $vis_inaktive ? '' : ' AND ls.aktiv = 1';
+
+$where = ['s.aktiv = 1'];
+$params = [$lag_id];
+if (!$vis_inaktive) $where[] = 'ls.aktiv = 1';
+if ($filter_status)   { $where[] = 'ls.spillerstatus = ?'; $params[] = $filter_status; }
+if ($filter_posisjon) { $where[] = 'ls.posisjon1 = ?';     $params[] = $filter_posisjon; }
+$where_sql = implode(' AND ', $where);
 
 $stmt = $pdo->prepare(
     "SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.epost, s.telefon,
@@ -29,10 +40,10 @@ $stmt = $pdo->prepare(
             ls.aktiv, ls.bruker_id
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
-     WHERE s.aktiv = 1 {$aktiv_filter_sql}
+     WHERE {$where_sql}
      ORDER BY {$sorter_felt} {$sorter_ret}, s.fornavn ASC"
 );
-$stmt->execute([$lag_id]);
+$stmt->execute($params);
 $spillere = $stmt->fetchAll();
 
 $alle_spillernavn = [];
@@ -63,11 +74,41 @@ require __DIR__ . '/../../includes/header.php';
                 </div>
             </div>
 
-            <div style="margin-bottom:var(--gap-m)">
-                <label style="display:inline-flex;align-items:center;gap:var(--gap-s);font-size:0.9rem">
+            <?php
+            // Bygg filterlenke med alle aktive GET-parametere unntatt det vi endrer
+            function filter_url(string $endre, string $verdi): string {
+                $p = array_filter([
+                    'sorter'   => $_GET['sorter']  ?? '',
+                    'ret'      => $_GET['ret']     ?? '',
+                    'inaktive' => isset($_GET['inaktive']) ? '1' : '',
+                    'status'   => $_GET['status']  ?? '',
+                    'pos'      => $_GET['pos']     ?? '',
+                ]);
+                $p[$endre] = $verdi;
+                if ($p[$endre] === '') unset($p[$endre]);
+                return url('admin/spillere') . ($p ? '?' . http_build_query($p) : '');
+            }
+            ?>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:var(--gap-m);align-items:center">
+                <span style="font-size:0.8rem;color:var(--gra-500)">Status:</span>
+                <?php foreach (['' => 'Alle', 'lag' => 'Lag', 'gjest' => 'Gjest', 'lagledelse' => 'Lagledelse', 'passiv' => 'Passiv'] as $val => $lbl): ?>
+                    <a href="<?= filter_url('status', $val) ?>"
+                       class="knapp knapp--liten <?= $filter_status === $val ? 'knapp--primaer' : 'knapp--sekunder' ?>">
+                        <?= h($lbl) ?>
+                    </a>
+                <?php endforeach; ?>
+                <span style="font-size:0.8rem;color:var(--gra-500);margin-left:0.75rem">Posisjon:</span>
+                <?php foreach (['' => 'Alle', 'keeper' => 'Keeper', 'venstre_wing' => 'V-ving', 'senter' => 'Senter', 'hoeyre_wing' => 'H-ving', 'venstre_back' => 'V-back', 'hoeyre_back' => 'H-back'] as $val => $lbl): ?>
+                    <a href="<?= filter_url('pos', $val) ?>"
+                       class="knapp knapp--liten <?= $filter_posisjon === $val ? 'knapp--primaer' : 'knapp--sekunder' ?>">
+                        <?= h($lbl) ?>
+                    </a>
+                <?php endforeach; ?>
+                <span style="color:var(--gra-200);margin-left:0.5rem">|</span>
+                <label style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.85rem">
                     <input type="checkbox" <?= $vis_inaktive ? 'checked' : '' ?>
-                           onchange="location.href='<?= url('admin/spillere') ?>?inaktive=' + (this.checked ? '1' : '')">
-                    Vis inaktive spillere
+                           onchange="location.href='<?= filter_url('inaktive', $vis_inaktive ? '' : '1') ?>'">
+                    Vis inaktive
                 </label>
             </div>
 

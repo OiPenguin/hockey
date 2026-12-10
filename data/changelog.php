@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.0.2 (10.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Offentlig forside: viser funksjoner, siste aktivitet og innloggingslenke</li>
+            <li>Oppsettsveileder (Kom i gang): steg-for-steg onboarding for nye lag og adminer</li>
+            <li>Adminpanel: viser onboarding-prompt for nye lag, kampstatistikk og migreringsadvarsel</li>
+            <li>Hjelpesenter: tabinndelt med seksjoner for spillere, treninger, kamper og systeminfo</li>
+            <li>Sidemeny: «Kom i gang»-lenke under Konto</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.0.1 (10.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kamper: opprett kamp med motstander, generer rekker (samme algoritme som trening)</li>

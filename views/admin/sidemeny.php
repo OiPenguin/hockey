@@ -27,7 +27,8 @@ if (!function_exists('sidemeny_lenke')) {
     <?php sidemeny_lenke('admin/steder',   'Treningssteder'); ?>
 
     <div class="admin-sidemeny__seksjon">Konto</div>
-    <?php sidemeny_lenke('min-profil', 'Min profil'); ?>
+    <?php sidemeny_lenke('min-profil',       'Min profil'); ?>
+    <?php sidemeny_lenke('admin/onboarding', 'Kom i gang'); ?>
 
     <?php if (har_rolle(3)): ?>
     <div class="admin-sidemeny__seksjon">System</div>

@@ -2,6 +2,16 @@
 declare(strict_types=1);
 krev_rolle(2);
 
+$seksjon = $_GET['s'] ?? 'oversikt';
+$seksjoner = [
+    'oversikt'    => 'Oversikt',
+    'spillere'    => 'Spillere',
+    'treninger'   => 'Treninger og rekker',
+    'kamper'      => 'Kamper',
+    'innstilling' => 'Innstillinger',
+    'systeminfo'  => 'Systeminformasjon',
+];
+
 $sidetittel = 'Hjelp og om';
 require __DIR__ . '/../../includes/header.php';
 ?>
@@ -15,77 +25,266 @@ require __DIR__ . '/../../includes/header.php';
                 <h1 class="sidetopp__tittel">Hjelp og om</h1>
             </div>
 
-            <div class="kort">
-                <div class="kort__tittel">Om Hockey-app</div>
-                <p><strong><?= h(innstilling('sitenavn', 'Hockey-app')) ?></strong> er et verktøy for lagledere i amatørishockey.
-                Appen hjelper deg med å sette opp rekker til treningsøkter basert på hvem som møter opp.</p>
-                <p>Versjon: <strong><?= h(APP_VERSION) ?></strong></p>
-                <p>Åpen kildekode – <a href="https://github.com/OiPenguin/hockey" target="_blank" rel="noopener">github.com/OiPenguin/hockey</a></p>
+            <div style="display:grid;grid-template-columns:180px 1fr;gap:1.5rem;align-items:start">
+
+                <!-- Hjelp-navigasjon -->
+                <nav style="position:sticky;top:1rem">
+                    <?php foreach ($seksjoner as $slug => $navn): ?>
+                        <a href="?rute=<?= urlencode(trim($_GET['rute'] ?? 'admin/hjelp', '/')) ?>&s=<?= $slug ?>"
+                           style="display:block;padding:0.45rem 0.75rem;border-radius:4px;font-size:0.9rem;text-decoration:none;margin-bottom:0.2rem;<?= $seksjon === $slug ? 'background:var(--gra-100);font-weight:600;color:var(--farge-primaer)' : 'color:var(--gra-600)' ?>">
+                            <?= h($navn) ?>
+                        </a>
+                    <?php endforeach; ?>
+                </nav>
+
+                <!-- Innhold -->
+                <div>
+
+                <?php if ($seksjon === 'oversikt'): ?>
+
+                    <div class="kort">
+                        <div class="kort__tittel">Om Hockey-app</div>
+                        <p><strong><?= h(innstilling('sitenavn', 'Hockey-app')) ?></strong> er et verktøy for lagledere og spillere i amatørishockey.
+                        Appen organiserer treninger og kamper, genererer rekker automatisk, og holder styr på statistikk.</p>
+                        <p style="margin-top:0.75rem">Versjon: <strong><?= h(APP_VERSION) ?></strong> &nbsp;·&nbsp;
+                        <a href="https://github.com/OiPenguin/hockey" target="_blank" rel="noopener">Åpen kildekode på GitHub</a></p>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Nøkkelfunksjoner</div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:0.75rem">
+                            <div>
+                                <strong>Treninger</strong>
+                                <ul style="margin:0.4rem 0 0 1.25rem;line-height:1.9;font-size:0.9rem;color:var(--gra-700)">
+                                    <li>Automatisk rekke-generering fra deltakerliste</li>
+                                    <li>Spond-import (xlsx og navnelim)</li>
+                                    <li>Treningsresultat og fremmøtestatistikk</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <strong>Kamper</strong>
+                                <ul style="margin:0.4rem 0 0 1.25rem;line-height:1.9;font-size:0.9rem;color:var(--gra-700)">
+                                    <li>Kamper med motstander og resultat</li>
+                                    <li>Registrer mål, assist 1 og 2 per kamp</li>
+                                    <li>Kampstatistikk per spiller</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <strong>Spillere</strong>
+                                <ul style="margin:0.4rem 0 0 1.25rem;line-height:1.9;font-size:0.9rem;color:var(--gra-700)">
+                                    <li>Spillerdatabase med nivå og posisjon</li>
+                                    <li>Foretrukne medspillere</li>
+                                    <li>Import fra Spond med gruppemedlemskap</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <strong>Administrasjon</strong>
+                                <ul style="margin:0.4rem 0 0 1.25rem;line-height:1.9;font-size:0.9rem;color:var(--gra-700)">
+                                    <li>Flerlag-støtte (én instans, flere team)</li>
+                                    <li>Rollestyring (bruker, admin, superadmin)</li>
+                                    <li>Tilpassbare farger og sitenavn</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Kom i gang raskt</div>
+                        <div style="display:flex;flex-direction:column;gap:0.6rem;margin-top:0.75rem">
+                            <?php
+                            $steg_rask = [
+                                ['Importer spillere fra Spond', 'admin/import'],
+                                ['Sett standard treningssted', 'admin/steder'],
+                                ['Opprett første trening', 'rekker/ny'],
+                                ['Åpne oppsettsveileder', 'admin/onboarding'],
+                            ];
+                            foreach ($steg_rask as $i => $st):
+                            ?>
+                            <div style="display:flex;align-items:center;gap:0.75rem">
+                                <div style="width:24px;height:24px;border-radius:50%;background:var(--farge-primaer);color:#fff;font-size:0.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0"><?= $i + 1 ?></div>
+                                <a href="<?= url($st[1]) ?>" style="font-size:0.9rem"><?= h($st[0]) ?></a>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                <?php elseif ($seksjon === 'spillere'): ?>
+
+                    <div class="kort">
+                        <div class="kort__tittel">Spillerdatabase</div>
+                        <p>Spillere er globale individer — samme spiller kan være med i flere lag med ulike roller og nivåer.</p>
+
+                        <h2 style="margin:1.5rem 0 0.5rem;font-size:1rem">Nøkkeldata for god rekke-generering</h2>
+                        <table class="tabell tabell--kompakt" style="margin-top:0.5rem">
+                            <thead><tr><th>Felt</th><th>Beskrivelse</th><th>Viktighet</th></tr></thead>
+                            <tbody>
+                                <tr><td>Nivå (1–10)</td><td>Ferdighetsnivå. 5 er standard. Brukes til å balansere lag.</td><td><strong>Høy</strong></td></tr>
+                                <tr><td>Posisjon 1</td><td>Foretrukket spilleposisjon. Plasseres der om mulig.</td><td><strong>Høy</strong></td></tr>
+                                <tr><td>Posisjon 2–3</td><td>Alternative posisjoner brukt ved behov.</td><td>Middels</td></tr>
+                                <tr><td>Foretrukket medspiller 1–2</td><td>Forsøker å plassere disse på samme lag.</td><td>Lav</td></tr>
+                                <tr><td>Spillerstatus</td><td>Lag / gjest / passiv / lagledelse</td><td>Middels</td></tr>
+                            </tbody>
+                        </table>
+
+                        <h2 style="margin:1.5rem 0 0.5rem;font-size:1rem">Import fra Spond</h2>
+                        <p>Dra og slipp xlsx-filen fra Spond direkte på importsiden. Gruppemedlemskap avgjør status (gjest/lag).
+                        Eksisterende spillere gjenbrukes ved duplikater (matcher på navn).</p>
+
+                        <div class="knapp-rad" style="margin-top:1rem">
+                            <a href="<?= url('admin/import') ?>" class="knapp knapp--primaer">Importer spillere</a>
+                            <a href="<?= url('admin/spillere') ?>" class="knapp knapp--sekunder">Spillerliste</a>
+                        </div>
+                    </div>
+
+                <?php elseif ($seksjon === 'treninger'): ?>
+
+                    <div class="kort">
+                        <div class="kort__tittel">Trening og rekker – steg for steg</div>
+                        <div style="display:flex;flex-direction:column;gap:1rem;margin-top:0.75rem">
+                            <?php
+                            $steg_tr = [
+                                ['Opprett trening', 'Gå til Ny trening. Fyll inn dato og sted. Lim inn deltakerlisten fra Spond direkte – spillerne matches automatisk.', 'rekker/ny'],
+                                ['Rediger rekker', 'Rekker genereres automatisk fra deltakerlisten. Dra spillere mellom posisjoner med mus eller finger.', 'rekker'],
+                                ['Lagre og kopier', 'Trykk "Lagre rekker". Bruk "Kopier"-knappen for å kopiere til utklippstavlen, klar til å lime inn i Spond.', null],
+                                ['Registrer resultat', 'Etter treningen: registrer resultatet (lag A vs lag B) fra rekke-editoren.', null],
+                            ];
+                            foreach ($steg_tr as $i => $st):
+                            ?>
+                            <div style="display:flex;gap:0.75rem;padding:0.75rem;background:var(--gra-50);border-radius:6px">
+                                <div style="width:28px;height:28px;border-radius:50%;background:var(--farge-primaer);color:#fff;font-size:0.85rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:0.1rem"><?= $i + 1 ?></div>
+                                <div style="flex:1">
+                                    <strong style="display:block;margin-bottom:0.2rem"><?= h($st[0]) ?></strong>
+                                    <span style="font-size:0.875rem;color:var(--gra-600)"><?= h($st[1]) ?></span>
+                                    <?php if ($st[2]): ?>
+                                        <br><a href="<?= url($st[2]) ?>" style="font-size:0.85rem;margin-top:0.25rem;display:inline-block"><?= h($st[0]) ?> →</a>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Rekke-regler</div>
+                        <p style="font-size:0.9rem">Standard: 20 feltspillere (uten keeper) + 2 keepere = 2 rekker × 5 per lag.</p>
+                        <p style="font-size:0.9rem;margin-top:0.5rem">Ved færre spillere reduseres antall posisjoner (backene forsvinner først, deretter sentere).
+                        Se <a href="<?= url('rekker/regler') ?>">Rekke-regler</a> for detaljert oversikt.</p>
+                    </div>
+
+                <?php elseif ($seksjon === 'kamper'): ?>
+
+                    <div class="kort">
+                        <div class="kort__tittel">Kamper – slik fungerer det</div>
+                        <div style="display:flex;flex-direction:column;gap:1rem;margin-top:0.75rem">
+                            <?php
+                            $steg_ka = [
+                                ['Opprett kamp', 'Velg "Kamp" som type, fyll inn motstander og dato. Fungerer ellers som en trening.', 'rekker/ny', '?type=kamp'],
+                                ['Sett opp rekker', 'Rekker til kampen genereres automatisk – samme balanserte algoritme som trening.', null, null],
+                                ['Registrer mål og assist', 'Åpne "Mål"-siden for kampen. Legg til scorer, 1. og 2. assist, og eventuelt periode.', 'rekker/kamper', null],
+                                ['Lagre resultat', 'Fyll inn antall mål for oss og motstander. Kampstatistikk oppdateres automatisk.', null, null],
+                            ];
+                            foreach ($steg_ka as $i => $st):
+                            ?>
+                            <div style="display:flex;gap:0.75rem;padding:0.75rem;background:var(--gra-50);border-radius:6px">
+                                <div style="width:28px;height:28px;border-radius:50%;background:var(--farge-aksent);color:#fff;font-size:0.85rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:0.1rem"><?= $i + 1 ?></div>
+                                <div style="flex:1">
+                                    <strong style="display:block;margin-bottom:0.2rem"><?= h($st[0]) ?></strong>
+                                    <span style="font-size:0.875rem;color:var(--gra-600)"><?= h($st[1]) ?></span>
+                                    <?php if ($st[2]): ?>
+                                        <br><a href="<?= url($st[2]) . ($st[3] ?? '') ?>" style="font-size:0.85rem;margin-top:0.25rem;display:inline-block"><?= h($st[0]) ?> →</a>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Kampstatistikk</div>
+                        <p style="font-size:0.9rem">Kampstatistikk samler mål, assist og antall kamper per spiller.
+                        Poeng = mål + assist. Spillere uten kampdeltakelse vises ikke.</p>
+                        <a href="<?= url('rekker/kampstatistikk') ?>" class="knapp knapp--sekunder" style="margin-top:0.75rem">Se kampstatistikk</a>
+                    </div>
+
+                <?php elseif ($seksjon === 'innstilling'): ?>
+
+                    <div class="kort">
+                        <div class="kort__tittel">Innstillinger</div>
+                        <?php if (har_rolle(3)): ?>
+                        <table class="tabell tabell--kompakt" style="margin-top:0.75rem">
+                            <thead><tr><th>Innstilling</th><th>Beskrivelse</th><th></th></tr></thead>
+                            <tbody>
+                                <tr><td>Sitenavn</td><td>Vises i toppmeny og tittel</td><td><a href="<?= url('admin/innstillinger') ?>">Rediger</a></td></tr>
+                                <tr><td>Farger</td><td>Primær-, aksent- og bakgrunnsfarge</td><td><a href="<?= url('admin/innstillinger') ?>">Rediger</a></td></tr>
+                                <tr><td>Lagnavn (A/B)</td><td>Hva Lag A og Lag B kalles i rekker</td><td><a href="<?= url('admin/innstillinger') ?>">Rediger</a></td></tr>
+                                <tr><td>Standard sted</td><td>Forhåndsvalgt ved ny trening/kamp</td><td><a href="<?= url('admin/steder') ?>">Treningssteder</a></td></tr>
+                                <tr><td>Moduler</td><td>Aktiver/deaktiver rekke-modulen</td><td><a href="<?= url('admin/moduler') ?>">Moduler</a></td></tr>
+                                <tr><td>Adminbrukere</td><td>Legg til / fjern admin-logins</td><td><a href="<?= url('admin/brukere') ?>">Brukere</a></td></tr>
+                                <tr><td>Lag</td><td>Administrer lag (superadmin)</td><td><a href="<?= url('admin/lag') ?>">Lag</a></td></tr>
+                            </tbody>
+                        </table>
+                        <?php else: ?>
+                        <p style="color:var(--gra-500);font-size:0.9rem">Innstillinger krever superadmin-tilgang.</p>
+                        <?php endif; ?>
+                    </div>
+
+                <?php elseif ($seksjon === 'systeminfo'): ?>
+
+                    <?php
+                    $db_versjon = (int)innstilling('db_versjon', '0');
+
+                    // Antall rader per tabell
+                    $tabeller = ['spillere', 'lag_spillere', 'treninger', 'deltakelse', 'rekker', 'steder',
+                                 'innstillinger', 'brukere', 'lag', 'kamp_mal', 'treningsresultat'];
+                    $tabell_rader = [];
+                    foreach ($tabeller as $t) {
+                        try {
+                            $tabell_rader[$t] = (int)db()->query("SELECT COUNT(*) FROM $t")->fetchColumn();
+                        } catch (Exception $e) {
+                            $tabell_rader[$t] = '(tabell mangler)';
+                        }
+                    }
+                    ?>
+
+                    <div class="kort">
+                        <div class="kort__tittel">Versjonsinformasjon</div>
+                        <table class="tabell tabell--kompakt" style="margin-top:0.75rem">
+                            <tbody>
+                                <tr><td>App-versjon</td><td><strong><?= h(APP_VERSION) ?></strong></td></tr>
+                                <tr><td>DB-versjon</td><td><strong><?= $db_versjon ?></strong><?= $db_versjon >= 120 ? ' <span class="merke merke--ok">Oppdatert</span>' : ' <span class="merke merke--adv">Trenger migrering</span>' ?></td></tr>
+                                <tr><td>PHP-versjon</td><td><?= h(phpversion()) ?></td></tr>
+                                <tr><td>SQLite-versjon</td><td><?= h(SQLite3::version()['versionString']) ?></td></tr>
+                                <tr><td>Servertid</td><td><?= h(date('d.m.Y H:i:s')) ?></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Databasetabeller</div>
+                        <table class="tabell tabell--kompakt" style="margin-top:0.75rem">
+                            <thead><tr><th>Tabell</th><th style="text-align:right">Rader</th></tr></thead>
+                            <tbody>
+                                <?php foreach ($tabell_rader as $navn => $ant): ?>
+                                <tr><td><?= h($navn) ?></td><td style="text-align:right"><?= is_int($ant) ? number_format($ant, 0, ',', '\u{202F}') : $ant ?></td></tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <?php if (har_rolle(3)): ?>
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Administrasjonshandlinger</div>
+                        <div class="knapp-rad" style="margin-top:0.5rem">
+                            <a href="<?= url('admin/migrering') ?>" class="knapp knapp--sekunder">Migrering</a>
+                            <a href="<?= url('admin/moduler') ?>" class="knapp knapp--sekunder">Moduler</a>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                <?php endif; ?>
+
+                </div>
             </div>
-
-            <div class="kort">
-                <div class="kort__tittel">Rekke-modul</div>
-                <h2>Slik bruker du rekke-modulen</h2>
-                <p><strong>1. Legg inn spillere i databasen</strong><br>
-                Gå til <a href="<?= url('admin/import') ?>">Importer spillere</a> og lim inn en navneliste fra Spond,
-                eller legg til spillere manuelt under <a href="<?= url('admin/spillere') ?>">Spillere</a>.</p>
-
-                <p><strong>2. Opprett en ny trening</strong><br>
-                Gå til <a href="<?= url('rekker/ny') ?>">Ny trening</a>. Fyll inn dato, tid og sted.
-                Lim inn deltakerlisten fra Spond direkte – spillerne matches automatisk mot databasen.</p>
-
-                <p><strong>3. Rediger rekker</strong><br>
-                Etter at treningen er opprettet, åpnes rekke-editoren automatisk.
-                Rekker genereres automatisk basert på nivå og posisjoner.
-                Dra spillere mellom posisjoner med mus eller finger. Bruk ventesonen for spillere som venter på plassering.</p>
-
-                <p><strong>4. Lagre og kopier</strong><br>
-                Lagre rekkene med «Lagre rekker»-knappen. Bruk «Kopier»-knappen for å kopiere teksten til utklippstavlen,
-                klar til å lime inn i Spond-kommentarfeltet.</p>
-
-                <h2 style="margin-top:1.5rem">Rekke-regler</h2>
-                <p>Standard oppsett er 20 feltspillere (uten keeper) + 2 keepere. Reglene for reduksjon:</p>
-                <ul style="margin:0.75rem 0 0 1.5rem;line-height:2">
-                    <li>20 feltspillere: 2 rekker × 5 per lag (standard)</li>
-                    <li>19: Lag A mangler én back</li>
-                    <li>18: Begge lag mangler én back</li>
-                    <li>17: Lag A mangler to backer (én per rekke)</li>
-                    <li>16: Begge lag mangler to backer</li>
-                    <li>15: Lag A mangler én senter</li>
-                    <li>... og videre nedover</li>
-                </ul>
-
-                <h2 style="margin-top:1.5rem">Posisjoner</h2>
-                <ul style="margin:0.75rem 0 0 1.5rem;line-height:2">
-                    <li><strong>Keeper</strong> – Én per lag, automatisk fordelt</li>
-                    <li><strong>Venstre back / Høyre back</strong> – To per rekke</li>
-                    <li><strong>Venstre ving / Senter / Høyre ving</strong> – Tre løpere per rekke</li>
-                </ul>
-            </div>
-
-            <div class="kort">
-                <div class="kort__tittel">Spillerdatabase</div>
-                <p>For best mulig rekke-generering, legg inn disse nøkkeldataene på spillerne:</p>
-                <ul style="margin:0.75rem 0 0 1.5rem;line-height:2">
-                    <li><strong>Foretrukket posisjon</strong> – Hva spilleren helst spiller</li>
-                    <li><strong>Nivå (1–10)</strong> – Ferdighetsnivå. Brukes for å balansere lagene</li>
-                    <li><strong>Foretrukket medspiller</strong> – To spillere som fungerer godt sammen plasseres på samme lag</li>
-                </ul>
-                <p style="margin-top:1rem">Dataene kan oppdateres når som helst fra <a href="<?= url('admin/spillere') ?>">spillerlisten</a>.</p>
-            </div>
-
-            <?php if (har_rolle(3)): ?>
-            <div class="kort">
-                <div class="kort__tittel">Superadmin</div>
-                <ul style="margin:0.5rem 0 0 1.5rem;line-height:2">
-                    <li><a href="<?= url('admin/innstillinger') ?>">Innstillinger</a> – Sitenavn, slogan, farger, lagnavn</li>
-                    <li><a href="<?= url('admin/brukere') ?>">Brukere</a> – Administrer admin-logins</li>
-                    <li><a href="<?= url('admin/moduler') ?>">Moduler</a> – Aktiver/deaktiver moduler</li>
-                    <li><a href="<?= url('admin/migrering') ?>">Migrering</a> – Kjør databaseoppdateringer</li>
-                </ul>
-            </div>
-            <?php endif; ?>
-
         </div>
     </div>
 </div>

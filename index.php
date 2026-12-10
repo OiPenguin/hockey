@@ -88,7 +88,8 @@ $kjernruter = [
     'admin/moduler'    => __DIR__ . '/views/admin/moduler.php',
     'admin/logo'       => __DIR__ . '/views/admin/logo.php',
     'admin/migrering'  => __DIR__ . '/setup/migrering.php',
-    'admin/hjelp'      => __DIR__ . '/views/admin/hjelp.php',
+    'admin/hjelp'       => __DIR__ . '/views/admin/hjelp.php',
+    'admin/onboarding'  => __DIR__ . '/views/admin/onboarding.php',
     'min-profil'       => __DIR__ . '/views/min-profil.php',
     'hjelp'            => __DIR__ . '/views/hjelp/index.php',
 ];

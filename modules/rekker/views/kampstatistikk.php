@@ -9,24 +9,26 @@ $kan_redigere = har_rolle(2);
 
 // Per-player: antall kamper, mål, assist
 $stmt = $pdo->prepare("
-    SELECT
-        s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
-        (SELECT COUNT(*) FROM deltakelse d
-         JOIN treninger t ON t.id = d.trening_id
-         WHERE d.spiller_id = s.id AND t.lag_id = ? AND t.type = 'kamp') AS ant_kamper,
-        (SELECT COUNT(*) FROM kamp_mal km
-         JOIN treninger t ON t.id = km.trening_id
-         WHERE km.spiller_id = s.id AND t.lag_id = ?) AS ant_maal,
-        (SELECT COUNT(*) FROM kamp_mal km
-         JOIN treninger t ON t.id = km.trening_id
-         WHERE km.assist1_id = s.id AND t.lag_id = ?) AS ant_assist1,
-        (SELECT COUNT(*) FROM kamp_mal km
-         JOIN treninger t ON t.id = km.trening_id
-         WHERE km.assist2_id = s.id AND t.lag_id = ?) AS ant_assist2
-    FROM spillere s
-    JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
-    WHERE s.aktiv = 1 AND ls.aktiv = 1
-    HAVING ant_kamper > 0 OR ant_maal > 0 OR ant_assist1 > 0 OR ant_assist2 > 0
+    SELECT * FROM (
+        SELECT
+            s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
+            (SELECT COUNT(*) FROM deltakelse d
+             JOIN treninger t ON t.id = d.trening_id
+             WHERE d.spiller_id = s.id AND t.lag_id = ? AND t.type = 'kamp') AS ant_kamper,
+            (SELECT COUNT(*) FROM kamp_mal km
+             JOIN treninger t ON t.id = km.trening_id
+             WHERE km.spiller_id = s.id AND t.lag_id = ?) AS ant_maal,
+            (SELECT COUNT(*) FROM kamp_mal km
+             JOIN treninger t ON t.id = km.trening_id
+             WHERE km.assist1_id = s.id AND t.lag_id = ?) AS ant_assist1,
+            (SELECT COUNT(*) FROM kamp_mal km
+             JOIN treninger t ON t.id = km.trening_id
+             WHERE km.assist2_id = s.id AND t.lag_id = ?) AS ant_assist2
+        FROM spillere s
+        JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+        WHERE s.aktiv = 1 AND ls.aktiv = 1
+    ) sub
+    WHERE ant_kamper > 0 OR ant_maal > 0 OR ant_assist1 > 0 OR ant_assist2 > 0
     ORDER BY (ant_maal + ant_assist1 + ant_assist2) DESC, ant_maal DESC, ant_kamper DESC
 ");
 $stmt->execute([$lag_id, $lag_id, $lag_id, $lag_id, $lag_id]);

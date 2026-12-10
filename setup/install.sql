@@ -86,9 +86,11 @@ CREATE TABLE IF NOT EXISTS steder (
 CREATE TABLE IF NOT EXISTS treninger (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     lag_id       INTEGER NOT NULL DEFAULT 1 REFERENCES lag(id) ON DELETE CASCADE,
+    type         TEXT    NOT NULL DEFAULT 'trening',
     dato         TEXT    NOT NULL,
     starttid     TEXT    DEFAULT NULL,
     sluttid      TEXT    DEFAULT NULL,
+    motstander   TEXT    DEFAULT NULL,
     sted_id      INTEGER DEFAULT NULL REFERENCES steder(id) ON DELETE SET NULL,
     kommentar    TEXT    DEFAULT NULL,
     opprettet_av INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
@@ -111,6 +113,17 @@ CREATE TABLE IF NOT EXISTS treningsresultat (
     lag_a_maal  INTEGER NOT NULL DEFAULT 0,
     lag_b_maal  INTEGER NOT NULL DEFAULT 0,
     registrert  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+-- Kamp: målskårere og assist per kamp
+CREATE TABLE IF NOT EXISTS kamp_mal (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    trening_id  INTEGER NOT NULL REFERENCES treninger(id) ON DELETE CASCADE,
+    spiller_id  INTEGER NOT NULL REFERENCES spillere(id)  ON DELETE CASCADE,
+    assist1_id  INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    assist2_id  INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+    periode     INTEGER DEFAULT NULL,
+    opprettet   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
 -- Rekker (lagoppstilling per trening)

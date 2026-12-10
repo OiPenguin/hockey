@@ -11,10 +11,14 @@ if (!function_exists('sidemeny_lenke')) {
 }
 ?>
 <nav class="admin-sidemeny" aria-label="Adminnavigasjon">
-    <div class="admin-sidemeny__seksjon">Rekker</div>
+    <div class="admin-sidemeny__seksjon">Treninger</div>
     <?php sidemeny_lenke('rekker',            'Treningsoversikt'); ?>
     <?php sidemeny_lenke('rekker/statistikk', 'Statistikk'); ?>
     <?php sidemeny_lenke('rekker/regler',     'Rekke-regler'); ?>
+
+    <div class="admin-sidemeny__seksjon">Kamper</div>
+    <?php sidemeny_lenke('rekker/kamper',         'Kampoversikt'); ?>
+    <?php sidemeny_lenke('rekker/kampstatistikk', 'Kampstatistikk'); ?>
 
     <div class="admin-sidemeny__seksjon">Spillere</div>
     <?php sidemeny_lenke('admin/spillere', 'Spillerliste'); ?>

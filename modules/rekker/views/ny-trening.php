@@ -8,6 +8,8 @@ $lag_id = aktiv_lag_id();
 $st_stmt = $pdo->prepare('SELECT id, navn FROM steder WHERE aktiv = 1 AND (lag_id IS NULL OR lag_id = ?) ORDER BY navn');
 $st_stmt->execute([$lag_id]);
 $steder = $st_stmt->fetchAll();
+$standard_sted_id = (int)innstilling('standard_sted_id', '0');
+$forvalgt_type = $_GET['type'] ?? 'trening';
 
 // POST: Opprett trening og hopp til rekke-editor
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -15,9 +17,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $handling = $_POST['handling'] ?? 'opprett';
 
+    $type      = $_POST['type'] === 'kamp' ? 'kamp' : 'trening';
     $dato      = trim($_POST['dato']      ?? '');
     $starttid  = trim($_POST['starttid']  ?? '');
     $sluttid   = trim($_POST['sluttid']   ?? '');
+    $motstander = $type === 'kamp' ? (trim($_POST['motstander'] ?? '') ?: null) : null;
     $sted_id_raw = (int)($_POST['sted_id'] ?? 0);
     $sted_id     = $sted_id_raw > 0 ? $sted_id_raw : null;
     $nytt_sted = trim($_POST['nytt_sted'] ?? '');
@@ -49,13 +53,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($feil)) {
         // Opprett trening
         $pdo->prepare(
-            'INSERT INTO treninger (lag_id, dato, starttid, sluttid, sted_id, kommentar, opprettet_av)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO treninger (lag_id, type, dato, starttid, sluttid, motstander, sted_id, kommentar, opprettet_av)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $lag_id,
+            $type,
             $dato,
             $starttid ?: null,
             $sluttid  ?: null,
+            $motstander,
             $sted_id,
             $kommentar ?: null,
             $_SESSION['bruker_id'] ?? null,
@@ -121,12 +127,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        flash_sett('ok', 'Trening opprettet.');
+        flash_sett('ok', $type === 'kamp' ? 'Kamp opprettet.' : 'Trening opprettet.');
         redirect('rekker/rediger?trening_id=' . $trening_id);
     }
 }
 
-$sidetittel = 'Ny trening';
+$sidetittel = $forvalgt_type === 'kamp' ? 'Ny kamp' : 'Ny trening';
 require __DIR__ . '/../../../includes/header.php';
 ?>
 <div class="side-innhold side-innhold--bred">
@@ -134,8 +140,8 @@ require __DIR__ . '/../../../includes/header.php';
         <?php require __DIR__ . '/../../../views/admin/sidemeny.php'; ?>
         <div>
     <div class="sidetopp">
-        <h1 class="sidetopp__tittel">Ny trening</h1>
-        <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
+        <h1 class="sidetopp__tittel"><?= $forvalgt_type === 'kamp' ? 'Ny kamp' : 'Ny trening' ?></h1>
+        <a href="<?= url($forvalgt_type === 'kamp' ? 'rekker/kamper' : 'rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
     </div>
 
     <?php if (!empty($feil)): ?>
@@ -146,6 +152,29 @@ require __DIR__ . '/../../../includes/header.php';
 
     <form method="POST" class="kort">
         <?= csrf_felt() ?>
+
+        <div class="felt">
+            <label>Type</label>
+            <div style="display:flex;gap:1.5rem;margin-top:0.25rem">
+                <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer">
+                    <input type="radio" name="type" value="trening"
+                           <?= (($_POST['type'] ?? $forvalgt_type) !== 'kamp') ? 'checked' : '' ?>
+                           onchange="oppdaterType()"> Trening
+                </label>
+                <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer">
+                    <input type="radio" name="type" value="kamp"
+                           <?= (($_POST['type'] ?? $forvalgt_type) === 'kamp') ? 'checked' : '' ?>
+                           onchange="oppdaterType()"> Kamp
+                </label>
+            </div>
+        </div>
+
+        <div class="felt" id="motstander-felt" style="<?= (($_POST['type'] ?? $forvalgt_type) !== 'kamp') ? 'display:none' : '' ?>">
+            <label for="motstander">Motstander</label>
+            <input type="text" id="motstander" name="motstander"
+                   value="<?= h($_POST['motstander'] ?? '') ?>"
+                   placeholder="Motstanderlagets navn">
+        </div>
 
         <div class="felt-rad">
             <div class="felt">
@@ -169,9 +198,11 @@ require __DIR__ . '/../../../includes/header.php';
             <label for="sted_id">Treningssted</label>
             <select id="sted_id" name="sted_id">
                 <option value="">– Velg sted –</option>
-                <?php foreach ($steder as $st): ?>
-                    <option value="<?= $st['id'] ?>" <?= (int)($_POST['sted_id'] ?? 0) === $st['id'] ? 'selected' : '' ?>>
-                        <?= h($st['navn']) ?>
+                <?php
+                $forvalgt_sted = isset($_POST['sted_id']) ? (int)$_POST['sted_id'] : $standard_sted_id;
+                foreach ($steder as $st): ?>
+                    <option value="<?= $st['id'] ?>" <?= $forvalgt_sted === $st['id'] ? 'selected' : '' ?>>
+                        <?= h($st['navn']) ?><?= $st['id'] === $standard_sted_id ? ' ★' : '' ?>
                     </option>
                 <?php endforeach; ?>
                 <option value="-1">+ Legg til nytt sted...</option>
@@ -210,8 +241,10 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
 
         <div class="knapp-rad">
-            <button type="submit" class="knapp knapp--primaer">Opprett trening og sett opp rekker →</button>
-            <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">Avbryt</a>
+            <button type="submit" id="opprett-knapp" class="knapp knapp--primaer">
+                <?= (($_POST['type'] ?? $forvalgt_type) === 'kamp') ? 'Opprett kamp og sett opp rekker →' : 'Opprett trening og sett opp rekker →' ?>
+            </button>
+            <a href="<?= url($forvalgt_type === 'kamp' ? 'rekker/kamper' : 'rekker') ?>" class="knapp knapp--sekunder">Avbryt</a>
         </div>
     </form>
         </div>
@@ -219,6 +252,13 @@ require __DIR__ . '/../../../includes/header.php';
 </div>
 
 <script>
+function oppdaterType() {
+    var erKamp = document.querySelector('input[name="type"]:checked').value === 'kamp';
+    document.getElementById('motstander-felt').style.display = erKamp ? '' : 'none';
+    document.getElementById('opprett-knapp').textContent = erKamp
+        ? 'Opprett kamp og sett opp rekker →'
+        : 'Opprett trening og sett opp rekker →';
+}
 document.getElementById('sted_id').addEventListener('change', function() {
     document.getElementById('nytt-sted-felt').style.display = this.value === '-1' ? '' : 'none';
     if (this.value !== '-1') document.getElementById('nytt_sted').value = '';

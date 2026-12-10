@@ -271,6 +271,36 @@ if ($db_versjon < 111) {
     echo "Migrering 1.1.1 ferdig.\n";
 }
 
+// --- Migrering 1.2.0 (versjon 120) ---
+if ($db_versjon < 120) {
+    if (!$kolonne_finnes('treninger', 'type')) {
+        $run('treninger.type', "ALTER TABLE treninger ADD COLUMN type TEXT NOT NULL DEFAULT 'trening'");
+    } else {
+        $kjort[] = 'treninger.type finnes allerede';
+    }
+    if (!$kolonne_finnes('treninger', 'motstander')) {
+        $run('treninger.motstander', "ALTER TABLE treninger ADD COLUMN motstander TEXT DEFAULT NULL");
+    } else {
+        $kjort[] = 'treninger.motstander finnes allerede';
+    }
+    if (!$finnes('kamp_mal')) {
+        $run('kamp_mal', "CREATE TABLE kamp_mal (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            trening_id INTEGER NOT NULL REFERENCES treninger(id) ON DELETE CASCADE,
+            spiller_id INTEGER NOT NULL REFERENCES spillere(id) ON DELETE CASCADE,
+            assist1_id INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+            assist2_id INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+            periode INTEGER DEFAULT NULL,
+            opprettet TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+        )");
+    } else {
+        $kjort[] = 'kamp_mal finnes allerede';
+    }
+    $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES (1,'db_versjon','120')");
+    $db_versjon = 120;
+    echo "Migrering 1.2.0 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

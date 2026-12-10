@@ -9,6 +9,44 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.0.1 (10.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kamper: opprett kamp med motstander, generer rekker (samme algoritme som trening)</li>
+            <li>Registrer mål og assist per kamp (scorer, assist 1, assist 2, periode)</li>
+            <li>Kampstatistikk: antall kamper, mål, assist og totalpoeng per spiller</li>
+            <li>Standard treningssted: sett ett sted som standard, forhåndsvalgt ved ny trening/kamp</li>
+            <li>Sidemeny: ny seksjon «Kamper» med Kampoversikt og Kampstatistikk</li>
+            <li>Migrering 1.2.0: type- og motstander-kolonne på treninger, kamp_mal-tabell</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.0.0 (10.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spillerliste: Medspiller 1 tilbake i listen (begrenset til 135px)</li>
+            <li>Spillerliste: Navn-kolonne på to linjer (etternavn over fornavn) for smalere visning</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.9.9 (10.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spillerliste: Medspiller-kolonner fjernet fra lista (redigeres via spillerprofil)</li>
+            <li>Spillerliste: Deaktiver-knapp inline på samme linje som navn</li>
+            <li>Spillerliste: smalere visningsnavn-felt</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.9.8 (10.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spillerliste: filter bevares etter inline-endringer og ved navigering til/fra spillerprofil</li>
+            <li>Spillerliste: Medspiller-kolonner begrenset til 150px bredde</li>
+            <li>Spillerliste: sorterings-lenker bevarer nå filtertilstand</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v0.9.7 (09.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Rekker: kritisk bug fikset – spillere havnet alltid i ventesone (isset() vs array_key_exists() for null-slots)</li>

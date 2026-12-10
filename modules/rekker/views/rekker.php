@@ -181,10 +181,14 @@ require __DIR__ . '/../../../includes/header.php';
     <div class="sidetopp">
         <div>
             <h1 class="sidetopp__tittel">
-                Rekker – <?= h(dato_no($trening['dato'])) ?>
+                <?= (($trening['type'] ?? 'trening') === 'kamp') ? 'Kamp – ' : 'Rekker – ' ?><?= h(dato_no($trening['dato'])) ?>
                 <?php if ($trening['starttid']): ?> kl. <?= h(substr($trening['starttid'], 0, 5)) ?><?php endif; ?>
             </h1>
             <p style="color:var(--gra-600);font-size:0.9rem">
+                <?php if (($trening['type'] ?? 'trening') === 'kamp' && !empty($trening['motstander'])): ?>
+                    mot <strong><?= h($trening['motstander']) ?></strong>
+                    &nbsp;·&nbsp;
+                <?php endif; ?>
                 <?php if ($trening['sted_navn']): ?>
                     <?= h($trening['sted_navn']) ?>
                     <?php if ($trening['sted_adresse']): ?>
@@ -207,7 +211,12 @@ require __DIR__ . '/../../../includes/header.php';
             <?php if ($kopi_tekst): ?>
                 <button class="knapp knapp--sekunder" data-kopier-knapp>📋 Kopier rekker</button>
             <?php endif; ?>
-            <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
+            <?php if (($trening['type'] ?? 'trening') === 'kamp'): ?>
+                <a href="<?= url('rekker/kamp-maal') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--primaer">Registrer mål</a>
+                <a href="<?= url('rekker/kamper') ?>" class="knapp knapp--sekunder">← Kamper</a>
+            <?php else: ?>
+                <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
+            <?php endif; ?>
         </div>
     </div>
 

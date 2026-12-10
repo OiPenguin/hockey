@@ -254,6 +254,24 @@ $migreringer = [
             $pdo->exec('ALTER TABLE spillere ADD COLUMN adresse TEXT DEFAULT NULL');
         }
     ],
+    '1.2.0' => [
+        'Kamper: type/motstander på treninger, kamp_mal-tabell for mål og assist',
+        function(HockeyDb $pdo): void {
+            try { $pdo->exec("ALTER TABLE treninger ADD COLUMN type TEXT NOT NULL DEFAULT 'trening'"); } catch (Exception $e) {}
+            try { $pdo->exec("ALTER TABLE treninger ADD COLUMN motstander TEXT DEFAULT NULL"); } catch (Exception $e) {}
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS kamp_mal (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    trening_id  INTEGER NOT NULL REFERENCES treninger(id) ON DELETE CASCADE,
+                    spiller_id  INTEGER NOT NULL REFERENCES spillere(id)  ON DELETE CASCADE,
+                    assist1_id  INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+                    assist2_id  INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+                    periode     INTEGER DEFAULT NULL,
+                    opprettet   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+            ");
+        }
+    ],
 ];
 
 $pdo       = db();

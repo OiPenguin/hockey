@@ -5,6 +5,7 @@ krev_rolle(2);
 $pdo    = db();
 $lag_id = aktiv_lag_id();
 $feil   = [];
+$standard_sted_id = (int)innstilling('standard_sted_id', '0');
 
 // ── Slett sted ───────────────────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'slett') {
@@ -14,6 +15,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'sle
         $pdo->prepare('DELETE FROM steder WHERE id = ? AND (lag_id = ? OR lag_id IS NULL)')
             ->execute([$slett_id, $lag_id]);
         flash_sett('ok', 'Sted slettet. Treninger som brukte stedet har fått sted satt til –.');
+    }
+    redirect('admin/steder');
+}
+
+// ── Sett standard sted ───────────────────────────────────────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'sett_standard') {
+    csrf_verifiser();
+    $ny_std = (int)($_POST['sted_id'] ?? 0);
+    if ($ny_std) {
+        innstilling_sett('standard_sted_id', (string)$ny_std);
+        flash_sett('ok', 'Standard treningssted oppdatert.');
     }
     redirect('admin/steder');
 }
@@ -65,6 +77,7 @@ require __DIR__ . '/../../includes/header.php';
                             <th>Navn</th>
                             <th>Adresse</th>
                             <th style="text-align:center">Treninger</th>
+                            <th style="text-align:center">Standard</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -101,6 +114,18 @@ require __DIR__ . '/../../includes/header.php';
                             </td>
                             <td style="text-align:center;color:<?= (int)$st['antall_treninger'] > 0 ? 'var(--gra-700)' : 'var(--gra-400)' ?>">
                                 <?= (int)$st['antall_treninger'] ?>
+                            </td>
+                            <td style="text-align:center">
+                                <?php if ($st['id'] === $standard_sted_id): ?>
+                                    <span class="merke merke--ok">Standard</span>
+                                <?php else: ?>
+                                    <form method="POST" style="display:inline">
+                                        <?= csrf_felt() ?>
+                                        <input type="hidden" name="handling" value="sett_standard">
+                                        <input type="hidden" name="sted_id" value="<?= $st['id'] ?>">
+                                        <button type="submit" class="knapp knapp--sekunder knapp--liten">Sett standard</button>
+                                    </form>
+                                <?php endif; ?>
                             </td>
                             <td style="white-space:nowrap">
                                 <form method="POST" style="display:inline">

@@ -17,17 +17,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'sle
 }
 
 $stmt = $pdo->prepare(
-    'SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse,
+    "SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse,
             COUNT(d.id) AS antall_deltakere,
             tr.lag_a_maal, tr.lag_b_maal
      FROM treninger t
      LEFT JOIN steder s ON s.id = t.sted_id
      LEFT JOIN deltakelse d ON d.trening_id = t.id
      LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
-     WHERE t.lag_id = ?
+     WHERE t.lag_id = ? AND t.type = 'trening'
      GROUP BY t.id
      ORDER BY t.dato DESC, t.id DESC
-     LIMIT 20'
+     LIMIT 20"
 );
 $stmt->execute([aktiv_lag_id()]);
 $treninger = $stmt->fetchAll();
@@ -42,11 +42,12 @@ require __DIR__ . '/../../../includes/header.php';
         <div>
     <?php endif; ?>
     <div class="sidetopp">
-        <h1 class="sidetopp__tittel">Treninger og rekker</h1>
+        <h1 class="sidetopp__tittel">Treninger</h1>
         <div class="knapp-rad" style="margin-top:0">
             <?php if ($kan_redigere): ?>
                 <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
-                <a href="<?= url('rekker/sjekkinn') ?>" class="knapp knapp--aksent">Sjekkinn</a>
+                <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--aksent">+ Ny kamp</a>
+                <a href="<?= url('rekker/sjekkinn') ?>" class="knapp knapp--sekunder">Sjekkinn</a>
             <?php endif; ?>
             <a href="<?= url('rekker/statistikk') ?>" class="knapp knapp--sekunder">Statistikk</a>
         </div>

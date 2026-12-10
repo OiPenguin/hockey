@@ -46,17 +46,6 @@ $stmt = $pdo->prepare(
 $stmt->execute($params);
 $spillere = $stmt->fetchAll();
 
-$alle_spillernavn = [];
-$sn_stmt = $pdo->prepare(
-    'SELECT s.id, s.fornavn, s.etternavn FROM spillere s
-     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
-     WHERE s.aktiv = 1'
-);
-$sn_stmt->execute([$lag_id]);
-foreach ($sn_stmt->fetchAll() as $s) {
-    $alle_spillernavn[$s['id']] = $s['fornavn'] . ' ' . $s['etternavn'];
-}
-
 $hurtig_url = url('admin/spillere/hurtig');
 
 // Bygg tilbake-querystring for å bevare filter etter inline-endringer
@@ -132,14 +121,12 @@ require __DIR__ . '/../../includes/header.php';
                             <th>Posisjon</th>
                             <th><a href="<?= filter_url(['sorter'=>'nivaa','ret'=>$sorter_felt==='nivaa'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Nivå</a></th>
                             <th>Status</th>
-                            <th style="max-width:150px">Medspiller 1</th>
-                            <th style="max-width:150px">Medspiller 2</th>
                             <th></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($spillere)): ?>
-                            <tr><td colspan="8" style="color:var(--gra-400);text-align:center;padding:2rem">
+                            <tr><td colspan="6" style="color:var(--gra-400);text-align:center;padding:2rem">
                                 Ingen spillere registrert ennå.
                                 <a href="<?= url('admin/import') ?>">Importer spillere</a> eller
                                 <a href="<?= url('admin/spillere/rediger') ?>">legg til manuelt</a>.
@@ -147,18 +134,18 @@ require __DIR__ . '/../../includes/header.php';
                         <?php endif; ?>
                         <?php foreach ($spillere as $s): ?>
                             <tr>
-                                <td>
+                                <td style="white-space:nowrap">
                                     <strong><?= h($s['etternavn']) ?>, <?= h($s['fornavn']) ?></strong>
                                     <?php if (!$s['aktiv']): ?>
-                                        <span class="merke merke--gra" style="margin-left:0.4rem">Inaktiv</span>
+                                        <span class="merke merke--gra" style="margin-left:0.3rem;font-size:0.7rem">Inaktiv</span>
                                     <?php endif; ?>
-                                    <form method="POST" action="<?= $hurtig_url ?>" style="display:inline;margin-left:0.4rem">
+                                    <form method="POST" action="<?= $hurtig_url ?>" style="display:inline;margin-left:0.3rem">
                                         <?= csrf_felt() ?>
                                         <input type="hidden" name="id" value="<?= $s['id'] ?>">
                                         <input type="hidden" name="felt" value="aktiv">
                                         <input type="hidden" name="verdi" value="<?= $s['aktiv'] ? '0' : '1' ?>">
                                         <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
-                                        <button type="submit" class="knapp knapp--liten" style="font-size:0.7rem;padding:0.1rem 0.4rem;opacity:0.5" title="<?= $s['aktiv'] ? 'Deaktiver spiller' : 'Aktiver spiller' ?>">
+                                        <button type="submit" class="knapp knapp--liten" style="font-size:0.7rem;padding:0.1rem 0.4rem;opacity:0.4" title="<?= $s['aktiv'] ? 'Deaktiver spiller' : 'Aktiver spiller' ?>">
                                             <?= $s['aktiv'] ? 'Deaktiver' : 'Aktiver' ?>
                                         </button>
                                     </form>
@@ -172,6 +159,7 @@ require __DIR__ . '/../../includes/header.php';
                                         <input type="text" name="verdi" value="<?= h($s['visningsnavn'] ?? '') ?>"
                                                placeholder="–"
                                                class="hurtig-tekst"
+                                               style="width:85px"
                                                onblur="if(this.value !== this.defaultValue) this.form.submit()"
                                                onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}">
                                     </form>
@@ -217,36 +205,6 @@ require __DIR__ . '/../../includes/header.php';
                                             <option value="gjest" <?= $s['spillerstatus']==='gjest' ? 'selected' : '' ?>>Gjest</option>
                                             <option value="lagledelse" <?= $s['spillerstatus']==='lagledelse' ? 'selected' : '' ?>>Lagledelse</option>
                                             <option value="passiv" <?= $s['spillerstatus']==='passiv' ? 'selected' : '' ?>>Passiv</option>
-                                        </select>
-                                    </form>
-                                </td>
-                                <td style="max-width:150px">
-                                    <form method="POST" action="<?= $hurtig_url ?>">
-                                        <?= csrf_felt() ?>
-                                        <input type="hidden" name="id" value="<?= $s['id'] ?>">
-                                        <input type="hidden" name="felt" value="foretrukket_medspiller1">
-                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
-                                        <select name="verdi" onchange="this.form.submit()" class="hurtig-select" style="max-width:150px">
-                                            <option value="0">–</option>
-                                            <?php foreach ($alle_spillernavn as $sid => $snavn): ?>
-                                                <?php if ($sid === $s['id']) continue; ?>
-                                                <option value="<?= $sid ?>" <?= (int)$s['foretrukket_medspiller1'] === $sid ? 'selected' : '' ?>><?= h($snavn) ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </form>
-                                </td>
-                                <td style="max-width:150px">
-                                    <form method="POST" action="<?= $hurtig_url ?>">
-                                        <?= csrf_felt() ?>
-                                        <input type="hidden" name="id" value="<?= $s['id'] ?>">
-                                        <input type="hidden" name="felt" value="foretrukket_medspiller2">
-                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
-                                        <select name="verdi" onchange="this.form.submit()" class="hurtig-select" style="max-width:150px">
-                                            <option value="0">–</option>
-                                            <?php foreach ($alle_spillernavn as $sid => $snavn): ?>
-                                                <?php if ($sid === $s['id']) continue; ?>
-                                                <option value="<?= $sid ?>" <?= (int)$s['foretrukket_medspiller2'] === $sid ? 'selected' : '' ?>><?= h($snavn) ?></option>
-                                            <?php endforeach; ?>
                                         </select>
                                     </form>
                                 </td>

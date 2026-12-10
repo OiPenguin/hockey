@@ -24,6 +24,11 @@ if ($id) {
 }
 $er_ny = !$id;
 
+// Bevar filter-tilstand fra spillerlisten
+parse_str($_GET['tilbake'] ?? $_POST['tilbake'] ?? '', $tilbake_params);
+$safe_tilbake_qs = array_filter(array_intersect_key($tilbake_params, array_flip(['sorter', 'ret', 'inaktive', 'status', 'pos'])));
+$tilbake_url = 'admin/spillere' . ($safe_tilbake_qs ? '?' . http_build_query($safe_tilbake_qs) : '');
+
 $feil = [];
 $posisjon_navn = [
     'keeper'       => 'Keeper',
@@ -119,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             )->execute([...array_values($lag_sp), $id, $lag_id]);
             flash_sett('ok', 'Spiller oppdatert.');
         }
-        redirect('admin/spillere');
+        redirect($tilbake_url);
     }
 
     // Gjenfyll $spiller ved feil
@@ -164,6 +169,7 @@ require __DIR__ . '/../../includes/header.php';
 
             <form method="POST" class="kort">
                 <?= csrf_felt() ?>
+                <input type="hidden" name="tilbake" value="<?= h(http_build_query($safe_tilbake_qs)) ?>">
                 <?php if (!$er_ny): ?>
                     <input type="hidden" name="aktiv" value="<?= (int)($s['lag_aktiv'] ?? 1) ?>">
                 <?php else: ?>
@@ -277,7 +283,7 @@ require __DIR__ . '/../../includes/header.php';
 
                 <div class="knapp-rad">
                     <button type="submit" class="knapp knapp--primaer"><?= $er_ny ? 'Legg til spiller' : 'Lagre endringer' ?></button>
-                    <a href="<?= url('admin/spillere') ?>" class="knapp knapp--sekunder">Avbryt</a>
+                    <a href="<?= url($tilbake_url) ?>" class="knapp knapp--sekunder">Avbryt</a>
                 </div>
             </form>
         </div>

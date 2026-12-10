@@ -59,6 +59,15 @@ foreach ($sn_stmt->fetchAll() as $s) {
 
 $hurtig_url = url('admin/spillere/hurtig');
 
+// Bygg tilbake-querystring for å bevare filter etter inline-endringer
+$tilbake_qs = http_build_query(array_filter([
+    'sorter'   => $_GET['sorter']   ?? '',
+    'ret'      => $_GET['ret']      ?? '',
+    'inaktive' => isset($_GET['inaktive']) ? '1' : '',
+    'status'   => $_GET['status']   ?? '',
+    'pos'      => $_GET['pos']      ?? '',
+]));
+
 $sidetittel = 'Spillere';
 require __DIR__ . '/../../includes/header.php';
 ?>
@@ -75,8 +84,7 @@ require __DIR__ . '/../../includes/header.php';
             </div>
 
             <?php
-            // Bygg filterlenke med alle aktive GET-parametere unntatt det vi endrer
-            function filter_url(string $endre, string $verdi): string {
+            function filter_url(array|string $endre, string $verdi = ''): string {
                 $p = array_filter([
                     'sorter'   => $_GET['sorter']  ?? '',
                     'ret'      => $_GET['ret']     ?? '',
@@ -84,8 +92,11 @@ require __DIR__ . '/../../includes/header.php';
                     'status'   => $_GET['status']  ?? '',
                     'pos'      => $_GET['pos']     ?? '',
                 ]);
-                $p[$endre] = $verdi;
-                if ($p[$endre] === '') unset($p[$endre]);
+                $endringer = is_array($endre) ? $endre : [$endre => $verdi];
+                foreach ($endringer as $k => $v) {
+                    if ($v === '') unset($p[$k]);
+                    else $p[$k] = $v;
+                }
                 return url('admin/spillere') . ($p ? '?' . http_build_query($p) : '');
             }
             ?>
@@ -116,13 +127,13 @@ require __DIR__ . '/../../includes/header.php';
                 <table class="tabell">
                     <thead>
                         <tr>
-                            <th><a href="?sorter=etternavn&ret=<?= $sorter_felt === 'etternavn' && $sorter_ret === 'asc' ? 'desc' : 'asc' ?>">Navn</a></th>
+                            <th><a href="<?= filter_url(['sorter'=>'etternavn','ret'=>$sorter_felt==='etternavn'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Navn</a></th>
                             <th>Visningsnavn</th>
                             <th>Posisjon</th>
-                            <th><a href="?sorter=nivaa&ret=<?= $sorter_felt === 'nivaa' && $sorter_ret === 'asc' ? 'desc' : 'asc' ?>">Nivå</a></th>
+                            <th><a href="<?= filter_url(['sorter'=>'nivaa','ret'=>$sorter_felt==='nivaa'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Nivå</a></th>
                             <th>Status</th>
-                            <th>Medspiller 1</th>
-                            <th>Medspiller 2</th>
+                            <th style="max-width:150px">Medspiller 1</th>
+                            <th style="max-width:150px">Medspiller 2</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -146,6 +157,7 @@ require __DIR__ . '/../../includes/header.php';
                                         <input type="hidden" name="id" value="<?= $s['id'] ?>">
                                         <input type="hidden" name="felt" value="aktiv">
                                         <input type="hidden" name="verdi" value="<?= $s['aktiv'] ? '0' : '1' ?>">
+                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
                                         <button type="submit" class="knapp knapp--liten" style="font-size:0.7rem;padding:0.1rem 0.4rem;opacity:0.5" title="<?= $s['aktiv'] ? 'Deaktiver spiller' : 'Aktiver spiller' ?>">
                                             <?= $s['aktiv'] ? 'Deaktiver' : 'Aktiver' ?>
                                         </button>
@@ -156,6 +168,7 @@ require __DIR__ . '/../../includes/header.php';
                                         <?= csrf_felt() ?>
                                         <input type="hidden" name="id" value="<?= $s['id'] ?>">
                                         <input type="hidden" name="felt" value="visningsnavn">
+                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
                                         <input type="text" name="verdi" value="<?= h($s['visningsnavn'] ?? '') ?>"
                                                placeholder="–"
                                                class="hurtig-tekst"
@@ -168,6 +181,7 @@ require __DIR__ . '/../../includes/header.php';
                                         <?= csrf_felt() ?>
                                         <input type="hidden" name="id" value="<?= $s['id'] ?>">
                                         <input type="hidden" name="felt" value="posisjon1">
+                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
                                         <select name="verdi" onchange="this.form.submit()" class="hurtig-select hurtig-select--pos">
                                             <?php foreach ($pos_labels as $val => $label): ?>
                                                 <option value="<?= h($val) ?>" <?= ($s['posisjon1'] ?? '') === $val ? 'selected' : '' ?>><?= h($label) ?></option>
@@ -181,6 +195,7 @@ require __DIR__ . '/../../includes/header.php';
                                         <?= csrf_felt() ?>
                                         <input type="hidden" name="id" value="<?= $s['id'] ?>">
                                         <input type="hidden" name="felt" value="nivaa">
+                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
                                         <span class="nivaa-stolper" aria-hidden="true">
                                             <?php for ($i = 1; $i <= 10; $i++): ?>
                                                 <span class="nivaa-stolper__stav <?= $i <= $n ? 'nivaa-stolper__stav--aktiv' : '' ?>"
@@ -196,6 +211,7 @@ require __DIR__ . '/../../includes/header.php';
                                         <?= csrf_felt() ?>
                                         <input type="hidden" name="id" value="<?= $s['id'] ?>">
                                         <input type="hidden" name="felt" value="spillerstatus">
+                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
                                         <select name="verdi" onchange="this.form.submit()" class="hurtig-select hurtig-select--<?= h($s['spillerstatus']) ?>">
                                             <option value="lag" <?= $s['spillerstatus']==='lag' ? 'selected' : '' ?>>Lag</option>
                                             <option value="gjest" <?= $s['spillerstatus']==='gjest' ? 'selected' : '' ?>>Gjest</option>
@@ -204,12 +220,13 @@ require __DIR__ . '/../../includes/header.php';
                                         </select>
                                     </form>
                                 </td>
-                                <td>
+                                <td style="max-width:150px">
                                     <form method="POST" action="<?= $hurtig_url ?>">
                                         <?= csrf_felt() ?>
                                         <input type="hidden" name="id" value="<?= $s['id'] ?>">
                                         <input type="hidden" name="felt" value="foretrukket_medspiller1">
-                                        <select name="verdi" onchange="this.form.submit()" class="hurtig-select">
+                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
+                                        <select name="verdi" onchange="this.form.submit()" class="hurtig-select" style="max-width:150px">
                                             <option value="0">–</option>
                                             <?php foreach ($alle_spillernavn as $sid => $snavn): ?>
                                                 <?php if ($sid === $s['id']) continue; ?>
@@ -218,12 +235,13 @@ require __DIR__ . '/../../includes/header.php';
                                         </select>
                                     </form>
                                 </td>
-                                <td>
+                                <td style="max-width:150px">
                                     <form method="POST" action="<?= $hurtig_url ?>">
                                         <?= csrf_felt() ?>
                                         <input type="hidden" name="id" value="<?= $s['id'] ?>">
                                         <input type="hidden" name="felt" value="foretrukket_medspiller2">
-                                        <select name="verdi" onchange="this.form.submit()" class="hurtig-select">
+                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
+                                        <select name="verdi" onchange="this.form.submit()" class="hurtig-select" style="max-width:150px">
                                             <option value="0">–</option>
                                             <?php foreach ($alle_spillernavn as $sid => $snavn): ?>
                                                 <?php if ($sid === $s['id']) continue; ?>
@@ -233,7 +251,7 @@ require __DIR__ . '/../../includes/header.php';
                                     </form>
                                 </td>
                                 <td>
-                                    <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $s['id'] ?>" class="knapp knapp--sekunder knapp--liten">Rediger</a>
+                                    <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $s['id'] ?><?= $tilbake_qs ? '&tilbake=' . urlencode($tilbake_qs) : '' ?>" class="knapp knapp--sekunder knapp--liten">Rediger</a>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

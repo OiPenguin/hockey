@@ -7,10 +7,6 @@ $lag_id = aktiv_lag_id();
 $lag    = aktiv_lag();
 
 // Sjekk status for hvert steg
-$ant_spillere = (int)$pdo->prepare('SELECT COUNT(*) FROM lag_spillere WHERE lag_id = ? AND aktiv = 1')
-    ->execute([$lag_id]) ? (int)$pdo->prepare('SELECT COUNT(*) FROM lag_spillere WHERE lag_id = ? AND aktiv = 1')
-    ->execute([$lag_id]) : 0;
-
 $sp_stmt = $pdo->prepare('SELECT COUNT(*) FROM lag_spillere WHERE lag_id = ? AND aktiv = 1');
 $sp_stmt->execute([$lag_id]);
 $ant_spillere = (int)$sp_stmt->fetchColumn();

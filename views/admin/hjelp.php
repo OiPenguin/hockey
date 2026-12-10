@@ -265,7 +265,7 @@ require __DIR__ . '/../../includes/header.php';
                             <thead><tr><th>Tabell</th><th style="text-align:right">Rader</th></tr></thead>
                             <tbody>
                                 <?php foreach ($tabell_rader as $navn => $ant): ?>
-                                <tr><td><?= h($navn) ?></td><td style="text-align:right"><?= is_int($ant) ? number_format($ant, 0, ',', '\u{202F}') : $ant ?></td></tr>
+                                <tr><td><?= h($navn) ?></td><td style="text-align:right"><?= is_int($ant) ? number_format($ant, 0, ',', "\u{202F}") : $ant ?></td></tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>

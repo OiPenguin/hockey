@@ -1,6 +1,14 @@
 <?php
 declare(strict_types=1);
-$aktiv_rute = trim($_GET['rute'] ?? '', '/');
+$aktiv_rute_raw = trim($_GET['rute'] ?? '', '/');
+$lag_slug = aktiv_lag()['slug'] ?? '';
+if ($lag_slug && str_starts_with($aktiv_rute_raw, $lag_slug . '/')) {
+    $aktiv_rute = substr($aktiv_rute_raw, strlen($lag_slug) + 1);
+} elseif ($aktiv_rute_raw === $lag_slug) {
+    $aktiv_rute = '';
+} else {
+    $aktiv_rute = $aktiv_rute_raw;
+}
 
 if (!function_exists('sidemeny_lenke')) {
     function sidemeny_lenke(string $rute, string $tittel): void {

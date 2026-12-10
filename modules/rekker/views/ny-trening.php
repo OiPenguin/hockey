@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $handling = $_POST['handling'] ?? 'opprett';
 
-    $type      = $_POST['type'] === 'kamp' ? 'kamp' : 'trening';
+    $type      = ($_POST['type'] ?? '') === 'kamp' ? 'kamp' : 'trening';
     $dato      = trim($_POST['dato']      ?? '');
     $starttid  = trim($_POST['starttid']  ?? '');
     $sluttid   = trim($_POST['sluttid']   ?? '');

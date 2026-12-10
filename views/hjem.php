@@ -10,20 +10,23 @@ $slogan    = innstilling('slogan', '');
 $pdo       = db();
 $lag_id    = aktiv_lag_id();
 
-// Hent siste 3 treninger for offentlig visning
-$siste_stmt = $pdo->prepare(
-    "SELECT t.dato, t.starttid, t.type, t.motstander, s.navn AS sted_navn,
-            COUNT(d.id) AS antall
-     FROM treninger t
-     LEFT JOIN steder s ON s.id = t.sted_id
-     LEFT JOIN deltakelse d ON d.trening_id = t.id
-     WHERE t.lag_id = ?
-     GROUP BY t.id
-     ORDER BY t.dato DESC
-     LIMIT 3"
-);
-$siste_stmt->execute([$lag_id]);
-$siste = $siste_stmt->fetchAll();
+// Hent siste 3 treninger – kun for innloggede
+$siste = [];
+if (er_innlogget()) {
+    $siste_stmt = $pdo->prepare(
+        "SELECT t.dato, t.starttid, t.type, t.motstander, s.navn AS sted_navn,
+                COUNT(d.id) AS antall
+         FROM treninger t
+         LEFT JOIN steder s ON s.id = t.sted_id
+         LEFT JOIN deltakelse d ON d.trening_id = t.id
+         WHERE t.lag_id = ?
+         GROUP BY t.id
+         ORDER BY t.dato DESC
+         LIMIT 3"
+    );
+    $siste_stmt->execute([$lag_id]);
+    $siste = $siste_stmt->fetchAll();
+}
 
 $sidetittel = $sidenavn;
 require __DIR__ . '/../includes/header.php';

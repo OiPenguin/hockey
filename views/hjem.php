@@ -5,10 +5,12 @@ if (er_innlogget() && har_rolle(2)) {
     redirect('admin');
 }
 
-$sidenavn  = innstilling('sitenavn', 'Hockey-app');
-$slogan    = innstilling('slogan', '');
-$pdo       = db();
-$lag_id    = aktiv_lag_id();
+$sidenavn    = innstilling('sitenavn', 'Hockey-app');
+$slogan      = innstilling('slogan', '');
+$pdo         = db();
+$lag_id      = aktiv_lag_id();
+$redir_param = $_GET['redir'] ?? '';
+$logg_inn_url = $logg_inn_url . ($redir_param ? '?redir=' . urlencode($redir_param) : '');
 
 // Hent siste 3 treninger – kun for innloggede
 $siste = [];
@@ -43,7 +45,7 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
 
         <?php if (!er_innlogget()): ?>
-            <a href="<?= url('logg-inn') ?>" class="knapp knapp--primaer knapp--stor" style="margin-top:0.5rem">Logg inn</a>
+            <a href="<?= $logg_inn_url ?>" class="knapp knapp--primaer knapp--stor" style="margin-top:0.5rem">Logg inn</a>
         <?php else: ?>
             <div class="knapp-rad" style="justify-content:center;margin-top:0.5rem">
                 <?php foreach (last_moduler() as $id => $modul): ?>
@@ -140,7 +142,7 @@ require __DIR__ . '/../includes/header.php';
         <?php if (!er_innlogget()): ?>
         <div style="text-align:center;padding:2rem 0">
             <p style="color:var(--gra-500);margin-bottom:1rem">Administrasjon krever innlogging</p>
-            <a href="<?= url('logg-inn') ?>" class="knapp knapp--primaer">Logg inn</a>
+            <a href="<?= $logg_inn_url ?>" class="knapp knapp--primaer">Logg inn</a>
         </div>
         <?php endif; ?>
 

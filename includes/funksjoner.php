@@ -143,7 +143,7 @@ function har_rolle(int $krev): bool {
 
 function krev_rolle(int $krev): void {
     if (!er_innlogget()) {
-        header('Location: ' . url(''));
+        header('Location: ' . url('') . '?redir=' . urlencode($_SERVER['REQUEST_URI']));
         exit;
     }
     if (!har_rolle($krev)) {

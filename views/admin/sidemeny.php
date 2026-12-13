@@ -31,6 +31,7 @@ if (!function_exists('sidemeny_lenke')) {
     <div class="admin-sidemeny__seksjon">Spillere</div>
     <?php sidemeny_lenke('admin/spillere', 'Spillerliste'); ?>
     <?php sidemeny_lenke('admin/import',   'Importer spillere'); ?>
+    <?php sidemeny_lenke('admin/spond',    'Spond-integrasjon'); ?>
     <?php sidemeny_lenke('admin/del',      'Del med spillere'); ?>
     <?php sidemeny_lenke('admin/steder',   'Treningssteder'); ?>
 

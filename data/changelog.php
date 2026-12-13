@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.0.7 (13.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond-integrasjon: hent gruppemedlemmer fra Spond og importer som spillere</li>
+            <li>Spond-innstillinger lagres per lag (e-post og passord)</li>
+            <li>Test tilkobling og se tilgjengelige Spond-grupper direkte i adminpanelet</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.0.6 (10.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spillerprofil: «Forrige» og «Neste»-knapper som lagrer og navigerer mellom spillere</li>

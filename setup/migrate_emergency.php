@@ -301,6 +301,19 @@ if ($db_versjon < 120) {
     echo "Migrering 1.2.0 ferdig.\n";
 }
 
+// --- Migrering 1.3.0 (versjon 130) ---
+if ($db_versjon < 130) {
+    if (!$kolonne_finnes('spillere', 'spond_id')) {
+        $run('spillere.spond_id', "ALTER TABLE spillere ADD COLUMN spond_id TEXT DEFAULT NULL");
+    } else {
+        $kjort[] = 'spillere.spond_id finnes allerede';
+    }
+    $run('idx_spillere_spond_id', "CREATE INDEX IF NOT EXISTS idx_spillere_spond_id ON spillere(spond_id)");
+    $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES (1,'db_versjon','130')");
+    $db_versjon = 130;
+    echo "Migrering 1.3.0 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

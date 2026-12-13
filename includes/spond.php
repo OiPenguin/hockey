@@ -79,6 +79,8 @@ class SpondKlient
         $headers = [
             'Content-Type: application/json',
             'Accept: application/json',
+            'Accept-Language: nb-NO, nb;q=0.9',
+            'X-Spond-APP-VERSION: 10.11.0',
         ];
         if ($medToken && $this->token) {
             $headers[] = 'auth: ' . $this->token;

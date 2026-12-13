@@ -18,6 +18,57 @@ $handling = $_POST['handling'] ?? '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
 
+    if ($handling === 'auto_koble') {
+        $klient_ak = spond_klient_innlogget();
+        if (!$klient_ak) {
+            flash_sett('feil', 'Spond-innlogging feilet.');
+            redirect('admin/spond-sync');
+        }
+        $gruppe_ak = $klient_ak->hentGruppeDetaljer($gruppe_id);
+        $koblet = 0;
+        foreach ($gruppe_ak['members'] ?? [] as $m) {
+            $profil_id = $m['profile']['id'] ?? $m['id'] ?? null;
+            if (!$profil_id) continue;
+            // Hopp over allerede-koblede
+            $chk = $pdo->prepare('SELECT id FROM spillere WHERE spond_id = ?');
+            $chk->execute([$profil_id]);
+            if ($chk->fetchColumn()) continue;
+
+            $fn   = trim($m['profile']['firstName'] ?? $m['firstName'] ?? '');
+            $en   = trim($m['profile']['lastName']  ?? $m['lastName']  ?? '');
+            $ep   = trim($m['profile']['email']     ?? $m['email']     ?? '');
+            $match = null;
+
+            // 1. E-post-match
+            if ($ep) {
+                $s = $pdo->prepare(
+                    'SELECT s.id FROM spillere s
+                     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+                     WHERE s.epost = ? AND s.aktiv = 1 AND s.spond_id IS NULL LIMIT 1'
+                );
+                $s->execute([$lag_id, $ep]);
+                $match = $s->fetchColumn() ?: null;
+            }
+            // 2. Navne-match (eksakt)
+            if (!$match && $fn && $en) {
+                $s = $pdo->prepare(
+                    'SELECT s.id FROM spillere s
+                     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+                     WHERE s.fornavn = ? AND s.etternavn = ? AND s.aktiv = 1 AND s.spond_id IS NULL LIMIT 1'
+                );
+                $s->execute([$lag_id, $fn, $en]);
+                $match = $s->fetchColumn() ?: null;
+            }
+            if ($match) {
+                $pdo->prepare('UPDATE spillere SET spond_id = ? WHERE id = ?')
+                    ->execute([$profil_id, $match]);
+                $koblet++;
+            }
+        }
+        flash_sett('ok', "Auto-kobling fullført: $koblet spillere koblet til Spond-ID.");
+        redirect('admin/spond-sync');
+    }
+
     if ($handling === 'godkjenn_ny') {
         $fornavn   = trim($_POST['fornavn']      ?? '');
         $etternavn = trim($_POST['etternavn']     ?? '');
@@ -195,12 +246,21 @@ require __DIR__ . '/../../includes/header.php';
             <!-- Nye i Spond -->
             <?php if (!empty($nye)): ?>
             <div class="kort" style="margin-bottom:1.5rem">
-                <div class="kort__tittel" style="display:flex;align-items:center;gap:0.5rem">
+                <div class="kort__tittel" style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
                     Nye i Spond
                     <span class="merke merke--ok"><?= count($nye) ?></span>
+                    <form method="POST" style="margin-left:auto">
+                        <?= csrf_felt() ?>
+                        <input type="hidden" name="handling" value="auto_koble">
+                        <button class="knapp knapp--sekunder knapp--liten" type="submit"
+                                title="Kobler automatisk mot eksisterende spillere via e-post eller navn">
+                            Auto-koble eksisterende
+                        </button>
+                    </form>
                 </div>
                 <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1rem">
                     Disse finnes i Spond-gruppen men ikke i spillerlisten (uten Spond-ID-kobling).
+                    Bruk «Auto-koble» for å matche mot allerede importerte spillere via e-post eller navn.
                 </p>
                 <?php foreach ($nye as $m): ?>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0.6rem 0;border-top:1px solid var(--gra-200);flex-wrap:wrap">

@@ -45,6 +45,7 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute($params);
 $spillere = $stmt->fetchAll();
+$ids_param = implode(',', array_column($spillere, 'id'));
 
 $alle_spillernavn = [];
 $sn_stmt = $pdo->prepare(
@@ -237,7 +238,7 @@ require __DIR__ . '/../../includes/header.php';
                                     </form>
                                 </td>
                                 <td>
-                                    <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $s['id'] ?><?= $tilbake_qs ? '&tilbake=' . urlencode($tilbake_qs) : '' ?>" class="knapp knapp--sekunder knapp--liten">Rediger</a>
+                                    <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $s['id'] ?><?= $tilbake_qs ? '&tilbake=' . urlencode($tilbake_qs) : '' ?><?= $ids_param ? '&ids=' . urlencode($ids_param) : '' ?>" class="knapp knapp--sekunder knapp--liten">Rediger</a>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

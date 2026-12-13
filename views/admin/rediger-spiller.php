@@ -29,6 +29,23 @@ parse_str($_GET['tilbake'] ?? $_POST['tilbake'] ?? '', $tilbake_params);
 $safe_tilbake_qs = array_filter(array_intersect_key($tilbake_params, array_flip(['sorter', 'ret', 'inaktive', 'status', 'pos'])));
 $tilbake_url = 'admin/spillere' . ($safe_tilbake_qs ? '?' . http_build_query($safe_tilbake_qs) : '');
 
+// Navigasjons-kontekst (forrige/neste gjennom filtrert liste)
+$ids_raw   = $_GET['ids'] ?? $_POST['ids'] ?? '';
+$ids       = $ids_raw ? array_values(array_filter(array_map('intval', explode(',', $ids_raw)))) : [];
+$nav_pos   = $ids ? array_search($id, $ids) : false;
+$prev_id   = ($nav_pos !== false && $nav_pos > 0)                ? $ids[$nav_pos - 1] : null;
+$next_id   = ($nav_pos !== false && $nav_pos < count($ids) - 1)  ? $ids[$nav_pos + 1] : null;
+$ids_param = implode(',', $ids);
+
+// Filter-beskrivelse for visning
+$filter_etiketter = [];
+$_status_labels = ['lag' => 'Lag', 'gjest' => 'Gjest', 'passiv' => 'Passiv', 'lagledelse' => 'Lagledelse'];
+$_pos_labels    = ['keeper' => 'Keeper', 'venstre_wing' => 'V-ving', 'senter' => 'Senter',
+                   'hoeyre_wing' => 'H-ving', 'venstre_back' => 'V-back', 'hoeyre_back' => 'H-back'];
+if (!empty($safe_tilbake_qs['status']))   $filter_etiketter[] = 'Status: ' . ($_status_labels[$safe_tilbake_qs['status']] ?? $safe_tilbake_qs['status']);
+if (!empty($safe_tilbake_qs['pos']))      $filter_etiketter[] = 'Posisjon: ' . ($_pos_labels[$safe_tilbake_qs['pos']] ?? $safe_tilbake_qs['pos']);
+if (!empty($safe_tilbake_qs['inaktive'])) $filter_etiketter[] = 'Inkl. inaktive';
+
 $feil = [];
 $posisjon_navn = [
     'keeper'       => 'Keeper',
@@ -122,6 +139,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  foretrukket_medspiller1=?, foretrukket_medspiller2=?, spillerstatus=?, bruker_id=?, aktiv=?
                  WHERE spiller_id=? AND lag_id=?'
             )->execute([...array_values($lag_sp), $id, $lag_id]);
+            $navigate_to = (int)($_POST['navigate_to'] ?? 0);
+            if ($navigate_to && in_array($navigate_to, $ids, true)) {
+                $nav_qs = http_build_query(array_filter([
+                    'id'      => $navigate_to,
+                    'ids'     => $ids_param,
+                    'tilbake' => http_build_query($safe_tilbake_qs),
+                ]));
+                redirect('admin/spillere/rediger?' . $nav_qs);
+            }
             flash_sett('ok', 'Spiller oppdatert.');
         }
         redirect($tilbake_url);
@@ -161,6 +187,24 @@ require __DIR__ . '/../../includes/header.php';
                 <?php endif; ?>
             </div>
 
+            <?php if (!$er_ny && $ids): ?>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;padding:0.5rem 0.75rem;background:var(--gra-50,#f4f6f8);border:1px solid var(--gra-200);border-radius:var(--radius-s);flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+                    <?php if ($filter_etiketter): ?>
+                        <span style="font-size:0.8rem;color:var(--gra-500)">Filter:</span>
+                        <?php foreach ($filter_etiketter as $e): ?>
+                            <span class="merke"><?= h($e) ?></span>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <span style="font-size:0.8rem;color:var(--gra-400)">Alle spillere</span>
+                    <?php endif; ?>
+                </div>
+                <?php if ($nav_pos !== false): ?>
+                    <span style="font-size:0.8rem;color:var(--gra-500)"><?= ($nav_pos + 1) ?> av <?= count($ids) ?></span>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
             <?php if (!empty($feil)): ?>
                 <div class="melding melding--feil">
                     <?php foreach ($feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
@@ -170,6 +214,7 @@ require __DIR__ . '/../../includes/header.php';
             <form method="POST" class="kort">
                 <?= csrf_felt() ?>
                 <input type="hidden" name="tilbake" value="<?= h(http_build_query($safe_tilbake_qs)) ?>">
+                <input type="hidden" name="ids" value="<?= h($ids_param) ?>">
                 <?php if (!$er_ny): ?>
                     <input type="hidden" name="aktiv" value="<?= (int)($s['lag_aktiv'] ?? 1) ?>">
                 <?php else: ?>
@@ -282,7 +327,13 @@ require __DIR__ . '/../../includes/header.php';
                 </div>
 
                 <div class="knapp-rad">
+                    <?php if (!$er_ny && $prev_id): ?>
+                        <button type="submit" name="navigate_to" value="<?= $prev_id ?>" class="knapp knapp--sekunder">← Forrige</button>
+                    <?php endif; ?>
                     <button type="submit" class="knapp knapp--primaer"><?= $er_ny ? 'Legg til spiller' : 'Lagre endringer' ?></button>
+                    <?php if (!$er_ny && $next_id): ?>
+                        <button type="submit" name="navigate_to" value="<?= $next_id ?>" class="knapp knapp--sekunder">Neste →</button>
+                    <?php endif; ?>
                     <a href="<?= url($tilbake_url) ?>" class="knapp knapp--sekunder">Avbryt</a>
                 </div>
             </form>

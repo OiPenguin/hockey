@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.0.8 (13.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond-integrasjon: oppdatert til nytt API (auth2/login, Bearer-token)</li>
+            <li>Spond-passord krypteres med AES-256 i databasen, kan ikke leses tilbake</li>
+            <li>Vis/skjul-knapp på passord-feltet under inntasting</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.0.7 (13.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond-integrasjon: hent gruppemedlemmer fra Spond og importer som spillere</li>

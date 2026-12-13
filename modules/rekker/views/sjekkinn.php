@@ -2,6 +2,8 @@
 declare(strict_types=1);
 krev_rolle(2);
 
+require_once __DIR__ . '/../../../includes/spond.php';
+
 $pdo = db();
 $lag_id = aktiv_lag_id();
 $trening_id = (int)($_GET['trening_id'] ?? 0);
@@ -31,7 +33,39 @@ if ($trening_id) {
     $trening = $stmt->fetch();
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id) {
+$handling = $_POST['handling'] ?? '';
+
+// Spond-arrangement: importer påmeldte som deltakere
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id && $handling === 'spond_importer') {
+    csrf_verifiser();
+    $hendelse_id = trim($_POST['hendelse_id'] ?? '');
+    $klient_sj   = spond_klient_innlogget();
+    if ($hendelse_id && $klient_sj) {
+        $hendelse  = $klient_sj->hentHendelse($hendelse_id);
+        $pid_liste = $hendelse['responses']['acceptedIds'] ?? [];
+        $spiller_ids = [];
+        foreach ($pid_liste as $pid) {
+            $s = $pdo->prepare(
+                'SELECT s.id FROM spillere s
+                 JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+                 WHERE s.spond_id = ? AND s.aktiv = 1 AND ls.aktiv = 1 LIMIT 1'
+            );
+            $s->execute([$lag_id, $pid]);
+            $sid = $s->fetchColumn();
+            if ($sid) $spiller_ids[] = (int)$sid;
+        }
+        $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ?')->execute([$trening_id]);
+        $ins = $pdo->prepare('INSERT INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
+        foreach ($spiller_ids as $sid) $ins->execute([$trening_id, $sid]);
+        $pdo->prepare('DELETE FROM rekker WHERE trening_id = ?')->execute([$trening_id]);
+        flash_sett('ok', count($spiller_ids) . ' spillere importert fra Spond-arrangement. Lagrede rekker er nullstilt.');
+    } else {
+        flash_sett('feil', 'Spond-arrangement ikke funnet eller innlogging feilet.');
+    }
+    redirect('rekker/sjekkinn?trening_id=' . $trening_id);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id && $handling !== 'spond_importer') {
     csrf_verifiser();
     $valgte = array_map('intval', $_POST['spillere'] ?? []);
     $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ?')->execute([$trening_id]);
@@ -113,6 +147,58 @@ require __DIR__ . '/../../../includes/header.php';
             Ingen trening funnet. <a href="<?= url('rekker/ny') ?>">Opprett en ny trening</a> for å komme i gang.
         </div>
     <?php else: ?>
+
+    <!-- Hent påmeldte fra Spond API -->
+    <?php if (innstilling('spond_gruppe_id', '')): ?>
+    <details id="spond-api-panel" <?= isset($_GET['spond_vis']) ? 'open' : '' ?> style="margin-bottom:1.5rem">
+        <summary style="cursor:pointer;font-weight:600;padding:0.5rem 0;color:var(--farge-primaer)">
+            🔗 Hent påmeldte fra Spond-arrangement
+        </summary>
+        <div class="kort" style="margin-top:0.75rem">
+            <?php if (!isset($_GET['spond_vis'])): ?>
+                <a href="<?= url('rekker/sjekkinn') ?>?trening_id=<?= $trening_id ?>&spond_vis=1"
+                   class="knapp knapp--sekunder">Last inn arrangement</a>
+                <span style="color:var(--gra-600);font-size:0.85rem;margin-left:0.75rem">
+                    Henter direkte fra Spond-API
+                </span>
+            <?php else:
+                $spond_klient_sj = spond_klient_innlogget();
+                $spond_hendelser = $spond_klient_sj
+                    ? $spond_klient_sj->hentHendelser(innstilling('spond_gruppe_id', ''), 10)
+                    : [];
+            ?>
+                <?php if (!$spond_klient_sj): ?>
+                    <p style="color:var(--farge-adv)">Spond-innlogging feilet. Sjekk innstillingene.</p>
+                <?php elseif (empty($spond_hendelser)): ?>
+                    <p style="color:var(--gra-600)">Ingen kommende arrangement funnet i Spond.</p>
+                <?php else: ?>
+                    <div style="display:flex;flex-direction:column">
+                    <?php foreach ($spond_hendelser as $h):
+                        $h_dato   = substr($h['startTimestamp'] ?? '', 0, 10);
+                        $h_tittel = $h['heading'] ?? '(uten tittel)';
+                        $h_ant    = count($h['responses']['acceptedIds'] ?? []);
+                    ?>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0.5rem 0;border-bottom:1px solid var(--gra-200)">
+                        <div>
+                            <strong><?= h($h_tittel) ?></strong>
+                            <span style="color:var(--gra-600);font-size:0.85rem;margin-left:0.5rem">
+                                <?= h(dato_no($h_dato)) ?> &middot; <?= $h_ant ?> påmeldte
+                            </span>
+                        </div>
+                        <form method="POST" style="flex-shrink:0">
+                            <?= csrf_felt() ?>
+                            <input type="hidden" name="handling"    value="spond_importer">
+                            <input type="hidden" name="hendelse_id" value="<?= h($h['id']) ?>">
+                            <button class="knapp knapp--primaer knapp--liten" type="submit">Importer</button>
+                        </form>
+                    </div>
+                    <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+    </details>
+    <?php endif; ?>
 
     <!-- Lim inn fra Spond -->
     <details id="spond-panel" style="margin-bottom:1.5rem">

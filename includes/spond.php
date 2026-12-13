@@ -8,10 +8,10 @@ declare(strict_types=1);
 class SpondKlient
 {
     private const BASE = 'https://api.spond.com/core/v1/';
-    private string $token   = '';
-    public  string $sisteRaaSvar   = '';
-    public  int    $sisteHttpKode  = 0;
-    public  string $sisteFeil      = '';
+    private string $token        = '';
+    public  string $sisteRaaSvar = '';
+    public  int    $sisteHttpKode = 0;
+    public  string $sisteFeil    = '';
 
     public function loggInn(string $epost, string $passord): bool
     {
@@ -30,39 +30,60 @@ class SpondKlient
         return $this->kall('GET', 'groups') ?? [];
     }
 
-    public function hentMedlemmer(string $gruppeId): array
+    /** Henter én gruppe (med subGroups og members) fra listen. */
+    public function hentGruppeDetaljer(string $gruppeId): ?array
     {
-        $grupper = $this->hentGrupper();
-        foreach ($grupper as $g) {
-            if (($g['id'] ?? '') === $gruppeId) {
-                return $g['members'] ?? [];
-            }
+        foreach ($this->hentGrupper() as $g) {
+            if (($g['id'] ?? '') === $gruppeId) return $g;
         }
-        return [];
+        return null;
     }
 
+    public function hentMedlemmer(string $gruppeId): array
+    {
+        return $this->hentGruppeDetaljer($gruppeId)['members'] ?? [];
+    }
+
+    /**
+     * Returnerer kommende hendelser for gruppen.
+     * Hvert element har id, heading, startTimestamp, responses.acceptedIds m.m.
+     */
     public function hentHendelser(string $gruppeId, int $maks = 20): array
     {
         return $this->kall('GET', 'sponds', [
-            'max'     => $maks,
-            'groupId' => $gruppeId,
-            'order'   => 'desc',
+            'max'       => $maks,
+            'groupId'   => $gruppeId,
+            'scheduled' => 'true',
+            'order'     => 'asc',
         ]) ?? [];
     }
 
-    public function hentDeltakere(string $hendelsesId): array
+    /** Henter full hendelse inkl. responses.acceptedIds. */
+    public function hentHendelse(string $hendelsesId): ?array
     {
-        $svar = $this->kall('GET', "sponds/{$hendelsesId}/responses") ?? [];
-        $ut   = ['accepted' => [], 'declined' => [], 'unanswered' => []];
-        foreach ($svar as $r) {
-            $status = match($r['status'] ?? '') {
-                'accepted'  => 'accepted',
-                'declined'  => 'declined',
-                default     => 'unanswered',
-            };
-            $ut[$status][] = $r;
+        return $this->kall('GET', "sponds/{$hendelsesId}");
+    }
+
+    /**
+     * Bygger kart: Spond-profil-ID → ['fornavn', 'etternavn', 'epost', 'profil_id', 'undergrupper']
+     */
+    public function byggProfilKart(string $gruppeId): array
+    {
+        $gruppe = $this->hentGruppeDetaljer($gruppeId);
+        if (!$gruppe) return [];
+        $kart = [];
+        foreach ($gruppe['members'] ?? [] as $m) {
+            $profil_id = $m['profile']['id'] ?? $m['id'] ?? null;
+            if (!$profil_id) continue;
+            $kart[$profil_id] = [
+                'fornavn'      => $m['profile']['firstName'] ?? $m['firstName'] ?? '',
+                'etternavn'    => $m['profile']['lastName']  ?? $m['lastName']  ?? '',
+                'epost'        => $m['profile']['email']     ?? $m['email']     ?? '',
+                'profil_id'    => $profil_id,
+                'undergrupper' => $m['subGroupIds'] ?? [],
+            ];
         }
-        return $ut;
+        return $kart;
     }
 
     private function kall(
@@ -99,7 +120,7 @@ class SpondKlient
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
         }
 
-        $raa              = curl_exec($ch);
+        $raa                 = curl_exec($ch);
         $this->sisteHttpKode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $this->sisteFeil     = curl_error($ch);
         curl_close($ch);
@@ -109,7 +130,37 @@ class SpondKlient
         return json_decode($raa, true);
     }
 
-    public function harToken(): bool   { return $this->token !== ''; }
+    public function harToken(): bool    { return $this->token !== ''; }
     public function hentToken(): string { return $this->token; }
     public function settToken(string $t): void { $this->token = $t; }
+}
+
+function spond_krypter(string $klartekst): string
+{
+    $nokkel = substr(hash('sha256', APP_SECRET . 'spond'), 0, 32);
+    $iv     = random_bytes(16);
+    $krypt  = openssl_encrypt($klartekst, 'aes-256-cbc', $nokkel, OPENSSL_RAW_DATA, $iv);
+    return base64_encode($iv) . ':' . base64_encode($krypt);
+}
+
+function spond_dekrypter(string $lagret): string
+{
+    if (!str_contains($lagret, ':')) return $lagret;
+    [$iv_b64, $krypt_b64] = explode(':', $lagret, 2);
+    $iv    = base64_decode($iv_b64);
+    $krypt = base64_decode($krypt_b64);
+    if (!$iv || !$krypt) return '';
+    $nokkel = substr(hash('sha256', APP_SECRET . 'spond'), 0, 32);
+    $klar   = openssl_decrypt($krypt, 'aes-256-cbc', $nokkel, OPENSSL_RAW_DATA, $iv);
+    return $klar !== false ? $klar : '';
+}
+
+function spond_klient_innlogget(): ?SpondKlient
+{
+    $epost   = innstilling('spond_epost', '');
+    $passord = spond_dekrypter(innstilling('spond_passord_krypt',
+                   innstilling('spond_passord', '')));
+    if (!$epost || !$passord) return null;
+    $k = new SpondKlient();
+    return $k->loggInn($epost, $passord) ? $k : null;
 }

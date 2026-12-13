@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.1.0 (13.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond-synkronisering: sammenlign Spond-gruppe med spillerlisten og godkjenn avvik</li>
+            <li>Synkronisering viser nye, fjernede og statusendrede spillere basert på undergruppetilhørighet</li>
+            <li>Sjekkinn: hent påmeldte direkte fra Spond-arrangement og importer som deltakere</li>
+            <li>Migrering 1.3.0: spond_id-kolonne og indeks på spillere-tabellen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.0.8 (13.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond-integrasjon: oppdatert til nytt API (auth2/login, Bearer-token)</li>

@@ -8,28 +8,6 @@ $pdo    = db();
 $lag_id = aktiv_lag_id();
 $feil   = [];
 
-// Kryptering av Spond-passord – AES-256-CBC, nøkkel fra APP_SECRET
-function spond_krypter(string $klartekst): string
-{
-    $nokkel = substr(hash('sha256', APP_SECRET . 'spond'), 0, 32);
-    $iv     = random_bytes(16);
-    $krypt  = openssl_encrypt($klartekst, 'aes-256-cbc', $nokkel, OPENSSL_RAW_DATA, $iv);
-    return base64_encode($iv) . ':' . base64_encode($krypt);
-}
-
-function spond_dekrypter(string $lagret): string
-{
-    // Støtter både kryptert (IV:CIPHER) og legacy klartekst
-    if (!str_contains($lagret, ':')) return $lagret;
-    [$iv_b64, $krypt_b64] = explode(':', $lagret, 2);
-    $iv    = base64_decode($iv_b64);
-    $krypt = base64_decode($krypt_b64);
-    if (!$iv || !$krypt) return '';
-    $nokkel = substr(hash('sha256', APP_SECRET . 'spond'), 0, 32);
-    $klar   = openssl_decrypt($krypt, 'aes-256-cbc', $nokkel, OPENSSL_RAW_DATA, $iv);
-    return $klar !== false ? $klar : '';
-}
-
 $handling = $_POST['handling'] ?? '';
 
 // ── Lagre innstillinger ───────────────────────────────────────────────────────
@@ -43,10 +21,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $handling === 'innstillinger') {
     redirect('admin/spond');
 }
 
-// ── Hent og dekrypter lagrede kredensials ─────────────────────────────────────
-$lagret_epost    = innstilling('spond_epost', '');
-$lagret_passord  = spond_dekrypter(innstilling('spond_passord_krypt',
-                       innstilling('spond_passord', '')));  // bakoverkompatibilitet
+// ── Lagre gruppe-kobling ──────────────────────────────────────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $handling === 'gruppe') {
+    csrf_verifiser();
+    $gid = trim($_POST['spond_gruppe_id'] ?? '');
+    innstilling_sett('spond_gruppe_id', $gid);
+    // Lagre undergruppe-mappings
+    $map = [];
+    foreach ($_POST['ugmap'] ?? [] as $uid => $status) {
+        if ($status && $status !== '–') $map[$uid] = $status;
+    }
+    innstilling_sett('spond_subgruppe_map', json_encode($map));
+    flash_sett('ok', 'Gruppe-kobling lagret.');
+    redirect('admin/spond');
+}
 
 // ── Test tilkobling ───────────────────────────────────────────────────────────
 $grupper    = [];
@@ -54,18 +42,22 @@ $test_ok    = false;
 $test_debug = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $handling === 'test') {
     csrf_verifiser();
-    if (!$lagret_epost || !$lagret_passord) {
-        $feil[] = 'Fyll inn Spond e-post og passord først.';
-    } else {
-        $klient = new SpondKlient();
-        if ($klient->loggInn($lagret_epost, $lagret_passord)) {
-            $grupper = $klient->hentGrupper();
-            $test_ok = true;
+    $klient = spond_klient_innlogget();
+    if (!$klient) {
+        $epost   = innstilling('spond_epost', '');
+        $passord = spond_dekrypter(innstilling('spond_passord_krypt', ''));
+        if (!$epost || !$passord) {
+            $feil[] = 'Fyll inn Spond e-post og passord først.';
         } else {
-            $feil[] = 'Innlogging feilet (HTTP ' . $klient->sisteHttpKode . ').';
-            $test_debug = 'cURL-feil: ' . ($klient->sisteFeil ?: '(ingen)')
-                . "\nSvar: " . substr($klient->sisteRaaSvar, 0, 500);
+            $k2 = new SpondKlient();
+            $k2->loggInn($epost, $passord);
+            $feil[] = 'Innlogging feilet (HTTP ' . $k2->sisteHttpKode . ').';
+            $test_debug = 'cURL-feil: ' . ($k2->sisteFeil ?: '(ingen)')
+                . "\nSvar: " . substr($k2->sisteRaaSvar, 0, 500);
         }
+    } else {
+        $grupper = $klient->hentGrupper();
+        $test_ok = true;
     }
 }
 
@@ -74,67 +66,88 @@ $import_resultat = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $handling === 'importer') {
     csrf_verifiser();
     $gruppe_id = trim($_POST['gruppe_id'] ?? '');
-    if (!$gruppe_id || !$lagret_epost || !$lagret_passord) {
-        $feil[] = 'Gruppe-ID og Spond-innlogging kreves.';
+    $klient    = spond_klient_innlogget();
+    if (!$gruppe_id || !$klient) {
+        $feil[] = !$klient ? 'Spond-innlogging feilet.' : 'Gruppe-ID mangler.';
     } else {
-        $klient = new SpondKlient();
-        if (!$klient->loggInn($lagret_epost, $lagret_passord)) {
-            $feil[] = 'Spond-innlogging feilet.';
-        } else {
-            $medlemmer = $klient->hentMedlemmer($gruppe_id);
-            $ny = $oppdatert = $hoppet_over = 0;
+        $gruppe    = $klient->hentGruppeDetaljer($gruppe_id);
+        $medlemmer = $gruppe['members'] ?? [];
+        $ny = $oppdatert = $hoppet_over = 0;
 
-            foreach ($medlemmer as $m) {
-                $fornavn   = trim($m['firstName']   ?? $m['profile']['firstName']   ?? '');
-                $etternavn = trim($m['lastName']    ?? $m['profile']['lastName']    ?? '');
-                $m_epost   = trim($m['email']       ?? $m['profile']['email']       ?? '');
-                $telefon   = trim($m['phoneNumber'] ?? $m['profile']['phoneNumber'] ?? '');
+        foreach ($medlemmer as $m) {
+            $fornavn   = trim($m['profile']['firstName'] ?? $m['firstName'] ?? '');
+            $etternavn = trim($m['profile']['lastName']  ?? $m['lastName']  ?? '');
+            $m_epost   = trim($m['profile']['email']     ?? $m['email']     ?? '');
+            $telefon   = trim($m['profile']['phoneNumber'] ?? $m['phoneNumber'] ?? '');
+            $spond_id  = $m['profile']['id'] ?? $m['id'] ?? null;
 
-                if (!$fornavn && !$etternavn) { $hoppet_over++; continue; }
+            if (!$fornavn && !$etternavn) { $hoppet_over++; continue; }
 
-                $eksist = null;
-                if ($m_epost) {
-                    $s = $pdo->prepare('SELECT id FROM spillere WHERE epost = ? AND aktiv = 1');
-                    $s->execute([$m_epost]);
-                    $eksist = $s->fetchColumn() ?: null;
-                }
-                if (!$eksist) {
-                    $s = $pdo->prepare(
-                        'SELECT s.id FROM spillere s
-                         JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
-                         WHERE s.fornavn = ? AND s.etternavn = ? AND s.aktiv = 1'
-                    );
-                    $s->execute([$lag_id, $fornavn, $etternavn]);
-                    $eksist = $s->fetchColumn() ?: null;
-                }
-
-                if ($eksist) {
-                    if ($m_epost || $telefon) {
-                        $pdo->prepare(
-                            'UPDATE spillere SET
-                             epost   = COALESCE(NULLIF(?,\'\'), epost),
-                             telefon = COALESCE(NULLIF(?,\'\'), telefon)
-                             WHERE id = ?'
-                        )->execute([$m_epost, $telefon, $eksist]);
-                    }
-                    $oppdatert++;
-                } else {
-                    $pdo->prepare(
-                        'INSERT INTO spillere (fornavn, etternavn, epost, telefon) VALUES (?,?,?,?)'
-                    )->execute([$fornavn, $etternavn, $m_epost ?: null, $telefon ?: null]);
-                    $spiller_id = (int)$pdo->lastInsertId();
-
-                    $pdo->prepare(
-                        "INSERT OR IGNORE INTO lag_spillere (lag_id, spiller_id, spillerstatus)
-                         VALUES (?, ?, 'lag')"
-                    )->execute([$lag_id, $spiller_id]);
-                    $ny++;
-                }
+            $eksist = null;
+            if ($spond_id) {
+                $s = $pdo->prepare('SELECT id FROM spillere WHERE spond_id = ? AND aktiv = 1');
+                $s->execute([$spond_id]);
+                $eksist = $s->fetchColumn() ?: null;
+            }
+            if (!$eksist && $m_epost) {
+                $s = $pdo->prepare('SELECT id FROM spillere WHERE epost = ? AND aktiv = 1');
+                $s->execute([$m_epost]);
+                $eksist = $s->fetchColumn() ?: null;
+            }
+            if (!$eksist) {
+                $s = $pdo->prepare(
+                    'SELECT s.id FROM spillere s
+                     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+                     WHERE s.fornavn = ? AND s.etternavn = ? AND s.aktiv = 1'
+                );
+                $s->execute([$lag_id, $fornavn, $etternavn]);
+                $eksist = $s->fetchColumn() ?: null;
             }
 
-            $import_resultat = compact('ny', 'oppdatert', 'hoppet_over');
+            if ($eksist) {
+                $pdo->prepare(
+                    'UPDATE spillere SET
+                     epost    = COALESCE(NULLIF(?,\'\'), epost),
+                     telefon  = COALESCE(NULLIF(?,\'\'), telefon),
+                     spond_id = COALESCE(spond_id, ?)
+                     WHERE id = ?'
+                )->execute([$m_epost, $telefon, $spond_id, $eksist]);
+                $oppdatert++;
+            } else {
+                $pdo->prepare(
+                    'INSERT INTO spillere (fornavn, etternavn, epost, telefon, spond_id)
+                     VALUES (?,?,?,?,?)'
+                )->execute([$fornavn, $etternavn, $m_epost ?: null, $telefon ?: null, $spond_id]);
+                $spiller_id = (int)$pdo->lastInsertId();
+
+                // Utled spillerstatus fra undergruppe-mapping
+                $ugmap     = json_decode(innstilling('spond_subgruppe_map', '{}'), true) ?? [];
+                $ug_ids    = $m['subGroupIds'] ?? [];
+                $status    = 'lag';
+                foreach ($ug_ids as $ugid) {
+                    if (isset($ugmap[$ugid])) { $status = $ugmap[$ugid]; break; }
+                }
+
+                $pdo->prepare(
+                    "INSERT OR IGNORE INTO lag_spillere (lag_id, spiller_id, spillerstatus)
+                     VALUES (?, ?, ?)"
+                )->execute([$lag_id, $spiller_id, $status]);
+                $ny++;
+            }
         }
+        $import_resultat = compact('ny', 'oppdatert', 'hoppet_over');
     }
+}
+
+$lagret_epost    = innstilling('spond_epost', '');
+$lagret_gruppe   = innstilling('spond_gruppe_id', '');
+$lagret_ugmap    = json_decode(innstilling('spond_subgruppe_map', '{}'), true) ?? [];
+
+// Last undergrupper for konfigurert gruppe (trenger innlogging)
+$konfig_gruppe   = null;
+if ($lagret_gruppe) {
+    $k = spond_klient_innlogget();
+    if ($k) $konfig_gruppe = $k->hentGruppeDetaljer($lagret_gruppe);
 }
 
 $sidetittel = 'Spond-integrasjon';
@@ -146,6 +159,9 @@ require __DIR__ . '/../../includes/header.php';
         <div>
             <div class="sidetopp">
                 <h1 class="sidetopp__tittel">Spond-integrasjon</h1>
+                <?php if ($lagret_gruppe): ?>
+                    <a href="<?= url('admin/spond-sync') ?>" class="knapp knapp--primaer">Synkroniser spillere</a>
+                <?php endif; ?>
             </div>
 
             <?php foreach ($feil as $f): ?>
@@ -156,25 +172,15 @@ require __DIR__ . '/../../includes/header.php';
                 <div class="varsel varsel--ok">
                     <?= $import_resultat['ny'] ?> nye spillere lagt til,
                     <?= $import_resultat['oppdatert'] ?> oppdatert,
-                    <?= $import_resultat['hoppet_over'] ?> hoppet over (uten navn).
+                    <?= $import_resultat['hoppet_over'] ?> hoppet over.
                 </div>
             <?php endif; ?>
-
-            <div class="kort" style="margin-bottom:1.5rem">
-                <div class="kort__tittel">Om Spond-integrasjonen</div>
-                <p style="margin:0.5rem 0 0;font-size:0.9rem;color:var(--gra-700)">
-                    Henter gruppemedlemmer og oppmøtelister fra Spond.
-                    Bruker Spondʼs uoffisielle API – kan slutte å fungere ved
-                    oppdateringer fra Spond.
-                </p>
-            </div>
 
             <!-- Spond-konto -->
             <div class="kort" style="margin-bottom:1.5rem">
                 <div class="kort__tittel">Spond-konto</div>
                 <p style="margin:0.4rem 0 0.75rem;font-size:0.85rem;color:var(--gra-600)">
-                    Passordet lagres kryptert (AES-256) i databasen og kan ikke leses
-                    tilbake herfra. Andre admins kan ikke se det.
+                    Passordet lagres kryptert (AES-256). Andre admins kan ikke lese det.
                 </p>
                 <form method="POST" action="<?= url('admin/spond') ?>">
                     <?= csrf_felt() ?>
@@ -202,14 +208,65 @@ require __DIR__ . '/../../includes/header.php';
                 </form>
             </div>
 
+            <!-- Gruppe-kobling -->
+            <div class="kort" style="margin-bottom:1.5rem">
+                <div class="kort__tittel">Lag-kobling</div>
+                <p style="margin:0.4rem 0 0.75rem;font-size:0.85rem;color:var(--gra-600)">
+                    Velg hvilken Spond-gruppe som er master for dette laget.
+                    Undergrupper kan mappes til spillerstatus.
+                </p>
+                <form method="POST" action="<?= url('admin/spond') ?>">
+                    <?= csrf_felt() ?>
+                    <input type="hidden" name="handling" value="gruppe">
+                    <div style="display:grid;gap:0.75rem;max-width:500px">
+                        <div>
+                            <label class="skjema__etikett">Spond gruppe-ID</label>
+                            <input type="text" name="spond_gruppe_id" class="skjema__felt"
+                                   value="<?= h($lagret_gruppe) ?>"
+                                   placeholder="F.eks. E2917165CF4E47609987D675A4C1B577">
+                            <span style="font-size:0.8rem;color:var(--gra-500)">
+                                ID vises i testtabellen nedenfor
+                            </span>
+                        </div>
+
+                        <?php if ($konfig_gruppe && !empty($konfig_gruppe['subGroups'])): ?>
+                            <div>
+                                <div class="skjema__etikett" style="margin-bottom:0.4rem">Undergruppe → spillerstatus</div>
+                                <table class="tabell" style="max-width:450px">
+                                    <thead><tr><th>Undergruppe</th><th>Status i appen</th></tr></thead>
+                                    <tbody>
+                                    <?php foreach ($konfig_gruppe['subGroups'] as $ug): ?>
+                                        <tr>
+                                            <td><?= h($ug['name'] ?? $ug['id']) ?></td>
+                                            <td>
+                                                <select name="ugmap[<?= h($ug['id']) ?>]" class="hurtig-select">
+                                                    <?php
+                                                    $cur = $lagret_ugmap[$ug['id']] ?? '';
+                                                    foreach (['–' => '–','lag'=>'Lag','gjest'=>'Gjest','passiv'=>'Passiv','lagledelse'=>'Lagledelse'] as $v => $l):
+                                                    ?>
+                                                        <option value="<?= h($v) ?>" <?= $cur === $v ? 'selected' : '' ?>><?= h($l) ?></option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <?php endif; ?>
+
+                        <button type="submit" class="knapp knapp--primaer" style="width:fit-content">Lagre kobling</button>
+                    </div>
+                </form>
+            </div>
+
             <!-- Test tilkobling -->
             <div class="kort" style="margin-bottom:1.5rem">
-                <div class="kort__tittel">Test tilkobling</div>
+                <div class="kort__tittel">Test tilkobling og importer</div>
                 <form method="POST" action="<?= url('admin/spond') ?>" style="margin-top:0.75rem">
                     <?= csrf_felt() ?>
                     <input type="hidden" name="handling" value="test">
-                    <button type="submit" class="knapp knapp--sekunder"
-                            <?= !$lagret_epost ? 'disabled' : '' ?>>
+                    <button type="submit" class="knapp knapp--sekunder" <?= !$lagret_epost ? 'disabled' : '' ?>>
                         Koble til og hent grupper
                     </button>
                 </form>
@@ -223,14 +280,11 @@ require __DIR__ . '/../../includes/header.php';
                         <p style="color:var(--farge-ok,#27ae60);font-size:0.9rem;margin-bottom:0.5rem">
                             ✓ Innlogget. <?= count($grupper) ?> gruppe(r) funnet.
                         </p>
-                        <?php if ($grupper): ?>
-                        <table class="tabell" style="max-width:600px">
-                            <thead>
-                                <tr><th>Gruppenavn</th><th>Medl.</th><th>ID</th><th></th></tr>
-                            </thead>
+                        <table class="tabell" style="max-width:650px">
+                            <thead><tr><th>Gruppenavn</th><th>Medl.</th><th>ID</th><th></th></tr></thead>
                             <tbody>
                             <?php foreach ($grupper as $g): ?>
-                                <tr>
+                                <tr <?= ($g['id'] ?? '') === $lagret_gruppe ? 'style="background:var(--farge-primaer-lys,#eaf3fb)"' : '' ?>>
                                     <td><?= h($g['name'] ?? '–') ?></td>
                                     <td><?= count($g['members'] ?? []) ?></td>
                                     <td style="font-size:0.75rem;color:var(--gra-500)"><?= h($g['id'] ?? '') ?></td>
@@ -239,34 +293,15 @@ require __DIR__ . '/../../includes/header.php';
                                             <?= csrf_felt() ?>
                                             <input type="hidden" name="handling" value="importer">
                                             <input type="hidden" name="gruppe_id" value="<?= h($g['id'] ?? '') ?>">
-                                            <button type="submit" class="knapp knapp--liten knapp--primaer">
-                                                Importer spillere
-                                            </button>
+                                            <button type="submit" class="knapp knapp--liten knapp--primaer">Importer</button>
                                         </form>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
                         </table>
-                        <?php endif; ?>
                     </div>
                 <?php endif; ?>
-            </div>
-
-            <!-- Manuell import med gruppe-ID -->
-            <div class="kort">
-                <div class="kort__tittel">Importer gruppe manuelt</div>
-                <p style="margin:0.5rem 0 0.75rem;font-size:0.85rem;color:var(--gra-600)">
-                    Lim inn gruppe-ID fra Spond (vises i URL eller i testtabellen over).
-                </p>
-                <form method="POST" action="<?= url('admin/spond') ?>"
-                      style="display:flex;gap:0.5rem;flex-wrap:wrap">
-                    <?= csrf_felt() ?>
-                    <input type="hidden" name="handling" value="importer">
-                    <input type="text" name="gruppe_id" class="skjema__felt"
-                           placeholder="Spond gruppe-ID" style="width:320px">
-                    <button type="submit" class="knapp knapp--primaer">Importer</button>
-                </form>
             </div>
         </div>
     </div>

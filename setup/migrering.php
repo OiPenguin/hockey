@@ -254,6 +254,13 @@ $migreringer = [
             $pdo->exec('ALTER TABLE spillere ADD COLUMN adresse TEXT DEFAULT NULL');
         }
     ],
+    '1.3.0' => [
+        'Spond-integrasjon: spond_id-kolonne på spillere for API-kobling',
+        function(HockeyDb $pdo): void {
+            try { $pdo->exec("ALTER TABLE spillere ADD COLUMN spond_id TEXT DEFAULT NULL"); } catch (Exception $e) {}
+            try { $pdo->exec("CREATE INDEX IF NOT EXISTS idx_spillere_spond_id ON spillere(spond_id)"); } catch (Exception $e) {}
+        }
+    ],
     '1.2.0' => [
         'Kamper: type/motstander på treninger, kamp_mal-tabell for mål og assist',
         function(HockeyDb $pdo): void {

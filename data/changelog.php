@@ -9,6 +9,41 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.0.6 (10.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spillerprofil: «Forrige» og «Neste»-knapper som lagrer og navigerer mellom spillere</li>
+            <li>Spillerprofil: viser aktivt filter og posisjon (f.eks. «3 av 15») øverst</li>
+            <li>Filter fra spillerlisten bevares gjennom hele navigasjonssekvensen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.0.5 (10.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Forsiden videresender redir-kontekst til logg-inn, slik at man havner riktig sted etter innlogging</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.0.4 (10.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampstatistikk: SQLite HAVING-bug fikset (subquery erstatter HAVING uten GROUP BY)</li>
+            <li>Ikke-innloggede brukere sendes til forsiden ved forsøk på å nå innloggingskrevende sider</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.0.3 (10.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Sidemeny: aktiv menylinje markeres nå korrekt (slug-stripping fra rute)</li>
+            <li>Forside: «Siste aktivitet» vises kun for innloggede brukere</li>
+            <li>Bugfiks: manglende null-coalescering for type-felt ved ny trening</li>
+            <li>Bugfiks: feil unicode-escape i systeminfo-tabellen i hjelpesenter</li>
+            <li>Bugfiks: død kode i onboarding fjernet</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.0.2 (10.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Offentlig forside: viser funksjoner, siste aktivitet og innloggingslenke</li>

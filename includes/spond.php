@@ -15,12 +15,13 @@ class SpondKlient
 
     public function loggInn(string $epost, string $passord): bool
     {
-        $svar = $this->kall('POST', 'login', [
+        $svar = $this->kall('POST', 'auth2/login', [
             'email'    => $epost,
             'password' => $passord,
         ], false);
-        if (!is_array($svar) || !isset($svar['loginToken'])) return false;
-        $this->token = $svar['loginToken'];
+        $token = $svar['accessToken']['token'] ?? null;
+        if (!$token) return false;
+        $this->token = $token;
         return true;
     }
 
@@ -79,11 +80,9 @@ class SpondKlient
         $headers = [
             'Content-Type: application/json',
             'Accept: application/json',
-            'Accept-Language: nb-NO, nb;q=0.9',
-            'X-Spond-APP-VERSION: 10.11.0',
         ];
         if ($medToken && $this->token) {
-            $headers[] = 'auth: ' . $this->token;
+            $headers[] = 'Authorization: Bearer ' . $this->token;
         }
 
         $ch = curl_init($url);

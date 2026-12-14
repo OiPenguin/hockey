@@ -4,6 +4,32 @@ krev_rolle(2);
 
 require_once __DIR__ . '/../../../includes/spond.php';
 
+// ── AJAX: hent hendelsesliste for dropdown ───────────────────────────────────
+if (isset($_GET['spond_liste'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    $gruppe_id = innstilling('spond_gruppe_id', '');
+    $klient    = $gruppe_id ? spond_klient_innlogget() : null;
+    if (!$klient) { echo json_encode(['feil' => 'Ikke tilgjengelig']); exit; }
+    $hendelser = $klient->hentHendelser($gruppe_id, 20);
+    $pdo_l = db();
+    $lag_id_l = aktiv_lag_id();
+    $imp_l = $pdo_l->prepare('SELECT spond_event_id FROM treninger WHERE lag_id = ? AND spond_event_id IS NOT NULL');
+    $imp_l->execute([$lag_id_l]);
+    $importerte_l = array_column($imp_l->fetchAll(), 'spond_event_id');
+    $tz_l = new DateTimeZone('Europe/Oslo');
+    $items = [];
+    foreach ($hendelser as $he) {
+        $st = new DateTimeImmutable($he['startTimestamp'] ?? 'now', $tz_l);
+        $items[] = [
+            'id'       => $he['id'],
+            'label'    => $st->format('d.m') . ' ' . $st->format('H:i') . ' – ' . ($he['heading'] ?? '–'),
+            'importert' => in_array($he['id'], $importerte_l, true),
+        ];
+    }
+    echo json_encode(['hendelser' => $items], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 // ── AJAX: hent detaljer for valgt Spond-hendelse ─────────────────────────────
 if (isset($_GET['spond_hent'])) {
     header('Content-Type: application/json; charset=utf-8');
@@ -170,21 +196,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ── Last Spond-aktiviteter for velgeren ───────────────────────────────────────
-$spond_hendelser  = [];
-$spond_importerte = [];
-$spond_gruppe_id  = innstilling('spond_gruppe_id', '');
-if ($spond_gruppe_id) {
-    $spond_kl = spond_klient_innlogget();
-    if ($spond_kl) {
-        $spond_hendelser = $spond_kl->hentHendelser($spond_gruppe_id, 20);
-        if ($spond_hendelser) {
-            $imp = $pdo->prepare('SELECT spond_event_id FROM treninger WHERE lag_id = ? AND spond_event_id IS NOT NULL');
-            $imp->execute([$lag_id]);
-            foreach ($imp->fetchAll() as $r) $spond_importerte[$r['spond_event_id']] = true;
-        }
-    }
-}
+$spond_gruppe_id = innstilling('spond_gruppe_id', '');
 
 $sidetittel = $forvalgt_type === 'kamp' ? 'Ny kamp' : 'Ny trening';
 require __DIR__ . '/../../../includes/header.php';
@@ -204,28 +216,26 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     <?php endif; ?>
 
-    <?php if (!empty($spond_hendelser)): ?>
+    <?php if ($spond_gruppe_id): ?>
     <div class="kort" style="margin-bottom:1.25rem">
         <div class="kort__tittel">Hent fra Spond</div>
-        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-top:0.5rem">
-            <select id="spond-velger" style="flex:1 1 220px;max-width:480px"
-                    onchange="document.getElementById('spond-hent-knapp').disabled=!this.value">
-                <option value="">– Velg Spond-aktivitet –</option>
-                <?php foreach ($spond_hendelser as $he):
-                    $he_start = new DateTimeImmutable($he['startTimestamp'] ?? 'now', new DateTimeZone('Europe/Oslo'));
-                    $er_imp   = isset($spond_importerte[$he['id'] ?? '']);
-                ?>
-                <option value="<?= h($he['id'] ?? '') ?>" <?= $er_imp ? 'disabled' : '' ?>>
-                    <?= $he_start->format('d.m') ?> <?= $he_start->format('H:i') ?> – <?= h($he['heading'] ?? '–') ?><?= $er_imp ? ' (importert)' : '' ?>
-                </option>
-                <?php endforeach; ?>
-            </select>
-            <button type="button" id="spond-hent-knapp" class="knapp knapp--sekunder" disabled onclick="hentFraSpond()">
-                Fyll inn skjema
-            </button>
-            <span id="spond-hent-status" style="font-size:0.85rem;color:var(--gra-500)"></span>
+        <div id="spond-steg1" style="margin-top:0.5rem">
+            <button type="button" class="knapp knapp--sekunder" onclick="lastSpondListe()">Last aktiviteter</button>
+            <span id="spond-liste-status" style="font-size:0.85rem;color:var(--gra-500);margin-left:0.75rem"></span>
         </div>
-        <div class="hint" style="margin-top:0.5rem">Dato, tid, sted og deltakerliste fylles inn automatisk fra Spond.</div>
+        <div id="spond-steg2" style="display:none;margin-top:0.5rem">
+            <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+                <select id="spond-velger" style="flex:1 1 220px;max-width:480px"
+                        onchange="document.getElementById('spond-hent-knapp').disabled=!this.value">
+                    <option value="">– Velg aktivitet –</option>
+                </select>
+                <button type="button" id="spond-hent-knapp" class="knapp knapp--sekunder" disabled onclick="hentFraSpond()">
+                    Fyll inn skjema
+                </button>
+                <span id="spond-hent-status" style="font-size:0.85rem;color:var(--gra-500)"></span>
+            </div>
+            <div class="hint" style="margin-top:0.5rem">Dato, tid, sted og deltakerliste fylles inn automatisk fra Spond.</div>
+        </div>
     </div>
     <?php endif; ?>
 
@@ -400,7 +410,31 @@ if (document.getElementById('sted_id').value === '-1') {
     });
 })();
 
-// Hent Spond-aktivitetsdetaljer og fyll skjema
+// Last inn Spond-aktivitetsliste on-demand
+async function lastSpondListe() {
+    const statusEl = document.getElementById('spond-liste-status');
+    statusEl.textContent = 'Henter fra Spond…';
+    try {
+        const res  = await fetch(location.pathname + '?spond_liste=1');
+        const data = await res.json();
+        if (data.feil || !data.hendelser) { statusEl.textContent = 'Feil: ' + (data.feil || 'ukjent'); return; }
+        const velger = document.getElementById('spond-velger');
+        data.hendelser.forEach(h => {
+            const opt = document.createElement('option');
+            opt.value       = h.id;
+            opt.textContent = h.label + (h.importert ? ' (importert)' : '');
+            opt.disabled    = h.importert;
+            velger.appendChild(opt);
+        });
+        document.getElementById('spond-steg1').style.display = 'none';
+        document.getElementById('spond-steg2').style.display = '';
+        if (!data.hendelser.length) velger.innerHTML = '<option value="">Ingen kommende aktiviteter</option>';
+    } catch(e) {
+        document.getElementById('spond-liste-status').textContent = 'Nettverksfeil – prøv igjen.';
+    }
+}
+
+// Hent hendelsesdetaljer og fyll skjema
 async function hentFraSpond() {
     const velger = document.getElementById('spond-velger');
     const knapp  = document.getElementById('spond-hent-knapp');
@@ -408,7 +442,7 @@ async function hentFraSpond() {
     const id     = velger.value;
     if (!id) return;
     knapp.disabled     = true;
-    status.textContent = 'Henter fra Spond…';
+    status.textContent = 'Henter detaljer…';
     try {
         const res  = await fetch(location.pathname + '?spond_hent=1&id=' + encodeURIComponent(id));
         const data = await res.json();

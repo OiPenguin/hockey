@@ -160,14 +160,77 @@ Rolle=1 er aktivert. Tilgang:
 
 Ingen tilgang til: admin-seksjonen, oppretting/redigering av treninger eller rekker.
 
-## Spond-integrasjon (0.1.x / planlagt 0.3.x)
+## Spond-integrasjon
 
-Manuell import via:
-- Lim-inn-tekstliste (ett navn per linje: «Fornavn Etternavn»)
-- CSV-import med header-rad
-- JSON-import
+### Uoffisielt API (`includes/spond.php`)
 
-Spond API-integrasjon planlegges i 0.3.x (Spond har ikke offisielt API; undersøkes via uoffisiell reverse-engineered PHP/curl-løsning).
+Spond har ikke et offisielt API. Integrasjonen bruker `SpondKlient` — en reverse-engineered curl/JSON-klient mot `https://api.spond.com/core/v1/`.
+
+**Autentisering:**  
+`POST auth2/login` med `{email, password}` → returnerer `accessToken.token` (Bearer JWT).  
+Innlogging skjer alltid ved behov (ingen token-caching mellom requests).
+
+**Tilgjengelige metoder:**
+
+| Metode | Endepunkt | Beskrivelse |
+|---|---|---|
+| `loggInn($epost, $passord)` | POST auth2/login | Henter Bearer-token |
+| `hentGrupper()` | GET groups | Lister alle grupper brukeren er med i |
+| `hentGruppeDetaljer($id)` | GET groups (filtrert) | Gruppe med `subGroups` og `members` |
+| `hentMedlemmer($gruppeId)` | (via hentGruppeDetaljer) | Medlemsarray med profil og subGroupIds |
+| `hentHendelser($gruppeId, $maks)` | GET sponds?groupId=…&scheduled=true | Kommende hendelser med `responses.acceptedIds` |
+| `hentHendelse($id)` | GET sponds/{id} | Full hendelse (location, timestamps, alle responses) |
+| `byggProfilKart($gruppeId)` | (kombinert) | Map: spond_profil_id → {fornavn, etternavn, epost, undergrupper} |
+
+**Respons-struktur (hendelse):**
+```json
+{
+  "id": "UUID",
+  "heading": "Trening",
+  "startTimestamp": "2026-12-15T18:00:00+01:00",
+  "endTimestamp":   "2026-12-15T20:00:00+01:00",
+  "location": { "feature": "Treningssted AS" },
+  "responses": {
+    "acceptedIds": ["profil-uuid-1", "profil-uuid-2"],
+    "declinedIds": [...],
+    "unansweredIds": [...]
+  }
+}
+```
+
+**Respons-struktur (gruppemedlem):**
+```json
+{
+  "id": "UUID",
+  "profile": { "id": "profil-uuid", "firstName": "...", "lastName": "...", "email": "..." },
+  "subGroupIds": ["ug-uuid-1"]
+}
+```
+
+**Feilhåndtering:**  
+`$klient->sisteHttpKode`, `$klient->sisteRaaSvar`, `$klient->sisteFeil` etter hvert kall.
+
+**Passordlagring:**  
+Passord krypteres med AES-256-CBC (`spond_krypter`) og lagres i `innstillinger`-tabellen som `spond_passord_krypt`. Nøkkel: `sha256(APP_SECRET . 'spond')`.
+
+### Bruksflyt
+
+1. **Spond-aktiviteter** (`views/admin/spond-aktiviteter.php`): viser kommende hendelser, importerer som trening + deltakere via `spillere.spond_id`-kobling. Duplikatsjekk via `treninger.spond_event_id` (unik per lag).
+2. **Spond-synkronisering** (`views/admin/spond-sync.php`): sammenligner gruppemedlemmer med spillerliste, foreslår nye/fjernede/statusendrede basert på undergruppekartlegging (`innstillinger.spond_subgruppe_map` som JSON).
+3. **Spond-integrasjon** (`views/admin/spond.php`): konfigurerer epost/passord/gruppe-ID og undergruppe→status-mapping.
+
+### Kjente begrensninger
+
+- Ingen offisiell API-dokumentasjon — endepunkter kan endre seg uten varsel.
+- Bearer-token har ukjent utløpstid; ny innlogging per sidevisning er tryggere enn token-caching.
+- `hentHendelser` returnerer kun fremtidige hendelser (`scheduled=true`). Historiske hendelser krever annen spørring.
+- Kun `acceptedIds` importeres som deltakere — `unansweredIds` ignoreres ved import.
+
+### Utvidelsespunkter
+
+- Legg til `hentHistoriskeHendelser($gruppeId, $fraDato)` ved behov for å hente fortidige aktiviteter.
+- Token-caching i sesjon: `$_SESSION['spond_token']` + utløpstid kan redusere antall innlogginger.
+- Push-meldinger via Spond er ikke tilgjengelig i det uoffisielle API-et.
 
 ---
 

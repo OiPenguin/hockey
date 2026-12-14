@@ -88,7 +88,8 @@ if (!$klient) {
 // Hent hvilke Spond-event-IDer som allerede er importert
 $importerte = [];
 if ($hendelser) {
-    $imp_stmt = $pdo->query("SELECT spond_event_id FROM treninger WHERE lag_id = $lag_id AND spond_event_id IS NOT NULL");
+    $imp_stmt = $pdo->prepare('SELECT spond_event_id FROM treninger WHERE lag_id = ? AND spond_event_id IS NOT NULL');
+    $imp_stmt->execute([$lag_id]);
     foreach ($imp_stmt->fetchAll() as $r) {
         $importerte[$r['spond_event_id']] = true;
     }

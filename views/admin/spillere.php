@@ -101,7 +101,7 @@ require __DIR__ . '/../../includes/header.php';
                 return url('admin/spillere') . ($p ? '?' . http_build_query($p) : '');
             }
             ?>
-            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:var(--gap-m);align-items:center">
+            <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:var(--gap-m);align-items:center">
                 <span style="font-size:0.8rem;color:var(--gra-500)">Status:</span>
                 <?php foreach (['' => 'Alle', 'lag' => 'Lag', 'gjest' => 'Gjest', 'lagledelse' => 'Lagledelse', 'passiv' => 'Passiv'] as $val => $lbl): ?>
                     <a href="<?= filter_url('status', $val) ?>"
@@ -109,19 +109,18 @@ require __DIR__ . '/../../includes/header.php';
                         <?= h($lbl) ?>
                     </a>
                 <?php endforeach; ?>
-                <span style="font-size:0.8rem;color:var(--gra-500);margin-left:0.75rem">Posisjon:</span>
+                <span style="font-size:0.8rem;color:var(--gra-500);margin-left:0.5rem">Posisjon:</span>
                 <?php foreach (['' => 'Alle', 'keeper' => 'Keeper', 'venstre_wing' => 'V-ving', 'senter' => 'Senter', 'hoeyre_wing' => 'H-ving', 'venstre_back' => 'V-back', 'hoeyre_back' => 'H-back'] as $val => $lbl): ?>
                     <a href="<?= filter_url('pos', $val) ?>"
                        class="knapp knapp--liten <?= $filter_posisjon === $val ? 'knapp--primaer' : 'knapp--sekunder' ?>">
                         <?= h($lbl) ?>
                     </a>
                 <?php endforeach; ?>
-                <span style="color:var(--gra-200);margin-left:0.5rem">|</span>
-                <label style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.85rem">
-                    <input type="checkbox" <?= $vis_inaktive ? 'checked' : '' ?>
-                           onchange="location.href='<?= filter_url('inaktive', $vis_inaktive ? '' : '1') ?>'">
+                <span style="color:var(--gra-200);margin-left:0.25rem">|</span>
+                <a href="<?= filter_url('inaktive', $vis_inaktive ? '' : '1') ?>"
+                   class="knapp knapp--liten <?= $vis_inaktive ? 'knapp--primaer' : 'knapp--sekunder' ?>">
                     Vis inaktive
-                </label>
+                </a>
             </div>
 
             <div class="tabell-wrapper">
@@ -146,21 +145,25 @@ require __DIR__ . '/../../includes/header.php';
                             </td></tr>
                         <?php endif; ?>
                         <?php foreach ($spillere as $s): ?>
-                            <tr>
-                                <td style="min-width:120px;max-width:160px">
-                                    <strong style="display:block;line-height:1.3"><?= h($s['etternavn']) ?></strong>
-                                    <span style="font-size:0.85rem;color:var(--gra-700)"><?= h($s['fornavn']) ?></span>
+                            <tr class="<?= !$s['aktiv'] ? 'rad--inaktiv' : '' ?>">
+                                <td style="min-width:140px;white-space:nowrap">
+                                    <span class="spiller-navn">
+                                        <strong><?= h($s['etternavn']) ?></strong>, <?= h($s['fornavn']) ?>
+                                        <?php if ($s['bruker_id']): ?>
+                                            <span title="Koblet til brukerkonto" style="color:var(--farge-primaer);font-size:0.65rem;vertical-align:middle">●</span>
+                                        <?php endif; ?>
+                                    </span>
                                     <?php if (!$s['aktiv']): ?>
-                                        <span class="merke merke--gra" style="margin-left:0.3rem;font-size:0.7rem">Inaktiv</span>
+                                        <span class="merke merke--gra" style="font-size:0.65rem;vertical-align:middle">Inaktiv</span>
                                     <?php endif; ?>
-                                    <form method="POST" action="<?= $hurtig_url ?>" style="display:inline;margin-left:0.3rem">
+                                    <form method="POST" action="<?= $hurtig_url ?>" style="display:inline">
                                         <?= csrf_felt() ?>
                                         <input type="hidden" name="id" value="<?= $s['id'] ?>">
                                         <input type="hidden" name="felt" value="aktiv">
                                         <input type="hidden" name="verdi" value="<?= $s['aktiv'] ? '0' : '1' ?>">
                                         <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
-                                        <button type="submit" class="knapp knapp--liten" style="font-size:0.7rem;padding:0.1rem 0.4rem;opacity:0.4" title="<?= $s['aktiv'] ? 'Deaktiver spiller' : 'Aktiver spiller' ?>">
-                                            <?= $s['aktiv'] ? 'Deaktiver' : 'Aktiver' ?>
+                                        <button type="submit" class="spiller-toggle-aktiv" title="<?= $s['aktiv'] ? 'Deaktiver spiller' : 'Aktiver spiller' ?>">
+                                            <?= $s['aktiv'] ? 'deaktiver' : 'aktiver' ?>
                                         </button>
                                     </form>
                                 </td>
@@ -262,5 +265,19 @@ require __DIR__ . '/../../includes/header.php';
     outline: none;
     background: #fff;
 }
+.spiller-toggle-aktiv {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-left: 0.3rem;
+    font-size: 0.65rem;
+    color: var(--gra-300);
+    cursor: pointer;
+    text-decoration: underline;
+    vertical-align: middle;
+}
+.spiller-toggle-aktiv:hover { color: var(--gra-600); }
+.rad--inaktiv td { opacity: 0.55; }
+.tabell td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
 </style>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

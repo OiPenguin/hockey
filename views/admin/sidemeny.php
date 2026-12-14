@@ -34,8 +34,9 @@ if (!function_exists('sidemeny_lenke')) {
     <?php sidemeny_lenke('rekker/regler',     'Rekke-regler'); ?>
     <?php sidemeny_lenke('admin/steder',      'Treningssteder'); ?>
     <?php sidemeny_lenke('admin/import',      'Importer spillere'); ?>
-    <?php sidemeny_lenke('admin/spond',       'Spond-integrasjon'); ?>
-    <?php sidemeny_lenke('admin/spond-sync',  'Spond-synkronisering'); ?>
+    <?php sidemeny_lenke('admin/spond-aktiviteter', 'Spond-aktiviteter'); ?>
+    <?php sidemeny_lenke('admin/spond',            'Spond-integrasjon'); ?>
+    <?php sidemeny_lenke('admin/spond-sync',       'Spond-synkronisering'); ?>
     <?php sidemeny_lenke('admin/del',         'Del med spillere'); ?>
     <?php sidemeny_lenke('admin/onboarding',  'Kom i gang'); ?>
 

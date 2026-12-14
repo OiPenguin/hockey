@@ -261,6 +261,13 @@ $migreringer = [
             try { $pdo->exec("CREATE INDEX IF NOT EXISTS idx_spillere_spond_id ON spillere(spond_id)"); } catch (Exception $e) {}
         }
     ],
+    '1.4.0' => [
+        'Spond-aktiviteter: spond_event_id-kolonne på treninger for import-sporing',
+        function(HockeyDb $pdo): void {
+            try { $pdo->exec("ALTER TABLE treninger ADD COLUMN spond_event_id TEXT DEFAULT NULL"); } catch (Exception $e) {}
+            try { $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_treninger_spond_event ON treninger(lag_id, spond_event_id) WHERE spond_event_id IS NOT NULL"); } catch (Exception $e) {}
+        }
+    ],
     '1.2.0' => [
         'Kamper: type/motstander på treninger, kamp_mal-tabell for mål og assist',
         function(HockeyDb $pdo): void {
@@ -281,10 +288,16 @@ $migreringer = [
     ],
 ];
 
-$pdo       = db();
+$pdo        = db();
 $db_versjon = (int)innstilling('db_versjon', '1');
-$kjort     = [];
-$feil      = [];
+$kjort      = [];
+$feil       = [];
+
+// Beregn antall ventende migreringer
+$antall_ventende = 0;
+foreach ($migreringer as $versjon => $_) {
+    if ((int)str_replace('.', '', $versjon) > $db_versjon) $antall_ventende++;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_valider()) {
     foreach ($migreringer as $versjon => $data) {
@@ -334,30 +347,39 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             <?php endif; ?>
 
+            <?php if ($antall_ventende === 0): ?>
+                <div class="melding melding--ok" style="margin-bottom:var(--gap-m)">
+                    Alle migreringer er kjørt. Databasen er oppdatert.
+                </div>
+            <?php else: ?>
+                <div class="melding melding--advarsel" style="margin-bottom:var(--gap-m)">
+                    <?= $antall_ventende ?> migrasjon<?= $antall_ventende > 1 ? 'er' : '' ?> venter.
+                    Kjør dem nå for å oppdatere databaseskjemaet.
+                </div>
+            <?php endif; ?>
+
             <div class="kort">
-                <div class="kort__tittel">Tilgjengelige migreringer</div>
-                <?php if (empty($migreringer)): ?>
-                    <p>Ingen migreringer definert ennå.</p>
-                <?php else: ?>
-                    <ul style="margin:0.5rem 0 1rem 1.5rem">
-                        <?php foreach ($migreringer as $versjon => [$beskrivelse, $sql]): ?>
-                            <?php $nr = (int)str_replace('.', '', $versjon); ?>
-                            <?php $kjort_her = $nr <= $db_versjon; ?>
-                            <li style="margin-bottom:0.5rem">
-                                <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
-                                    <span style="flex:1 1 auto"><strong>v<?= h($versjon) ?></strong> – <?= h($beskrivelse) ?></span>
-                                    <span style="flex-shrink:0;white-space:nowrap;<?= $kjort_her ? 'color:#1a7a4a' : 'color:#e74c3c' ?>">
-                                        <?= $kjort_her ? '✔ Kjørt' : 'Ikke kjørt' ?>
-                                    </span>
-                                </div>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
+                <div class="kort__tittel">Migreringsoversikt</div>
+                <ul style="margin:0.5rem 0 1rem 1.5rem">
+                    <?php foreach ($migreringer as $versjon => [$beskrivelse, $sql]): ?>
+                        <?php $nr = (int)str_replace('.', '', $versjon); ?>
+                        <?php $er_kjort = $nr <= $db_versjon; ?>
+                        <li style="margin-bottom:0.4rem;<?= $er_kjort ? 'opacity:0.5' : '' ?>">
+                            <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
+                                <span style="flex:1 1 auto"><strong>v<?= h($versjon) ?></strong> – <?= h($beskrivelse) ?></span>
+                                <span style="flex-shrink:0;white-space:nowrap;color:<?= $er_kjort ? '#1a7a4a' : '#c0392b' ?>">
+                                    <?= $er_kjort ? '✔ Kjørt' : '● Venter' ?>
+                                </span>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if ($antall_ventende > 0): ?>
                 <form method="POST">
                     <?= csrf_felt() ?>
-                    <button class="knapp knapp--primaer" type="submit">Kjør nye migreringer</button>
+                    <button class="knapp knapp--primaer" type="submit">Kjør <?= $antall_ventende ?> ventende migrasjon<?= $antall_ventende > 1 ? 'er' : '' ?></button>
                 </form>
+                <?php endif; ?>
             </div>
         </div>
 

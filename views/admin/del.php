@@ -51,49 +51,16 @@ require __DIR__ . '/../../includes/header.php';
                 </div>
             </div>
 
-            <div class="kort">
-                <h2 style="font-size:1rem;font-weight:600;margin-bottom:0.75rem">QR-kode</h2>
-                <p style="font-size:0.9rem;color:var(--gra-600);margin-bottom:1rem">Skriv ut eller vis denne på tavlen/storskjermen. Spillere skanner med kameramobilenket.</p>
-                <div id="qr-boks" style="display:flex;justify-content:center">
-                    <div id="qr-div" style="border:1px solid var(--gra-200);border-radius:var(--radius-s);padding:12px;background:#fff;display:inline-block"></div>
-                </div>
-                <div style="text-align:center;margin-top:0.75rem">
-                    <button onclick="lastNedQr()" class="knapp knapp--sekunder knapp--liten">Last ned QR-kode</button>
-                </div>
-            </div>
         </div>
     </div>
 </div>
 
 <script>
-const APP_URL = <?= json_encode($app_url) ?>;
-
 function kopierUrl() {
-    navigator.clipboard.writeText(APP_URL).then(() => {
+    navigator.clipboard.writeText(<?= json_encode($app_url) ?>).then(() => {
         document.getElementById('delt-melding').style.display = 'block';
         setTimeout(() => document.getElementById('delt-melding').style.display = 'none', 3000);
     });
-}
-
-const script = document.createElement('script');
-script.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
-script.onload = () => {
-    new QRCode(document.getElementById('qr-div'), {
-        text: APP_URL,
-        width: 200,
-        height: 200,
-        correctLevel: QRCode.CorrectLevel.M
-    });
-};
-document.head.appendChild(script);
-
-function lastNedQr() {
-    const canvas = document.getElementById('qr-div').querySelector('canvas');
-    if (!canvas) { alert('QR-kode er ikke klar ennå. Prøv igjen om et øyeblikk.'); return; }
-    const a = document.createElement('a');
-    a.download = 'hockey-qr.png';
-    a.href = canvas.toDataURL('image/png');
-    a.click();
 }
 </script>
 

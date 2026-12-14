@@ -118,42 +118,42 @@ require __DIR__ . '/../includes/header.php';
         </div>
     <?php endif; ?>
 
-    <div class="profilseksjoner">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--gap-m);max-width:700px;align-items:start">
 
-        <div class="kort">
-            <div class="kort__tittel">Visningsnavn</div>
-            <form method="POST">
+        <div class="kort" style="padding:var(--gap-m)">
+            <div class="kort__tittel" style="margin-bottom:var(--gap-s)">Visningsnavn</div>
+            <form method="POST" style="display:flex;gap:0.5rem;align-items:flex-end">
                 <?= csrf_felt() ?>
                 <input type="hidden" name="handling" value="brukernavn">
-                <div class="felt" style="margin-bottom:var(--gap-m)">
-                    <label for="navn">Navn som vises i appen</label>
-                    <input type="text" id="navn" name="navn" value="<?= h($bruker['navn']) ?>" required autofocus>
+                <div class="felt" style="margin:0;flex:1">
+                    <label for="navn" style="font-size:0.8rem">Navn i appen</label>
+                    <input type="text" id="navn" name="navn" value="<?= h($bruker['navn']) ?>" required>
                 </div>
-                <button class="knapp knapp--primaer" type="submit">Lagre navn</button>
+                <button class="knapp knapp--primaer" type="submit" style="white-space:nowrap">Lagre</button>
             </form>
         </div>
 
-        <div class="kort">
-            <div class="kort__tittel">Endre passord</div>
+        <div class="kort" style="padding:var(--gap-m)">
+            <div class="kort__tittel" style="margin-bottom:var(--gap-s)">Endre passord</div>
             <form method="POST">
                 <?= csrf_felt() ?>
                 <input type="hidden" name="handling" value="passord">
-                <div class="felt" style="margin-bottom:var(--gap-m)">
-                    <label for="gammelt_passord">Nåværende passord</label>
+                <div class="felt" style="margin-bottom:0.5rem">
+                    <label for="gammelt_passord" style="font-size:0.8rem">Nåværende</label>
                     <div class="passord-wrapper">
                         <input type="password" id="gammelt_passord" name="gammelt_passord" autocomplete="current-password">
                         <?= passord_toggle_knapp('gammelt_passord') ?>
                     </div>
                 </div>
-                <div class="felt" style="margin-bottom:var(--gap-m)">
-                    <label for="nytt_passord">Nytt passord <span class="hint" style="display:inline;margin-left:0.5rem">(minst 10 tegn)</span></label>
+                <div class="felt" style="margin-bottom:0.5rem">
+                    <label for="nytt_passord" style="font-size:0.8rem">Nytt <span class="hint" style="display:inline">(minst 10 tegn)</span></label>
                     <div class="passord-wrapper">
                         <input type="password" id="nytt_passord" name="nytt_passord" autocomplete="new-password">
                         <?= passord_toggle_knapp('nytt_passord') ?>
                     </div>
                 </div>
-                <div class="felt" style="margin-bottom:var(--gap-m)">
-                    <label for="nytt_passord2">Gjenta nytt passord</label>
+                <div class="felt" style="margin-bottom:0.75rem">
+                    <label for="nytt_passord2" style="font-size:0.8rem">Gjenta</label>
                     <div class="passord-wrapper">
                         <input type="password" id="nytt_passord2" name="nytt_passord2" autocomplete="new-password">
                         <?= passord_toggle_knapp('nytt_passord2') ?>
@@ -166,15 +166,15 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <?php if ($spiller): ?>
-    <form method="POST" class="kort" style="margin-top:var(--gap-l)">
-        <div class="kort__tittel">Spillerprofil</div>
+    <form method="POST" class="kort" style="margin-top:var(--gap-m);max-width:700px;padding:var(--gap-m)">
+        <div class="kort__tittel" style="margin-bottom:var(--gap-s)">Spillerprofil</div>
         <?= csrf_felt() ?>
         <input type="hidden" name="handling" value="spiller">
 
-        <div class="felt-rad" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="felt-rad" style="grid-template-columns:repeat(3,1fr);margin-bottom:0.5rem">
             <?php foreach (['posisjon1' => 'Foretrukket posisjon', 'posisjon2' => 'Andrevalg', 'posisjon3' => 'Tredjevalg'] as $felt => $etikett): ?>
-            <div class="felt" style="margin-bottom:var(--gap-m)">
-                <label for="<?= $felt ?>"><?= $etikett ?></label>
+            <div class="felt" style="margin:0">
+                <label for="<?= $felt ?>" style="font-size:0.8rem"><?= $etikett ?></label>
                 <select id="<?= $felt ?>" name="<?= $felt ?>">
                     <option value="">– Ikke satt –</option>
                     <?php foreach ($posisjon_navn as $v => $n): ?>
@@ -185,18 +185,10 @@ require __DIR__ . '/../includes/header.php';
             <?php endforeach; ?>
         </div>
 
-        <div class="felt-rad" style="grid-template-columns:1fr 1fr 1fr 1fr">
-            <div class="felt" style="margin-bottom:var(--gap-m)">
-                <label for="epost">E-post</label>
-                <input type="email" id="epost" name="epost" value="<?= h((string)($spiller['epost'] ?? '')) ?>">
-            </div>
-            <div class="felt" style="margin-bottom:var(--gap-m)">
-                <label for="telefon">Telefon</label>
-                <input type="tel" id="telefon" name="telefon" value="<?= h((string)($spiller['telefon'] ?? '')) ?>">
-            </div>
-            <?php foreach (['medspiller1' => 'Foretrukket medspiller', 'medspiller2' => 'Andrevalg'] as $felt => $etikett): ?>
-            <div class="felt" style="margin-bottom:var(--gap-m)">
-                <label for="<?= $felt ?>"><?= $etikett ?></label>
+        <div class="felt-rad" style="grid-template-columns:repeat(2,1fr);margin-bottom:0.75rem">
+            <?php foreach (['medspiller1' => 'Foretrukket medspiller', 'medspiller2' => 'Andrevalg medspiller'] as $felt => $etikett): ?>
+            <div class="felt" style="margin:0">
+                <label for="<?= $felt ?>" style="font-size:0.8rem"><?= $etikett ?></label>
                 <select id="<?= $felt ?>" name="<?= $felt ?>">
                     <option value="">– Ingen –</option>
                     <?php $db_felt = str_replace('medspiller', 'foretrukket_medspiller', $felt); ?>
@@ -211,15 +203,10 @@ require __DIR__ . '/../includes/header.php';
             <?php endforeach; ?>
         </div>
 
-        <div class="felt" style="margin-bottom:var(--gap-m)">
-            <label for="adresse">Adresse</label>
-            <input type="text" id="adresse" name="adresse" value="<?= h((string)($spiller['adresse'] ?? '')) ?>">
-        </div>
-
-        <button class="knapp knapp--primaer" type="submit">Lagre spillerprofil</button>
+        <button class="knapp knapp--primaer" type="submit">Lagre</button>
     </form>
     <?php else: ?>
-    <div class="melding melding--info" style="margin-top:var(--gap-l)">
+    <div class="melding melding--info" style="margin-top:var(--gap-m);max-width:700px">
         Ingen spillerprofil er koblet til denne kontoen.
         <?php if (har_rolle(2)): ?>
             En administrator kan koble profilen under <a href="<?= url('admin/spillere') ?>">spillerredigering</a>.

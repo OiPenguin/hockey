@@ -150,9 +150,28 @@ require __DIR__ . '/../../../includes/header.php';
 
     <!-- Hent påmeldte fra Spond API -->
     <?php if (innstilling('spond_gruppe_id', '')): ?>
+
+    <?php if (!empty($trening['spond_event_id'])): ?>
+    <!-- Trening er importert fra Spond — vis direkte synkroniseringsknapp -->
+    <div class="kort" style="margin-bottom:1.5rem;border-left:4px solid var(--farge-primaer)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+            <div>
+                <div style="font-weight:600;margin-bottom:0.2rem">Synkroniser deltakere fra Spond</div>
+                <div style="font-size:0.85rem;color:var(--gra-600)">Denne treningsøkten er importert fra Spond. Hent oppdatert påmeldingsliste direkte.</div>
+            </div>
+            <form method="POST" style="flex-shrink:0">
+                <?= csrf_felt() ?>
+                <input type="hidden" name="handling"    value="spond_importer">
+                <input type="hidden" name="hendelse_id" value="<?= h($trening['spond_event_id']) ?>">
+                <button class="knapp knapp--primaer" type="submit">Hent påmeldte fra Spond</button>
+            </form>
+        </div>
+    </div>
+    <?php else: ?>
+    <!-- Velg fritt Spond-arrangement -->
     <details id="spond-api-panel" <?= isset($_GET['spond_vis']) ? 'open' : '' ?> style="margin-bottom:1.5rem">
         <summary style="cursor:pointer;font-weight:600;padding:0.5rem 0;color:var(--farge-primaer)">
-            🔗 Hent påmeldte fra Spond-arrangement
+            Hent påmeldte fra Spond-arrangement
         </summary>
         <div class="kort" style="margin-top:0.75rem">
             <?php if (!isset($_GET['spond_vis'])): ?>
@@ -198,6 +217,8 @@ require __DIR__ . '/../../../includes/header.php';
             <?php endif; ?>
         </div>
     </details>
+    <?php endif; ?>
+
     <?php endif; ?>
 
     <!-- Lim inn fra Spond -->

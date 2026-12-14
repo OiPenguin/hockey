@@ -16,20 +16,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'sle
     redirect('rekker');
 }
 
+$lag_id_dash = aktiv_lag_id();
+
 $stmt = $pdo->prepare(
     "SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse,
-            COUNT(d.id) AS antall_deltakere,
-            tr.lag_a_maal, tr.lag_b_maal
+            COUNT(DISTINCT d.id) AS antall_deltakere,
+            MAX(CASE WHEN r.id IS NOT NULL THEN 1 ELSE 0 END) AS har_rekker
      FROM treninger t
      LEFT JOIN steder s ON s.id = t.sted_id
      LEFT JOIN deltakelse d ON d.trening_id = t.id
-     LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
+     LEFT JOIN rekker r ON r.trening_id = t.id
      WHERE t.lag_id = ? AND t.type = 'trening'
      GROUP BY t.id
      ORDER BY t.dato DESC, t.id DESC
      LIMIT 20"
 );
-$stmt->execute([aktiv_lag_id()]);
+$stmt->execute([$lag_id_dash]);
 $treninger = $stmt->fetchAll();
 
 $sidetittel = 'Rekker';
@@ -53,11 +55,26 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     </div>
 
-    <?php if (empty($treninger)): ?>
+    <?php if (empty($treninger)):
+        $spond_konfigurert = (bool)innstilling('spond_gruppe_id', '');
+    ?>
+        <?php if ($spond_konfigurert): ?>
+        <div class="kort" style="margin-bottom:1.25rem;border-left:4px solid var(--farge-primaer)">
+            <div class="kort__tittel">Hent treninger fra Spond</div>
+            <p style="color:var(--gra-600);font-size:0.9rem;margin:0.4rem 0 1rem">
+                Du har koblet til Spond. Importer kommende aktiviteter som treninger, eller opprett manuelt.
+            </p>
+            <div class="knapp-rad" style="margin:0">
+                <a href="<?= url('admin/spond-aktiviteter') ?>" class="knapp knapp--primaer">Importer fra Spond</a>
+                <a href="<?= url('rekker/ny') ?>" class="knapp knapp--sekunder">Opprett manuelt</a>
+            </div>
+        </div>
+        <?php else: ?>
         <div class="kort" style="text-align:center;padding:3rem">
             <p style="color:var(--gra-600);margin-bottom:1.5rem">Ingen treningsøkter registrert ennå.</p>
             <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer knapp--stor">Opprett første trening</a>
         </div>
+        <?php endif; ?>
     <?php else: ?>
         <div class="tabell-wrapper">
             <table class="tabell">
@@ -68,14 +85,21 @@ require __DIR__ . '/../../../includes/header.php';
                         <th>Sted</th>
                         <th>Deltakere</th>
                         <th>Status</th>
-                        <th>Resultat</th>
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($treninger as $t): ?>
+                    <?php foreach ($treninger as $t):
+                        $n          = (int)$t['antall_deltakere'];
+                        $har_rekker = (bool)$t['har_rekker'];
+                    ?>
                     <tr>
-                        <td><strong><?= h(dato_no($t['dato'])) ?></strong></td>
+                        <td>
+                            <strong><?= h(dato_no($t['dato'])) ?></strong>
+                            <?php if (!empty($t['spond_event_id'])): ?>
+                                <span class="merke merke--gra" style="font-size:0.7rem;margin-left:0.3rem" title="Importert fra Spond">Spond</span>
+                            <?php endif; ?>
+                        </td>
                         <td><?= $t['starttid'] ? h(substr($t['starttid'], 0, 5)) : '–' ?></td>
                         <td>
                             <?php if ($t['sted_navn']): ?>
@@ -90,39 +114,24 @@ require __DIR__ . '/../../../includes/header.php';
                             <?php endif; ?>
                         </td>
                         <td>
-                            <?php $n = (int)$t['antall_deltakere']; ?>
                             <?= $n ?>
                             <?php if ($n > 0): ?>
                                 <span style="color:var(--gra-400);font-size:0.8rem">(<?= $n >= 20 ? '✔ fullt' : ($n . '/20') ?>)</span>
                             <?php endif; ?>
                         </td>
                         <td>
-                            <?php
-                            $har_rekker = (bool)$pdo->prepare('SELECT 1 FROM rekker WHERE trening_id = ? LIMIT 1')
-                                ->execute([$t['id']]) && $pdo->prepare('SELECT 1 FROM rekker WHERE trening_id = ? LIMIT 1')->execute([$t['id']]);
-                            $hr = $pdo->prepare('SELECT COUNT(*) FROM rekker WHERE trening_id = ?');
-                            $hr->execute([$t['id']]);
-                            $ant_rekker = (int)$hr->fetchColumn();
-                            ?>
-                            <?php if ($ant_rekker > 0): ?>
+                            <?php if ($har_rekker): ?>
                                 <span class="merke merke--ok">Rekker satt</span>
                             <?php elseif ($n > 0): ?>
-                                <span class="merke merke--adv">Deltakere, ingen rekker</span>
+                                <span class="merke merke--adv">Ingen rekker</span>
                             <?php else: ?>
                                 <span class="merke merke--gra">Ikke satt opp</span>
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <?php if ($t['lag_a_maal'] !== null): ?>
-                                <strong><?= (int)$t['lag_a_maal'] ?> – <?= (int)$t['lag_b_maal'] ?></strong>
-                            <?php else: ?>
-                                <span style="color:var(--gra-300)">–</span>
                             <?php endif; ?>
                         </td>
                         <td style="white-space:nowrap">
                             <?php if ($kan_redigere): ?>
                                 <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--primaer knapp--liten">
-                                    <?= $ant_rekker > 0 ? 'Rediger' : 'Sett opp' ?>
+                                    <?= $har_rekker ? 'Rediger' : 'Sett opp' ?>
                                 </a>
                                 <form method="POST" style="display:inline;margin-left:0.35rem">
                                     <?= csrf_felt() ?>
@@ -133,7 +142,7 @@ require __DIR__ . '/../../../includes/header.php';
                                         Slett
                                     </button>
                                 </form>
-                            <?php elseif ($ant_rekker > 0): ?>
+                            <?php elseif ($har_rekker): ?>
                                 <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">
                                     Se rekker
                                 </a>

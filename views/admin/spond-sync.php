@@ -161,6 +161,9 @@ if (!$klient) {
 
 $ugmap = json_decode(innstilling('spond_subgruppe_map', '{}'), true) ?? [];
 
+// Prioritet: mer spesifikk status slår Lag når en spiller er i flere undergrupper
+$status_vekt = ['gjest' => 3, 'passiv' => 2, 'lagledelse' => 1, 'lag' => 0];
+
 // ── Last DB-spillere for dette laget ─────────────────────────────────────────
 $ls_stmt = $pdo->prepare(
     'SELECT s.id AS spiller_id, s.fornavn, s.etternavn, s.epost, s.spond_id,
@@ -181,8 +184,12 @@ $nye = [];
 foreach ($spond_kart as $profil_id => $m) {
     if (isset($db_spond_map[$profil_id])) continue;
     $status = 'lag';
+    $maks_vekt = -1;
     foreach ($m['undergrupper'] as $ugid) {
-        if (isset($ugmap[$ugid])) { $status = $ugmap[$ugid]; break; }
+        if (isset($ugmap[$ugid])) {
+            $vekt = $status_vekt[$ugmap[$ugid]] ?? 0;
+            if ($vekt > $maks_vekt) { $status = $ugmap[$ugid]; $maks_vekt = $vekt; }
+        }
     }
     $nye[] = array_merge($m, ['forventet_status' => $status]);
 }
@@ -195,10 +202,14 @@ foreach ($db_spond_map as $spond_id => $row) {
 $status_endret = [];
 foreach ($db_spond_map as $spond_id => $row) {
     if (!isset($spond_kart[$spond_id])) continue;
-    $m         = $spond_kart[$spond_id];
-    $forventet = null; // only flag when an explicit subgroup mapping conflicts
+    $m          = $spond_kart[$spond_id];
+    $forventet  = null;
+    $maks_vekt  = -1;
     foreach ($m['undergrupper'] as $ugid) {
-        if (isset($ugmap[$ugid])) { $forventet = $ugmap[$ugid]; break; }
+        if (isset($ugmap[$ugid])) {
+            $vekt = $status_vekt[$ugmap[$ugid]] ?? 0;
+            if ($vekt > $maks_vekt) { $forventet = $ugmap[$ugid]; $maks_vekt = $vekt; }
+        }
     }
     if ($forventet !== null && $forventet !== $row['spillerstatus']) {
         $status_endret[] = array_merge($row, [

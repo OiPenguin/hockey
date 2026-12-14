@@ -58,6 +58,23 @@ class SpondKlient
         ]) ?? [];
     }
 
+    /**
+     * Returnerer nylig avholdte hendelser (siste $dager dager).
+     */
+    public function hentTidligereHendelser(string $gruppeId, int $dager = 14, int $maks = 20): array
+    {
+        $fra = (new DateTimeImmutable("-{$dager} days", new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z');
+        $til = (new DateTimeImmutable('now',            new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z');
+        $alle = $this->kall('GET', 'sponds', [
+            'max'              => $maks,
+            'groupId'          => $gruppeId,
+            'minEndTimestamp'  => $fra,
+            'maxEndTimestamp'  => $til,
+            'order'            => 'desc',
+        ]) ?? [];
+        return $alle;
+    }
+
     /** Henter full hendelse inkl. responses.acceptedIds. */
     public function hentHendelse(string $hendelsesId): ?array
     {

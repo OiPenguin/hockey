@@ -76,23 +76,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('admin/spond-aktiviteter');
 }
 
-// ── Hent kommende hendelser fra Spond ────────────────────────────────────────
-$hendelser = [];
-$klient    = spond_klient_innlogget();
+// ── Hent hendelser fra Spond ─────────────────────────────────────────────────
+$vis_historiske = isset($_GET['historisk']);
+$hendelser      = [];
+$klient         = spond_klient_innlogget();
 if (!$klient) {
     $feil[] = 'Spond-innlogging feilet. Sjekk innstillingene under Spond-integrasjon.';
 } else {
-    $hendelser = $klient->hentHendelser($gruppe_id, 30);
+    $hendelser = $vis_historiske
+        ? $klient->hentTidligereHendelser($gruppe_id, 21, 30)
+        : $klient->hentHendelser($gruppe_id, 30);
 }
 
 // Hent hvilke Spond-event-IDer som allerede er importert
 $importerte = [];
-if ($hendelser) {
-    $imp_stmt = $pdo->prepare('SELECT spond_event_id FROM treninger WHERE lag_id = ? AND spond_event_id IS NOT NULL');
-    $imp_stmt->execute([$lag_id]);
-    foreach ($imp_stmt->fetchAll() as $r) {
-        $importerte[$r['spond_event_id']] = true;
-    }
+$imp_stmt = $pdo->prepare('SELECT spond_event_id FROM treninger WHERE lag_id = ? AND spond_event_id IS NOT NULL');
+$imp_stmt->execute([$lag_id]);
+foreach ($imp_stmt->fetchAll() as $r) {
+    $importerte[$r['spond_event_id']] = true;
 }
 
 $tz_oslo = new DateTimeZone('Europe/Oslo');
@@ -109,9 +110,16 @@ require __DIR__ . '/../../includes/header.php';
                 <a href="<?= url('admin/spond') ?>" class="knapp knapp--sekunder knapp--liten">← Spond-innstillinger</a>
             </div>
 
-            <p style="color:var(--gra-600);margin-bottom:var(--gap-m);font-size:0.9rem">
-                Kommende aktiviteter fra Spond-gruppen. Importer som trening for å sette opp rekker og registrere deltakere automatisk.
-            </p>
+            <div style="display:flex;gap:0.5rem;margin-bottom:1.25rem">
+                <a href="<?= url('admin/spond-aktiviteter') ?>"
+                   class="knapp knapp--liten <?= !$vis_historiske ? 'knapp--primaer' : 'knapp--sekunder' ?>">
+                    Kommende
+                </a>
+                <a href="<?= url('admin/spond-aktiviteter') ?>?historisk=1"
+                   class="knapp knapp--liten <?= $vis_historiske ? 'knapp--primaer' : 'knapp--sekunder' ?>">
+                    Siste 3 uker
+                </a>
+            </div>
 
             <?php foreach ($feil as $f): ?>
                 <div class="melding melding--feil"><?= h($f) ?></div>
@@ -120,7 +128,9 @@ require __DIR__ . '/../../includes/header.php';
             <?php if (!$feil): ?>
 
             <?php if (empty($hendelser)): ?>
-                <div class="melding melding--info">Ingen kommende aktiviteter funnet i Spond-gruppen.</div>
+                <div class="melding melding--info">
+                    <?= $vis_historiske ? 'Ingen aktiviteter funnet de siste 3 ukene.' : 'Ingen kommende aktiviteter funnet i Spond-gruppen.' ?>
+                </div>
             <?php else: ?>
             <div class="tabell-wrapper">
                 <table class="tabell">

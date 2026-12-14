@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.1.2 (14.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond-sync: gjest slår lag ved konflikt mellom undergrupper (prioritetsbasert matching)</li>
+            <li>Treningsoversikt: optimalisert til én SQL-spørring, Spond-importerte merkes, teaser ved tom liste</li>
+            <li>Sjekkinn: direkte synkroniseringsknapp for Spond-importerte treninger</li>
+            <li>Spond-aktiviteter: historisk fane viser siste 3 uker for retroaktiv import</li>
+            <li>Ny trening: hent Spond-aktivitet fra dropdown fyller skjema automatisk</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.1.1 (14.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Bugfix: Spond-synkronisering foreslo feilaktig «Gjest → Lag» for spillere uten kartlagte undergrupper</li>

@@ -47,6 +47,7 @@ if (!empty($safe_tilbake_qs['pos']))      $filter_etiketter[] = 'Posisjon: ' . (
 if (!empty($safe_tilbake_qs['inaktive'])) $filter_etiketter[] = 'Inkl. inaktive';
 
 $feil = [];
+$duplikat_advarsel = null;
 $posisjon_navn = [
     'keeper'       => 'Keeper',
     'venstre_back' => 'Venstre back',

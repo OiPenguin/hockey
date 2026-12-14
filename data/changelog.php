@@ -11,11 +11,15 @@ require __DIR__ . '/../includes/header.php';
     <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.1.2 (14.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
-            <li>Spond-sync: gjest slår lag ved konflikt mellom undergrupper (prioritetsbasert matching)</li>
-            <li>Treningsoversikt: optimalisert til én SQL-spørring, Spond-importerte merkes, teaser ved tom liste</li>
-            <li>Sjekkinn: direkte synkroniseringsknapp for Spond-importerte treninger</li>
+            <li>Spond-sync: gjest/passiv slår lag ved undergruppekonflikter — eliminerer falske «Gjest → Lag»-forslag</li>
             <li>Spond-aktiviteter: historisk fane viser siste 3 uker for retroaktiv import</li>
-            <li>Ny trening: hent Spond-aktivitet fra dropdown fyller skjema automatisk</li>
+            <li>Spond-aktiviteter-import: matcher/oppretter sted i steder-tabellen (ikke lenger i kommentar)</li>
+            <li>Ny trening: Spond-aktivitetslisten lastes on-demand (ingen forsinkelse ved sidelasting)</li>
+            <li>Sjekkinn: direkte «Hent påmeldte»-knapp for Spond-importerte treninger</li>
+            <li>Treningsoversikt: én SQL-spørring, Spond-merke, Spond-teaser ved tom liste</li>
+            <li>Sidemeny: Spond-seksjon skilt ut (Aktiviteter / Synkroniser / Innstillinger)</li>
+            <li>Rekke-algoritme: foretrukne medspillere holdes på samme lag og rekke uten Lag A-bias</li>
+            <li>SpondKlient: hentTidligereHendelser() for historiske hendelser</li>
         </ul>
     </div>
 

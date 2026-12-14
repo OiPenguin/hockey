@@ -68,6 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($er_ny) {
             $pdo->prepare('INSERT INTO brukere (lag_id, navn, epost, passord_hash, rolle) VALUES (?, ?, ?, ?, ?)')
                 ->execute([$bruker_lag_id, $navn, $epost, password_hash($passord, PASSWORD_BCRYPT), $rolle]);
+            $ny_bruker_id = (int)$pdo->lastInsertId();
             flash_sett('ok', 'Bruker opprettet.');
         } else {
             if ($passord) {
@@ -77,8 +78,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare('UPDATE brukere SET lag_id=?, navn=?, epost=?, rolle=?, aktiv=? WHERE id=?')
                     ->execute([$bruker_lag_id, $navn, $epost, $rolle, $aktiv, $id]);
             }
+            $ny_bruker_id = $id;
             flash_sett('ok', 'Bruker oppdatert.');
         }
+
+        // Auto-koble bruker til spiller ved e-postmatch innen samme lag
+        if ($bruker_lag_id) {
+            $match = $pdo->prepare(
+                'SELECT ls.spiller_id FROM spillere s
+                 JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+                 WHERE s.epost = ? AND s.aktiv = 1
+                   AND (ls.bruker_id IS NULL OR ls.bruker_id = ?)
+                 LIMIT 1'
+            );
+            $match->execute([$bruker_lag_id, $epost, $ny_bruker_id]);
+            if ($row = $match->fetch()) {
+                $pdo->prepare('UPDATE lag_spillere SET bruker_id = ? WHERE spiller_id = ? AND lag_id = ?')
+                    ->execute([$ny_bruker_id, $row['spiller_id'], $bruker_lag_id]);
+            }
+        }
+
         redirect('admin/brukere');
     }
     } // end if not 'inviter'

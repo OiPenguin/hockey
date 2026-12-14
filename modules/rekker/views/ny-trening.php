@@ -415,7 +415,8 @@ async function lastSpondListe() {
     const statusEl = document.getElementById('spond-liste-status');
     statusEl.textContent = 'Henter fra Spond…';
     try {
-        const res  = await fetch(location.pathname + '?spond_liste=1');
+        const u1 = new URL(location.href); u1.searchParams.set('spond_liste', '1');
+        const res  = await fetch(u1.toString());
         const data = await res.json();
         if (data.feil || !data.hendelser) { statusEl.textContent = 'Feil: ' + (data.feil || 'ukjent'); return; }
         const velger = document.getElementById('spond-velger');
@@ -444,7 +445,8 @@ async function hentFraSpond() {
     knapp.disabled     = true;
     status.textContent = 'Henter detaljer…';
     try {
-        const res  = await fetch(location.pathname + '?spond_hent=1&id=' + encodeURIComponent(id));
+        const u2 = new URL(location.href); u2.searchParams.set('spond_hent', '1'); u2.searchParams.set('id', id);
+        const res  = await fetch(u2.toString());
         const data = await res.json();
         if (data.feil) { status.textContent = 'Feil: ' + data.feil; knapp.disabled = false; return; }
         document.getElementById('dato').value      = data.dato      || '';

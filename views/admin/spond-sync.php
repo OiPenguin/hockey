@@ -196,11 +196,11 @@ $status_endret = [];
 foreach ($db_spond_map as $spond_id => $row) {
     if (!isset($spond_kart[$spond_id])) continue;
     $m         = $spond_kart[$spond_id];
-    $forventet = 'lag';
+    $forventet = null; // only flag when an explicit subgroup mapping conflicts
     foreach ($m['undergrupper'] as $ugid) {
         if (isset($ugmap[$ugid])) { $forventet = $ugmap[$ugid]; break; }
     }
-    if ($forventet !== $row['spillerstatus']) {
+    if ($forventet !== null && $forventet !== $row['spillerstatus']) {
         $status_endret[] = array_merge($row, [
             'forventet_status' => $forventet,
             'profil_id'        => $spond_id,

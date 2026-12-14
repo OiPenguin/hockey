@@ -147,12 +147,12 @@ class RekkeAlgoritme {
             $totalt += 10;
         }
 
-        // Fjern spillerplasser bakfra (høyeste rekkenummer, backer og senter først)
-        // til vi er nede på $n plasser
+        // Fjern spillerplasser bakfra (høyeste rekkenummer, backer først, senter før vinger).
+        // Iterer posisjon i ytre løkke så fjerning alltid er symmetrisk mellom lagene.
         $fjerning = [];
         for ($nr = $antall_rekker; $nr >= 1; $nr--) {
-            foreach (['a', 'b'] as $lag) {
-                foreach (['hoeyre_back', 'venstre_back', 'senter', 'hoeyre_wing', 'venstre_wing'] as $pos) {
+            foreach (['hoeyre_back', 'venstre_back', 'senter', 'hoeyre_wing', 'venstre_wing'] as $pos) {
+                foreach (['a', 'b'] as $lag) {
                     $fjerning[] = ['lag' => $lag, 'nr' => $nr, 'pos' => $pos];
                 }
             }
@@ -191,68 +191,60 @@ class RekkeAlgoritme {
 
     /**
      * Fordel spillere mellom to lag med snake-draft og nivåbalansering.
-     * Forsøker å holde foretrukne medspillere på samme lag.
+     * Forsøker å holde foretrukne medspillere på samme lag (nøytralt — ikke Lag A-bias).
      */
     private static function fordel_spillere(array $spillere, int $slots_a, int $slots_b, string $start_lag = 'a'): array {
         $lag_a = [];
         $lag_b = [];
 
-        // Bygg medspiller-par for å holde dem samlet
-        $paret_ids = [];
-        $par_a     = [];
-        $par_b     = [];
-
+        // Bygg medspiller-kart: spiller_id → [partner_id, ...]
+        $par_map = [];
         foreach ($spillere as $s) {
             foreach (['foretrukket_medspiller1', 'foretrukket_medspiller2'] as $f) {
                 if (!empty($s[$f])) {
                     $par_id = (int)$s[$f];
-                    // Finn medspilleren i listen
-                    foreach ($spillere as $ms) {
-                        if ($ms['id'] === $par_id) {
-                            $key = min($s['id'], $par_id) . '_' . max($s['id'], $par_id);
-                            if (!in_array($key, $paret_ids)) {
-                                $paret_ids[] = $key;
-                                // Legg begge i lag A (prioritet)
-                                if (!in_array($s['id'], $par_a) && !in_array($ms['id'], $par_a)) {
-                                    $par_a[] = $s['id'];
-                                    $par_a[] = $ms['id'];
-                                }
-                            }
-                            break;
-                        }
-                    }
-                    break;
+                    $par_map[$s['id']][] = $par_id;
+                    $par_map[$par_id][]  = $s['id'];
                 }
             }
         }
 
         // Snake-draft: fordel med nivåbalansering
-        $snake_lag = $start_lag; // Neste lag som skal ha spiller (veksler ved regenerer)
+        $snake_lag = $start_lag;
         $lag_a_sum = 0;
         $lag_b_sum = 0;
+        $lag_a_ids = [];
+        $lag_b_ids = [];
 
-        $spillere_kopi = $spillere; // Sortert høyest → lavest nivå
-
-        foreach ($spillere_kopi as $s) {
+        foreach ($spillere as $s) {
             if (count($lag_a) >= $slots_a && count($lag_b) >= $slots_b) break;
 
-            // Overstyring: foretrukne medspillere går til lag A
-            if (in_array($s['id'], $par_a) && count($lag_a) < $slots_a) {
-                $lag_a[] = $s;
-                $lag_a_sum += $s['nivaa'];
+            // Plasser på samme lag som allerede-plassert partner
+            $partner_lag = null;
+            foreach ($par_map[$s['id']] ?? [] as $par_id) {
+                if (in_array($par_id, $lag_a_ids, true)) { $partner_lag = 'a'; break; }
+                if (in_array($par_id, $lag_b_ids, true)) { $partner_lag = 'b'; break; }
+            }
+
+            if ($partner_lag === 'a' && count($lag_a) < $slots_a) {
+                $lag_a[] = $s; $lag_a_sum += $s['nivaa']; $lag_a_ids[] = $s['id'];
+                continue;
+            }
+            if ($partner_lag === 'b' && count($lag_b) < $slots_b) {
+                $lag_b[] = $s; $lag_b_sum += $s['nivaa']; $lag_b_ids[] = $s['id'];
                 continue;
             }
 
             // Snake-fordeling med nivåbalansering
             if (count($lag_a) >= $slots_a) {
-                $lag_b[] = $s; $lag_b_sum += $s['nivaa'];
+                $lag_b[] = $s; $lag_b_sum += $s['nivaa']; $lag_b_ids[] = $s['id'];
             } elseif (count($lag_b) >= $slots_b) {
-                $lag_a[] = $s; $lag_a_sum += $s['nivaa'];
+                $lag_a[] = $s; $lag_a_sum += $s['nivaa']; $lag_a_ids[] = $s['id'];
             } elseif ($snake_lag === 'a') {
-                $lag_a[] = $s; $lag_a_sum += $s['nivaa'];
+                $lag_a[] = $s; $lag_a_sum += $s['nivaa']; $lag_a_ids[] = $s['id'];
                 $snake_lag = $lag_a_sum >= $lag_b_sum ? 'b' : 'a';
             } else {
-                $lag_b[] = $s; $lag_b_sum += $s['nivaa'];
+                $lag_b[] = $s; $lag_b_sum += $s['nivaa']; $lag_b_ids[] = $s['id'];
                 $snake_lag = $lag_b_sum >= $lag_a_sum ? 'a' : 'b';
             }
         }
@@ -302,21 +294,47 @@ class RekkeAlgoritme {
             unset($rekke);
         }
 
-        // Pass 3: Fyll ledige plasser med gjenværende spillere
+        // Bygg medspiller-kart for rekke-preferanse
+        $par_map = [];
+        foreach ($spillere as $s) {
+            foreach (['foretrukket_medspiller1', 'foretrukket_medspiller2'] as $f) {
+                if (!empty($s[$f])) {
+                    $par_id = (int)$s[$f];
+                    $par_map[$s['id']][] = $par_id;
+                }
+            }
+        }
+
+        // Pass 3: Fyll ledige plasser — foretrekk partner sin rekke
         foreach ($ufordelt as $k => $s) {
-            $plassert = false;
-            foreach ($rekker as $nr => &$rekke) {
+            // Finn rekkenummer der partner allerede er plassert
+            $foretrukket_nr = null;
+            foreach ($par_map[$s['id']] ?? [] as $par_id) {
+                foreach ($rekker as $nr => $rekke) {
+                    foreach (self::ALLE_POS as $pos) {
+                        if (!empty($rekke[$pos]) && $rekke[$pos]['id'] === $par_id) {
+                            $foretrukket_nr = $nr;
+                            break 3;
+                        }
+                    }
+                }
+            }
+
+            // Prøv foretrukket rekke først, deretter alle rekker
+            $rekke_rekkefølge = $foretrukket_nr !== null
+                ? array_merge([$foretrukket_nr], array_diff(array_keys($rekker), [$foretrukket_nr]))
+                : array_keys($rekker);
+
+            foreach ($rekke_rekkefølge as $nr) {
                 foreach (self::ALLE_POS as $pos) {
-                    if (!array_key_exists($pos, $rekke)) continue;
-                    if ($rekke[$pos] === null) {
-                        $rekke[$pos] = $s;
+                    if (!array_key_exists($pos, $rekker[$nr])) continue;
+                    if ($rekker[$nr][$pos] === null) {
+                        $rekker[$nr][$pos] = $s;
                         unset($ufordelt[$k]);
-                        $plassert = true;
                         break 2;
                     }
                 }
             }
-            unset($rekke);
         }
 
         // Konverter til liste [1 => [...], 2 => [...]]

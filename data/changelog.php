@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.1.1 (14.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Bugfix: Spond-synkronisering foreslo feilaktig «Gjest → Lag» for spillere uten kartlagte undergrupper</li>
+            <li>Rekke-algoritme: foretrukne medspillere holdes på samme lag uten Lag A-bias</li>
+            <li>Rekke-algoritme: foretrukne medspillere foretrekker også samme rekke ved posisjonsfylling</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.1.0 (13.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond-synkronisering: sammenlign Spond-gruppe med spillerlisten og godkjenn avvik</li>

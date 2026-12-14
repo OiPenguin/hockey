@@ -63,17 +63,42 @@ $siste_stmt = $pdo->prepare(
 $siste_stmt->execute([$lag_id]);
 $siste_treninger = $siste_stmt->fetchAll();
 
-// Spillere per posisjon
+// Spillere per posisjon – lag og gjest separat
+$pos_labels = [
+    'keeper'       => 'Keeper',
+    'venstre_wing' => 'V-ving',
+    'hoeyre_wing'  => 'H-ving',
+    'senter'       => 'Senter',
+    'venstre_back' => 'V-back',
+    'hoeyre_back'  => 'H-back',
+    ''             => 'Ukjent',
+];
 $pos_stmt = $pdo->prepare(
-    "SELECT COALESCE(ls.posisjon1, 'Ukjent') AS posisjon, COUNT(*) AS antall
+    "SELECT COALESCE(ls.posisjon1, '') AS posisjon, ls.spillerstatus, COUNT(*) AS antall
      FROM lag_spillere ls
      JOIN spillere s ON s.id = ls.spiller_id AND s.aktiv = 1
-     WHERE ls.lag_id = ? AND ls.aktiv = 1
-     GROUP BY ls.posisjon1
-     ORDER BY antall DESC"
+     WHERE ls.lag_id = ? AND ls.aktiv = 1 AND ls.spillerstatus IN ('lag', 'gjest')
+     GROUP BY ls.posisjon1, ls.spillerstatus
+     ORDER BY ls.posisjon1 IS NULL ASC, antall DESC"
 );
 $pos_stmt->execute([$lag_id]);
-$per_posisjon = $pos_stmt->fetchAll();
+$per_posisjon_rader = $pos_stmt->fetchAll();
+// Bygg per-posisjon-struktur: posisjon → {lag: N, gjest: N}
+$per_posisjon = [];
+foreach ($per_posisjon_rader as $r) {
+    $p = $r['posisjon'];
+    if (!isset($per_posisjon[$p])) $per_posisjon[$p] = ['lag' => 0, 'gjest' => 0];
+    $per_posisjon[$p][$r['spillerstatus']] = (int)$r['antall'];
+}
+// Sorter etter total (lag+gjest), ukjent sist
+uasort($per_posisjon, function($a, $b) use (&$per_posisjon) {
+    return ($b['lag'] + $b['gjest']) <=> ($a['lag'] + $a['gjest']);
+});
+if (isset($per_posisjon[''])) {
+    $ukjent = $per_posisjon[''];
+    unset($per_posisjon['']);
+    $per_posisjon[''] = $ukjent;
+}
 
 // Treningstetthet: antall treninger per uke i snitt siste 12 uker
 $uke_stmt = $pdo->prepare(
@@ -244,18 +269,29 @@ require __DIR__ . '/../../../includes/header.php';
             <?php if (empty($per_posisjon)): ?>
                 <p style="color:var(--gra-500);font-size:0.9rem">Ingen data.</p>
             <?php else: ?>
-                <div style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.75rem">
+                <div style="display:flex;gap:1rem;font-size:0.75rem;color:var(--gra-500);margin-top:0.5rem;margin-bottom:0.75rem">
+                    <span style="display:flex;align-items:center;gap:0.3rem"><span style="width:10px;height:10px;border-radius:2px;background:var(--farge-primaer);display:inline-block"></span>Lag</span>
+                    <span style="display:flex;align-items:center;gap:0.3rem"><span style="width:10px;height:10px;border-radius:2px;background:var(--farge-aksent);opacity:0.6;display:inline-block"></span>Gjest</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.5rem">
                     <?php
-                    $maks_pos = max(array_column($per_posisjon, 'antall'));
-                    foreach ($per_posisjon as $r):
-                        $bredde = $maks_pos > 0 ? round(($r['antall'] / $maks_pos) * 100) : 0;
+                    $totaler = array_map(fn($v) => $v['lag'] + $v['gjest'], $per_posisjon);
+                    $maks_pos = $totaler ? max($totaler) : 1;
+                    foreach ($per_posisjon as $pos => $tall):
+                        $total  = $tall['lag'] + $tall['gjest'];
+                        $w_lag  = $maks_pos > 0 ? round(($tall['lag']  / $maks_pos) * 100) : 0;
+                        $w_gjest = $maks_pos > 0 ? round(($tall['gjest'] / $maks_pos) * 100) : 0;
+                        $etikett = $pos_labels[$pos] ?? h($pos);
                     ?>
                     <div style="display:flex;align-items:center;gap:0.75rem;font-size:0.85rem">
-                        <span style="min-width:80px;color:var(--gra-600)"><?= h($r['posisjon']) ?></span>
-                        <div style="flex:1;background:var(--gra-100);border-radius:3px;height:18px;overflow:hidden">
-                            <div style="width:<?= $bredde ?>%;background:var(--farge-aksent);height:100%;border-radius:3px"></div>
+                        <span style="min-width:68px;color:var(--gra-600)"><?= $etikett ?></span>
+                        <div style="flex:1;background:var(--gra-100);border-radius:3px;height:16px;overflow:hidden;display:flex">
+                            <?php if ($w_lag): ?><div style="width:<?= $w_lag ?>%;background:var(--farge-primaer);height:100%"></div><?php endif; ?>
+                            <?php if ($w_gjest): ?><div style="width:<?= $w_gjest ?>%;background:var(--farge-aksent);opacity:0.6;height:100%"></div><?php endif; ?>
                         </div>
-                        <span style="min-width:16px;text-align:right;font-weight:600"><?= $r['antall'] ?></span>
+                        <span style="min-width:30px;text-align:right;font-size:0.8rem;color:var(--gra-600)">
+                            <?= $tall['lag'] ?><?= $tall['gjest'] ? '+' . $tall['gjest'] : '' ?>
+                        </span>
                     </div>
                     <?php endforeach; ?>
                 </div>

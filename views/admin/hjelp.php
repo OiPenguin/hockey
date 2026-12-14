@@ -28,7 +28,7 @@ require __DIR__ . '/../../includes/header.php';
             <div style="display:grid;grid-template-columns:180px 1fr;gap:1.5rem;align-items:start">
 
                 <!-- Hjelp-navigasjon -->
-                <nav style="position:sticky;top:1rem">
+                <nav style="position:sticky;top:5.5rem">
                     <?php foreach ($seksjoner as $slug => $navn): ?>
                         <a href="?rute=<?= urlencode(trim($_GET['rute'] ?? 'admin/hjelp', '/')) ?>&s=<?= $slug ?>"
                            style="display:block;padding:0.45rem 0.75rem;border-radius:4px;font-size:0.9rem;text-decoration:none;margin-bottom:0.2rem;<?= $seksjon === $slug ? 'background:var(--gra-100);font-weight:600;color:var(--farge-primaer)' : 'color:var(--gra-600)' ?>">

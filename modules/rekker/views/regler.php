@@ -19,8 +19,8 @@ require __DIR__ . '/../../../includes/header.php';
                     <li><strong>Keepere separeres.</strong> Sorteres etter nivå. Beste keeper til Lag A, nest beste til Lag B. Overskytende keepere i ventesone.</li>
                     <li><strong>Slots beregnes.</strong> Basert på antall feltspillere beregnes antall rekker og ledige plasser per posisjon. Standard er 20 feltspillere = 2 rekker × 5 spillere per lag. Ved over 20 spillere opprettes rekke 3, 4 osv. automatisk.</li>
                     <li><strong>Spillere sorteres etter nivå</strong> (høyest først). Spillere med likt nivå stokkes tilfeldig (seed-basert, ny ved regenerering).</li>
-                    <li><strong>Foretrukne medspillere holdes på samme lag.</strong> Par-prinsipp: spillere som har hverandre som foretrukket medspiller prioriteres til Lag A.</li>
-                    <li><strong>Snake-draft</strong> fordeler resten mellom lagene. Automatisk bytte av startlag basert på seed for å unngå at Lag A alltid favoriseres. Nivåbalansering: det laget med lavest nivå-sum velges neste.</li>
+                    <li><strong>Foretrukne medspillere holdes på samme lag.</strong> Når en partner allerede er plassert i et lag, følger spilleren dit. Plasseringen er nøytral — par fordeles jevnt mellom Lag A og Lag B basert på snake-draft-rekkefølgen.</li>
+                    <li><strong>Snake-draft</strong> fordeler resten mellom lagene. Startlaget varierer med seed for å unngå at Lag A alltid favoriseres. Nivåbalansering: det laget med lavest nivå-sum velges neste.</li>
                     <li><strong>Spillere plasseres i rekker</strong> på sin foretrukne posisjon (posisjon1 → posisjon2 → tilfeldig ledig plass).</li>
                 </ol>
             </div>

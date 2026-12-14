@@ -44,13 +44,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $starttid = $start->format('H:i');
     $sluttid  = $slutt?->format('H:i');
 
-    // Finn sted fra Spond-lokasjon
-    $spond_sted = $h['location']['feature'] ?? null;
+    // Match Spond-lokasjon mot steder-tabellen, opprett ny om ukjent
+    $spond_sted_navn = trim($h['location']['feature'] ?? '');
+    $sted_id = null;
+    if ($spond_sted_navn) {
+        $st = $pdo->prepare('SELECT id FROM steder WHERE aktiv = 1 AND (lag_id IS NULL OR lag_id = ?) AND LOWER(navn) = LOWER(?) LIMIT 1');
+        $st->execute([$lag_id, $spond_sted_navn]);
+        $sted_id = $st->fetchColumn() ?: null;
+        if (!$sted_id) {
+            $pdo->prepare('INSERT INTO steder (lag_id, navn) VALUES (?, ?)')->execute([$lag_id, $spond_sted_navn]);
+            $sted_id = (int)$pdo->lastInsertId();
+        }
+    }
 
     $pdo->prepare(
-        'INSERT INTO treninger (lag_id, dato, starttid, sluttid, kommentar, spond_event_id, opprettet_av)
+        'INSERT INTO treninger (lag_id, dato, starttid, sluttid, sted_id, spond_event_id, opprettet_av)
          VALUES (?, ?, ?, ?, ?, ?, ?)'
-    )->execute([$lag_id, $dato, $starttid, $sluttid, $spond_sted, $hendelse_id, $bruker['id']]);
+    )->execute([$lag_id, $dato, $starttid, $sluttid, $sted_id, $hendelse_id, $bruker['id']]);
     $trening_id = (int)$pdo->lastInsertId();
 
     // Importer deltakere: map acceptedIds via spillere.spond_id

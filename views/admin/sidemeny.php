@@ -22,23 +22,25 @@ if (!function_exists('sidemeny_lenke')) {
     <div class="admin-sidemeny__seksjon">Treninger</div>
     <?php sidemeny_lenke('rekker',            'Treningsoversikt'); ?>
     <?php sidemeny_lenke('rekker/statistikk', 'Statistikk'); ?>
-    <?php sidemeny_lenke('rekker/regler',     'Rekke-regler'); ?>
 
     <div class="admin-sidemeny__seksjon">Kamper</div>
     <?php sidemeny_lenke('rekker/kamper',         'Kampoversikt'); ?>
     <?php sidemeny_lenke('rekker/kampstatistikk', 'Kampstatistikk'); ?>
 
     <div class="admin-sidemeny__seksjon">Spillere</div>
-    <?php sidemeny_lenke('admin/spillere', 'Spillerliste'); ?>
-    <?php sidemeny_lenke('admin/import',   'Importer spillere'); ?>
-    <?php sidemeny_lenke('admin/spond',      'Spond-integrasjon'); ?>
-    <?php sidemeny_lenke('admin/spond-sync', 'Spond-synkronisering'); ?>
-    <?php sidemeny_lenke('admin/del',      'Del med spillere'); ?>
-    <?php sidemeny_lenke('admin/steder',   'Treningssteder'); ?>
+    <?php sidemeny_lenke('admin/spillere',    'Spillerliste'); ?>
+
+    <div class="admin-sidemeny__seksjon">Oppsett</div>
+    <?php sidemeny_lenke('rekker/regler',     'Rekke-regler'); ?>
+    <?php sidemeny_lenke('admin/steder',      'Treningssteder'); ?>
+    <?php sidemeny_lenke('admin/import',      'Importer spillere'); ?>
+    <?php sidemeny_lenke('admin/spond',       'Spond-integrasjon'); ?>
+    <?php sidemeny_lenke('admin/spond-sync',  'Spond-synkronisering'); ?>
+    <?php sidemeny_lenke('admin/del',         'Del med spillere'); ?>
+    <?php sidemeny_lenke('admin/onboarding',  'Kom i gang'); ?>
 
     <div class="admin-sidemeny__seksjon">Konto</div>
-    <?php sidemeny_lenke('min-profil',       'Min profil'); ?>
-    <?php sidemeny_lenke('admin/onboarding', 'Kom i gang'); ?>
+    <?php sidemeny_lenke('min-profil', 'Min profil'); ?>
 
     <?php if (har_rolle(3)): ?>
     <div class="admin-sidemeny__seksjon">System</div>

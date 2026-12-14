@@ -128,10 +128,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $handling === 'importer') {
                     if (isset($ugmap[$ugid])) { $status = $ugmap[$ugid]; break; }
                 }
 
+                // Auto-koble til bruker ved e-postmatch
+                $auto_bruker_id = null;
+                if ($m_epost) {
+                    $bq = $pdo->prepare('SELECT id FROM brukere WHERE epost = ? AND lag_id = ? AND aktiv = 1 LIMIT 1');
+                    $bq->execute([$m_epost, $lag_id]);
+                    $auto_bruker_id = $bq->fetchColumn() ?: null;
+                }
+
                 $pdo->prepare(
-                    "INSERT OR IGNORE INTO lag_spillere (lag_id, spiller_id, spillerstatus)
-                     VALUES (?, ?, ?)"
-                )->execute([$lag_id, $spiller_id, $status]);
+                    "INSERT OR IGNORE INTO lag_spillere (lag_id, spiller_id, spillerstatus, bruker_id)
+                     VALUES (?, ?, ?, ?)"
+                )->execute([$lag_id, $spiller_id, $status, $auto_bruker_id]);
                 $ny++;
             }
         }

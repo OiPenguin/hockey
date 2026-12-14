@@ -89,6 +89,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$data['fornavn'])   $feil[] = 'Fornavn er påkrevd.';
     if (!$data['etternavn']) $feil[] = 'Etternavn er påkrevd.';
 
+    // Duplikatsjekk ved ny spiller
+    $duplikat_advarsel = null;
+    if ($er_ny && $data['fornavn'] && $data['etternavn'] && empty($feil) && !isset($_POST['bekreft_duplikat'])) {
+        $dup = $pdo->prepare('SELECT id FROM spillere WHERE fornavn = ? AND etternavn = ? AND aktiv = 1 LIMIT 1');
+        $dup->execute([$data['fornavn'], $data['etternavn']]);
+        if ($dup_rad = $dup->fetch()) {
+            $duplikat_advarsel = $dup_rad['id'];
+            $feil[] = '__duplikat__';
+        }
+    }
+
     // Auto-generer visningsnavn hvis tomt
     if (!$data['visningsnavn'] && $data['fornavn'] && $data['etternavn']) {
         $data['visningsnavn'] = visningsnavn_generer($data['fornavn'], $data['etternavn']);
@@ -205,9 +216,11 @@ require __DIR__ . '/../../includes/header.php';
             </div>
             <?php endif; ?>
 
-            <?php if (!empty($feil)): ?>
+            <?php
+            $virkelige_feil = array_filter($feil, fn($f) => $f !== '__duplikat__');
+            if ($virkelige_feil): ?>
                 <div class="melding melding--feil">
-                    <?php foreach ($feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
+                    <?php foreach ($virkelige_feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
                 </div>
             <?php endif; ?>
 
@@ -325,6 +338,17 @@ require __DIR__ . '/../../includes/header.php';
                     <label for="notat">Notat (internt)</label>
                     <textarea id="notat" name="notat" rows="3"><?= h((string)($s['notat'] ?? '')) ?></textarea>
                 </div>
+
+                <?php if (!empty($duplikat_advarsel)): ?>
+                <div class="melding melding--advarsel" style="margin-bottom:var(--gap-m)">
+                    En spiller med dette navnet finnes allerede.
+                    <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $duplikat_advarsel ?>" target="_blank">Åpne eksisterende spiller</a> —
+                    eller huk av for å lagre likevel:
+                    <label style="margin-left:0.5rem;font-weight:600">
+                        <input type="checkbox" name="bekreft_duplikat" value="1"> Lagre som ny spiller
+                    </label>
+                </div>
+                <?php endif; ?>
 
                 <div class="knapp-rad">
                     <?php if (!$er_ny && $prev_id): ?>

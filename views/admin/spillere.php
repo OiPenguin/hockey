@@ -81,6 +81,7 @@ require __DIR__ . '/../../includes/header.php';
                 <div class="knapp-rad" style="margin-top:0">
                     <a href="<?= url('admin/spillere/rediger') ?>" class="knapp knapp--primaer">+ Ny spiller</a>
                     <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder">Importer</a>
+                    <a href="<?= url('admin/spillere/auto-passiv') ?>" class="knapp knapp--sekunder" title="Sett fraværende spillere til passiv">Auto-passiv</a>
                 </div>
             </div>
 

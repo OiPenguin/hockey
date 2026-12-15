@@ -1,17 +1,5 @@
 <?php
 declare(strict_types=1);
-error_reporting(E_ALL);
-ini_set('display_errors', '1');
-register_shutdown_function(function () {
-    $e = error_get_last();
-    if ($e) {
-        file_put_contents(
-            __DIR__ . '/../../data/spond-akt-debug.log',
-            date('Y-m-d H:i:s') . ' FATAL: ' . $e['type'] . ' ' . $e['message'] . ' in ' . $e['file'] . ':' . $e['line'] . "\n",
-            FILE_APPEND
-        );
-    }
-});
 krev_rolle(2);
 
 require_once __DIR__ . '/../../includes/spond.php';

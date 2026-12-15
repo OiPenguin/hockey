@@ -314,6 +314,19 @@ if ($db_versjon < 130) {
     echo "Migrering 1.3.0 ferdig.\n";
 }
 
+// --- Migrering 1.4.0 (versjon 140) ---
+if ($db_versjon < 140) {
+    if (!$kolonne_finnes('treninger', 'spond_event_id')) {
+        $run('treninger.spond_event_id', "ALTER TABLE treninger ADD COLUMN spond_event_id TEXT DEFAULT NULL");
+    } else {
+        $kjort[] = 'treninger.spond_event_id finnes allerede';
+    }
+    $run('idx_treninger_spond_event', "CREATE UNIQUE INDEX IF NOT EXISTS idx_treninger_spond_event ON treninger(lag_id, spond_event_id) WHERE spond_event_id IS NOT NULL");
+    $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES (1,'db_versjon','140')");
+    $db_versjon = 140;
+    echo "Migrering 1.4.0 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

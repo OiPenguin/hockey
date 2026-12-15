@@ -15,7 +15,7 @@ header('Content-Type: text/plain; charset=utf-8');
 
 $rot      = dirname(__DIR__);
 $behold   = ['config.php', 'data/', '.user.ini', 'auto_patch.php'];
-$zip_url  = 'https://github.com/OiPenguin/hockey/archive/refs/heads/main.zip';
+$zip_url  = 'https://github.com/OiPenguin/hockey/archive/refs/heads/main.zip?_=' . time();
 $tmp_zip  = $rot . '/data/deploy_tmp.zip';
 $tmp_dir  = $rot . '/data/deploy_tmp/';
 $prefix   = 'hockey-main/';

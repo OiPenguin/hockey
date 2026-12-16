@@ -48,7 +48,7 @@ require __DIR__ . '/../../../includes/header.php';
         <div class="knapp-rad" style="margin-top:0">
             <?php if ($kan_redigere): ?>
                 <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
-                <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--aksent">+ Ny kamp</a>
+                <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--kamp">+ Ny kamp</a>
                 <a href="<?= url('rekker/sjekkinn') ?>" class="knapp knapp--sekunder">Sjekkinn</a>
             <?php endif; ?>
             <a href="<?= url('rekker/statistikk') ?>" class="knapp knapp--sekunder">Statistikk</a>
@@ -121,7 +121,7 @@ require __DIR__ . '/../../../includes/header.php';
                         </td>
                         <td>
                             <?php if ($har_rekker): ?>
-                                <span class="merke merke--ok">Rekker satt</span>
+                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="merke merke--ok" style="text-decoration:none">Rekker satt</a>
                             <?php elseif ($n > 0): ?>
                                 <span class="merke merke--adv">Ingen rekker</span>
                             <?php else: ?>
@@ -130,7 +130,10 @@ require __DIR__ . '/../../../includes/header.php';
                         </td>
                         <td style="white-space:nowrap">
                             <?php if ($kan_redigere): ?>
-                                <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--primaer knapp--liten">
+                                <?php if ($har_rekker): ?>
+                                    <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">Vis rekker</a>
+                                <?php endif; ?>
+                                <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--primaer knapp--liten" style="margin-left:<?= $har_rekker ? '0.35rem' : '0' ?>">
                                     <?= $har_rekker ? 'Rediger' : 'Sett opp' ?>
                                 </a>
                                 <form method="POST" style="display:inline;margin-left:0.35rem">

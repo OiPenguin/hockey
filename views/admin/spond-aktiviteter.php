@@ -67,9 +67,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ins_d = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
     foreach (array_keys($pameldte['spillere']) as $sid) $ins_d->execute([$trening_id, $sid]);
 
-    flash_sett('ok', "Trening importert ({$dato}). " . count($pameldte['spillere']) . ' deltakere lagt til.'
-        . spond_ukjente_tekst($pameldte['ukjente']));
-    redirect('admin/spond-aktiviteter');
+    flash_sett('ok', "Trening importert ({$dato}) med " . count($pameldte['spillere']) . ' deltakere.'
+        . spond_ukjente_tekst($pameldte['ukjente'])
+        . ' Rekker er automatisk generert nedenfor — klikk <strong>Lagre rekker</strong> for å lagre dem.');
+    redirect('rekker/rediger?trening_id=' . $trening_id);
 }
 
 // ── Hent hendelser fra Spond ─────────────────────────────────────────────────

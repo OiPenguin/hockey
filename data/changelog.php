@@ -9,6 +9,19 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.1.8 (16.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Sidemeny: Aktiviteter øverst som primær inngangspunkt</li>
+            <li>Spond-import: sender deg direkte til rekke-editor etter import</li>
+            <li>Rekke-editor: viser tydelig om rekker er lagret eller bare auto-generert</li>
+            <li>Rekke-editor: Synkroniser deltakere fra Spond (oppdaterer påmeldte uten å reimportere)</li>
+            <li>Rekke-editor: bekreftelsesdialog på Regenerer når rekker allerede er lagret</li>
+            <li>Treningsoversikt: «Vis rekker»-knapp + status-badge er klikkbar lenke</li>
+            <li>Ny kamp: grønn knapp i stedet for rød</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.1.7 (16.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Rekke-algoritme: fjernede rekke-slots (back-posisjoner ved færre spillere) ble feilaktig fylt av spillere med back-preferanse, slik at vinge-posisjoner sto tomme — nå fikset</li>

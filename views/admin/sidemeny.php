@@ -19,6 +19,7 @@ if (!function_exists('sidemeny_lenke')) {
 }
 ?>
 <nav class="admin-sidemeny" aria-label="Adminnavigasjon">
+    <?php sidemeny_lenke('admin/spond-aktiviteter', 'Aktiviteter'); ?>
     <div class="admin-sidemeny__seksjon">Treninger</div>
     <?php sidemeny_lenke('rekker',            'Treningsoversikt'); ?>
     <?php sidemeny_lenke('rekker/statistikk', 'Statistikk'); ?>
@@ -32,7 +33,6 @@ if (!function_exists('sidemeny_lenke')) {
     <?php sidemeny_lenke('admin/import',      'Importer'); ?>
 
     <div class="admin-sidemeny__seksjon">Spond</div>
-    <?php sidemeny_lenke('admin/spond-aktiviteter', 'Aktiviteter'); ?>
     <?php sidemeny_lenke('admin/spond-sync',         'Synkroniser'); ?>
     <?php sidemeny_lenke('admin/spond',              'Innstillinger'); ?>
 

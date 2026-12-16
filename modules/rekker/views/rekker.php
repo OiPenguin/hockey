@@ -33,6 +33,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'del
     redirect('rekker/rediger?trening_id=' . $trening_id);
 }
 
+// ── POST: Synkroniser deltakere fra Spond ────────────────────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'spond_sync') {
+    csrf_verifiser();
+    $sync_stmt = $pdo->prepare('SELECT spond_event_id FROM treninger WHERE id = ? AND lag_id = ?');
+    $sync_stmt->execute([$trening_id, aktiv_lag_id()]);
+    $sync_spond_id = $sync_stmt->fetchColumn();
+    if (!$sync_spond_id) {
+        flash_sett('feil', 'Treningen er ikke koblet til Spond.');
+        redirect('rekker/rediger?trening_id=' . $trening_id);
+    }
+    require_once __DIR__ . '/../../../includes/spond.php';
+    $gruppe_id = innstilling('spond_gruppe_id', '');
+    $klient    = $gruppe_id ? spond_klient_innlogget() : null;
+    if (!$klient) {
+        flash_sett('feil', 'Spond-innlogging feilet. Sjekk innstillingene.');
+        redirect('rekker/rediger?trening_id=' . $trening_id);
+    }
+    $h = $klient->hentHendelse($sync_spond_id);
+    if (!$h) {
+        flash_sett('feil', 'Kunne ikke hente hendelsen fra Spond. ' . $klient->sisteFeil);
+        redirect('rekker/rediger?trening_id=' . $trening_id);
+    }
+    $pameldte = spond_finn_pameldte($klient, $h, $gruppe_id, aktiv_lag_id());
+    if ($pameldte === null) {
+        flash_sett('feil', 'Kunne ikke hente deltakerliste fra Spond. ' . $klient->sisteFeil);
+        redirect('rekker/rediger?trening_id=' . $trening_id);
+    }
+    $tel = $pdo->prepare('SELECT COUNT(*) FROM deltakelse WHERE trening_id = ?');
+    $tel->execute([$trening_id]);
+    $for = (int)$tel->fetchColumn();
+    $ins = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
+    foreach (array_keys($pameldte['spillere']) as $sid) { $ins->execute([$trening_id, $sid]); }
+    $tel->execute([$trening_id]);
+    $lagt_til = (int)$tel->fetchColumn() - $for;
+    $melding  = $lagt_til > 0
+        ? "{$lagt_til} ny" . ($lagt_til === 1 ? '' : 'e') . " deltaker" . ($lagt_til === 1 ? '' : 'e') . " lagt til fra Spond."
+        : "Ingen nye påmeldte i Spond siden sist.";
+    flash_sett('ok', $melding . spond_ukjente_tekst($pameldte['ukjente']));
+    redirect('rekker/rediger?trening_id=' . $trening_id);
+}
+
 // ── POST: Lagre treningsresultat ─────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'resultat') {
     csrf_verifiser();
@@ -203,7 +244,10 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
         <div class="knapp-rad" style="margin-top:0;flex-wrap:wrap">
             <?php if (!empty($deltakere)): ?>
-                <button class="knapp knapp--aksent" onclick="genererPaNytt()">↻ Regenerer</button>
+                <button class="knapp knapp--aksent"
+                    onclick="<?= !empty($lagrede_rekker) ? "if(!confirm('Dette sletter de lagrede rekkene og genererer nye automatisk. Fortsette?')) return; " : '' ?>genererPaNytt()">
+                    ↻ Regenerer
+                </button>
             <?php endif; ?>
             <?php if (!empty($deltakere)): ?>
                 <button class="knapp knapp--sekunder" onclick="window.print()">🖨 Skriv ut</button>
@@ -219,6 +263,33 @@ require __DIR__ . '/../../../includes/header.php';
             <?php endif; ?>
         </div>
     </div>
+
+    <!-- Lagret/ikke-lagret banner -->
+    <?php if (!empty($lagrede_rekker)): ?>
+    <div class="melding melding--ok" style="margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+        <span>Rekker er lagret.</span>
+        <?php if (!empty($trening['spond_event_id'])): ?>
+        <form method="POST" action="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" style="margin:0">
+            <?= csrf_felt() ?>
+            <input type="hidden" name="handling" value="spond_sync">
+            <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+            <button type="submit" class="knapp knapp--sekunder knapp--liten">↻ Synkroniser deltakere fra Spond</button>
+        </form>
+        <?php endif; ?>
+    </div>
+    <?php elseif (!empty($deltakere)): ?>
+    <div class="melding melding--advarsel" style="margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+        <span>Rekker er automatisk generert, men ikke lagret ennå. Klikk <strong>Lagre rekker</strong> nedenfor.</span>
+        <?php if (!empty($trening['spond_event_id'])): ?>
+        <form method="POST" action="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" style="margin:0">
+            <?= csrf_felt() ?>
+            <input type="hidden" name="handling" value="spond_sync">
+            <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+            <button type="submit" class="knapp knapp--sekunder knapp--liten">↻ Synkroniser deltakere fra Spond</button>
+        </form>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 
     <!-- Legg til deltaker -->
     <details style="margin-bottom:1.5rem">

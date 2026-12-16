@@ -259,7 +259,10 @@ class RekkeAlgoritme {
     private static function bygg_rekker(array $spillere, array $slots, ?array $keeper): array {
         $rekker = [];
         foreach ($slots['rekker'] as $nr => $posisjoner) {
-            $rekker[$nr] = array_fill_keys(array_keys($posisjoner), null);
+            $rekker[$nr] = [];
+            foreach ($posisjoner as $pos => $count) {
+                if ($count > 0) $rekker[$nr][$pos] = null;
+            }
             if ($nr === 1) $rekker[$nr]['keeper'] = $keeper;
         }
 

@@ -585,8 +585,6 @@ p + p { margin-top: var(--gap-m); }
     align-self: start;
     position: sticky;
     top: 4.5rem;
-    max-height: calc(100vh - 5.5rem);
-    overflow-y: auto;
 }
 
 .admin-sidemeny__seksjon {

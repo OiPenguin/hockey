@@ -9,6 +9,14 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.1.7 (16.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Rekke-algoritme: fjernede rekke-slots (back-posisjoner ved færre spillere) ble feilaktig fylt av spillere med back-preferanse, slik at vinge-posisjoner sto tomme — nå fikset</li>
+            <li>Sidemeny: scroll fjernet, menyen er nå flat og ikke begrenset i høyde</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.1.6 (16.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond: aktivitetslistene viser i dag og to uker fram, ikke gamle aktiviteter</li>

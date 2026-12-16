@@ -262,11 +262,10 @@ Skjema: `setup/install.sql` (SQLite-syntax, idempotent)
 
 ## Deploy
 
-GitHub push → Plesk webhook → auto-deploy til `lak.kvisle.no/hockey`
+**Aktiv rutine: `deploy/pull.php`** — GitHub-webhook er ikke konfigurert i repoet (se «Deploy-prosedyre» nedenfor).
 
-- Webhook-URL: `https://lak.kvisle.no/hockey/deploy/webhook.php`
-- GitHub: Content type = application/json, branch = main
-- Secret: `HOCKEY_DEPLOY_SECRET` – settes i Plesk Environment Variables ELLER i `config.php` som `define('HOCKEY_DEPLOY_SECRET', '...')`
+`deploy/webhook.php` og `deploy/webhook_handler.php` finnes og er implementert, men det er ikke opprettet noen webhook i GitHub-repoet. Bruk pull.php-rutinen.
+
 - Deploy-logg: `data/deploy.log`
 
 Kjør migrering etter versjonsbump: https://lak.kvisle.no/hockey/setup/migrering.php

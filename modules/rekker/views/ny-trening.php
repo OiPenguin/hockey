@@ -10,19 +10,20 @@ if (isset($_GET['spond_liste'])) {
     $gruppe_id = innstilling('spond_gruppe_id', '');
     $klient    = $gruppe_id ? spond_klient_innlogget() : null;
     if (!$klient) { echo json_encode(['feil' => 'Ikke tilgjengelig']); exit; }
-    $hendelser = $klient->hentHendelser($gruppe_id, 20);
+    $hendelser = $klient->hentHendelser($gruppe_id);
+    if ($klient->sisteFeil) { echo json_encode(['feil' => $klient->sisteFeil], JSON_UNESCAPED_UNICODE); exit; }
     $pdo_l = db();
     $lag_id_l = aktiv_lag_id();
     $imp_l = $pdo_l->prepare('SELECT spond_event_id FROM treninger WHERE lag_id = ? AND spond_event_id IS NOT NULL');
     $imp_l->execute([$lag_id_l]);
     $importerte_l = array_column($imp_l->fetchAll(), 'spond_event_id');
-    $tz_l = new DateTimeZone('Europe/Oslo');
     $items = [];
     foreach ($hendelser as $he) {
-        $st = new DateTimeImmutable($he['startTimestamp'] ?? 'now', $tz_l);
+        $st = spond_tid($he['startTimestamp']);
         $items[] = [
             'id'       => $he['id'],
-            'label'    => $st->format('d.m') . ' ' . $st->format('H:i') . ' – ' . ($he['heading'] ?? '–'),
+            'label'    => $st->format('d.m') . ' ' . $st->format('H:i') . ' – ' . ($he['heading'] ?? '–')
+                . ' (' . count($he['responses']['acceptedIds'] ?? []) . ' påmeldt)',
             'importert' => in_array($he['id'], $importerte_l, true),
         ];
     }
@@ -39,29 +40,22 @@ if (isset($_GET['spond_hent'])) {
     if (!$klient || !$h_id) { echo json_encode(['feil' => 'Ikke tilgjengelig']); exit; }
 
     $h = $klient->hentHendelse($h_id);
-    if (!$h) { echo json_encode(['feil' => 'Hendelse ikke funnet']); exit; }
+    $start = spond_tid($h['startTimestamp'] ?? null);
+    if (!$h || !$start) { echo json_encode(['feil' => $klient->sisteFeil ?: 'Hendelse ikke funnet'], JSON_UNESCAPED_UNICODE); exit; }
 
-    $tz    = new DateTimeZone('Europe/Oslo');
-    $start = new DateTimeImmutable($h['startTimestamp'] ?? 'now', $tz);
-    $slutt = isset($h['endTimestamp']) ? new DateTimeImmutable($h['endTimestamp'], $tz) : null;
-
-    $profil_kart = $klient->byggProfilKart($gruppe_id);
-    $navn_liste  = [];
-    foreach ($h['responses']['acceptedIds'] ?? [] as $pid) {
-        if (isset($profil_kart[$pid])) {
-            $p = $profil_kart[$pid];
-            $n = trim($p['fornavn'] . ' ' . $p['etternavn']);
-            if ($n) $navn_liste[] = $n;
-        }
-    }
+    $pameldte = spond_finn_pameldte($klient, $h, $gruppe_id, aktiv_lag_id());
+    if ($pameldte === null) { echo json_encode(['feil' => $klient->sisteFeil ?: 'Fant ikke Spond-gruppen'], JSON_UNESCAPED_UNICODE); exit; }
 
     echo json_encode([
+        'id'        => $h_id,
         'dato'      => $start->format('Y-m-d'),
         'starttid'  => $start->format('H:i'),
-        'sluttid'   => $slutt?->format('H:i') ?? '',
-        'kommentar' => $h['location']['feature'] ?? '',
-        'deltakere' => implode("\n", $navn_liste),
-        'pameldt'   => count($navn_liste),
+        'sluttid'   => spond_tid($h['endTimestamp'] ?? null)?->format('H:i') ?? '',
+        'sted'      => trim($h['location']['feature'] ?? ''),
+        // Navn slik de står i spillerlisten, så de gjenkjennes ved lagring
+        'deltakere' => implode("\n", array_merge(array_values($pameldte['spillere']), $pameldte['ukjente'])),
+        'pameldt'   => count($pameldte['spillere']),
+        'ukjente'   => $pameldte['ukjente'],
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -97,6 +91,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$dato) $feil[] = 'Dato er påkrevd.';
     if ($dato && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dato)) $feil[] = 'Ugyldig datoformat.';
 
+    // Kobling til Spond-aktivitet (satt av «Fyll inn skjema»)
+    $spond_event_id = trim($_POST['spond_event_id'] ?? '') ?: null;
+    if ($spond_event_id) {
+        $sp_sjekk = $pdo->prepare('SELECT id FROM treninger WHERE lag_id = ? AND spond_event_id = ?');
+        $sp_sjekk->execute([$lag_id, $spond_event_id]);
+        if ($sp_sjekk->fetchColumn()) $feil[] = 'Denne Spond-aktiviteten er allerede importert.';
+    }
+
     // Håndter nytt sted
     $nytt_sted_adresse = trim($_POST['nytt_sted_adresse'] ?? '') ?: null;
     if ($nytt_sted && !$sted_id) {
@@ -117,8 +119,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($feil)) {
         // Opprett trening
         $pdo->prepare(
-            'INSERT INTO treninger (lag_id, type, dato, starttid, sluttid, motstander, sted_id, kommentar, opprettet_av)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO treninger (lag_id, type, dato, starttid, sluttid, motstander, sted_id, kommentar, spond_event_id, opprettet_av)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $lag_id,
             $type,
@@ -128,6 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $motstander,
             $sted_id,
             $kommentar ?: null,
+            $spond_event_id,
             $_SESSION['bruker_id'] ?? null,
         ]);
         $trening_id = (int)$pdo->lastInsertId();
@@ -150,9 +153,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt = $pdo->prepare(
                         'SELECT s.id FROM spillere s
                          JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
-                         WHERE s.fornavn = ? AND s.etternavn = ? AND s.aktiv = 1 LIMIT 1'
+                         WHERE s.fornavn || \' \' || s.etternavn = ? AND s.aktiv = 1 LIMIT 1'
                     );
-                    $stmt->execute([$lag_id, $fornavn, $etternavn]);
+                    $stmt->execute([$lag_id, $fornavn . ' ' . $etternavn]);
                     $spiller = $stmt->fetch();
                 }
 
@@ -167,8 +170,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $spiller = $stmt->fetch();
                 }
 
-                // Fornavn-only match (siste utvei)
-                if (!$spiller && $fornavn) {
+                // Fornavn-match kun når linjen ikke har etternavn – ellers velges feil person
+                if (!$spiller && $fornavn && !$etternavn) {
                     $stmt = $pdo->prepare(
                         'SELECT s.id FROM spillere s
                          JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
@@ -241,6 +244,7 @@ require __DIR__ . '/../../../includes/header.php';
 
     <form method="POST" class="kort">
         <?= csrf_felt() ?>
+        <input type="hidden" id="spond_event_id" name="spond_event_id" value="<?= h($_POST['spond_event_id'] ?? '') ?>">
 
         <div class="felt">
             <label>Type</label>
@@ -429,10 +433,21 @@ async function lastSpondListe() {
         });
         document.getElementById('spond-steg1').style.display = 'none';
         document.getElementById('spond-steg2').style.display = '';
-        if (!data.hendelser.length) velger.innerHTML = '<option value="">Ingen kommende aktiviteter</option>';
+        if (!data.hendelser.length) velger.innerHTML = '<option value="">Ingen aktiviteter i dag eller de neste to ukene</option>';
     } catch(e) {
         document.getElementById('spond-liste-status').textContent = 'Nettverksfeil – prøv igjen.';
     }
+}
+
+// Velg eksisterende sted med samme navn, ellers fyll inn som nytt sted
+function velgSpondSted(navn) {
+    const velger = document.getElementById('sted_id');
+    const treff  = [...velger.options].find(o =>
+        o.value > 0 && o.textContent.replace('★', '').trim().toLowerCase() === navn.toLowerCase());
+    velger.value = treff ? treff.value : '-1';
+    document.getElementById('nytt_sted').value         = treff ? '' : navn;
+    document.getElementById('nytt_sted_adresse').value = '';
+    velger.dispatchEvent(new Event('change'));
 }
 
 // Hent hendelsesdetaljer og fyll skjema
@@ -452,9 +467,11 @@ async function hentFraSpond() {
         document.getElementById('dato').value      = data.dato      || '';
         document.getElementById('starttid').value  = data.starttid  || '';
         document.getElementById('sluttid').value   = data.sluttid   || '';
-        document.getElementById('kommentar').value = data.kommentar || '';
+        document.getElementById('spond_event_id').value = data.id;
+        if (data.sted) velgSpondSted(data.sted);
         document.getElementById('deltakere').value = data.deltakere || '';
-        status.textContent = data.pameldt + ' deltakere lagt inn.';
+        status.textContent = data.pameldt + ' deltakere lagt inn.'
+            + (data.ukjente.length ? ' Ikke i spillerlisten: ' + data.ukjente.join(', ') + '.' : '');
     } catch(e) {
         status.textContent = 'Nettverksfeil – prøv igjen.';
     }

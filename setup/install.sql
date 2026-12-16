@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS spillere (
     adresse      TEXT    DEFAULT NULL,
     bilde        TEXT    DEFAULT NULL,
     notat        TEXT    DEFAULT NULL,
+    spond_id     TEXT    DEFAULT NULL,
     aktiv        INTEGER NOT NULL DEFAULT 1,
     opprettet    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     endret       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
@@ -93,6 +94,7 @@ CREATE TABLE IF NOT EXISTS treninger (
     motstander   TEXT    DEFAULT NULL,
     sted_id      INTEGER DEFAULT NULL REFERENCES steder(id) ON DELETE SET NULL,
     kommentar    TEXT    DEFAULT NULL,
+    spond_event_id TEXT  DEFAULT NULL,
     opprettet_av INTEGER DEFAULT NULL REFERENCES brukere(id) ON DELETE SET NULL,
     opprettet    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );

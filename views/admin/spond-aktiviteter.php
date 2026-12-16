@@ -34,15 +34,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$klient) { flash_sett('feil', 'Spond-innlogging feilet.'); redirect('admin/spond-aktiviteter'); }
 
     $h = $klient->hentHendelse($hendelse_id);
-    if (!$h) { flash_sett('feil', 'Hendelse ikke funnet i Spond.'); redirect('admin/spond-aktiviteter'); }
+    $start = spond_tid($h['startTimestamp'] ?? null);
+    if (!$h || !$start) { flash_sett('feil', 'Kunne ikke hente hendelsen fra Spond. ' . $klient->sisteFeil); redirect('admin/spond-aktiviteter'); }
 
-    // Parse tidspunkt
-    $tz_oslo = new DateTimeZone('Europe/Oslo');
-    $start   = new DateTimeImmutable($h['startTimestamp'] ?? 'now', $tz_oslo);
-    $slutt   = isset($h['endTimestamp']) ? new DateTimeImmutable($h['endTimestamp'], $tz_oslo) : null;
-    $dato    = $start->format('Y-m-d');
+    // Finn deltakerne før noe lagres, slik at en API-feil ikke gir en tom trening
+    $pameldte = spond_finn_pameldte($klient, $h, $gruppe_id, $lag_id);
+    if ($pameldte === null) { flash_sett('feil', 'Kunne ikke hente medlemslisten fra Spond. ' . $klient->sisteFeil); redirect('admin/spond-aktiviteter'); }
+
+    $dato     = $start->format('Y-m-d');
     $starttid = $start->format('H:i');
-    $sluttid  = $slutt?->format('H:i');
+    $sluttid  = spond_tid($h['endTimestamp'] ?? null)?->format('H:i');
 
     // Match Spond-lokasjon mot steder-tabellen, opprett ny om ukjent
     $spond_sted_navn = trim($h['location']['feature'] ?? '');
@@ -63,26 +64,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     )->execute([$lag_id, $dato, $starttid, $sluttid, $sted_id, $hendelse_id, $bruker['id']]);
     $trening_id = (int)$pdo->lastInsertId();
 
-    // Importer deltakere: map acceptedIds via spillere.spond_id
-    $pameldte = $h['responses']['acceptedIds'] ?? [];
-    $ant_deltakere = 0;
-    if ($pameldte) {
-        $ins_d = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
-        foreach ($pameldte as $profil_id) {
-            $sp = $pdo->prepare(
-                'SELECT s.id FROM spillere s
-                 JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
-                 WHERE s.spond_id = ? AND s.aktiv = 1 AND ls.aktiv = 1 LIMIT 1'
-            );
-            $sp->execute([$lag_id, $profil_id]);
-            if ($sid = $sp->fetchColumn()) {
-                $ins_d->execute([$trening_id, $sid]);
-                $ant_deltakere += $ins_d->rowCount();
-            }
-        }
-    }
+    $ins_d = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
+    foreach (array_keys($pameldte['spillere']) as $sid) $ins_d->execute([$trening_id, $sid]);
 
-    flash_sett('ok', "Trening importert ({$dato}). {$ant_deltakere} deltakere lagt til.");
+    flash_sett('ok', "Trening importert ({$dato}). " . count($pameldte['spillere']) . ' deltakere lagt til.'
+        . spond_ukjente_tekst($pameldte['ukjente']));
     redirect('admin/spond-aktiviteter');
 }
 
@@ -94,8 +80,9 @@ if (!$klient) {
     $feil[] = 'Spond-innlogging feilet. Sjekk innstillingene under Spond-integrasjon.';
 } else {
     $hendelser = $vis_historiske
-        ? $klient->hentTidligereHendelser($gruppe_id, 21, 30)
-        : $klient->hentHendelser($gruppe_id, 30);
+        ? $klient->hentTidligereHendelser($gruppe_id, 21)
+        : $klient->hentHendelser($gruppe_id);
+    if ($klient->sisteFeil) $feil[] = 'Kunne ikke hente aktiviteter. ' . $klient->sisteFeil;
 }
 
 // Hent hvilke Spond-event-IDer som allerede er importert
@@ -105,8 +92,6 @@ $imp_stmt->execute([$lag_id]);
 foreach ($imp_stmt->fetchAll() as $r) {
     $importerte[$r['spond_event_id']] = true;
 }
-
-$tz_oslo = new DateTimeZone('Europe/Oslo');
 
 $sidetittel = 'Spond-aktiviteter';
 require __DIR__ . '/../../includes/header.php';
@@ -123,7 +108,7 @@ require __DIR__ . '/../../includes/header.php';
             <div style="display:flex;gap:0.5rem;margin-bottom:1.25rem">
                 <a href="<?= url('admin/spond-aktiviteter') ?>"
                    class="knapp knapp--liten <?= !$vis_historiske ? 'knapp--primaer' : 'knapp--sekunder' ?>">
-                    Kommende
+                    I dag og to uker fram
                 </a>
                 <a href="<?= url('admin/spond-aktiviteter') ?>?historisk=1"
                    class="knapp knapp--liten <?= $vis_historiske ? 'knapp--primaer' : 'knapp--sekunder' ?>">
@@ -139,7 +124,7 @@ require __DIR__ . '/../../includes/header.php';
 
             <?php if (empty($hendelser)): ?>
                 <div class="melding melding--info">
-                    <?= $vis_historiske ? 'Ingen aktiviteter funnet de siste 3 ukene.' : 'Ingen kommende aktiviteter funnet i Spond-gruppen.' ?>
+                    <?= $vis_historiske ? 'Ingen aktiviteter funnet de siste 3 ukene.' : 'Ingen aktiviteter i dag eller de neste to ukene.' ?>
                 </div>
             <?php else: ?>
             <div class="tabell-wrapper">
@@ -157,7 +142,7 @@ require __DIR__ . '/../../includes/header.php';
                     <tbody>
                         <?php foreach ($hendelser as $h): ?>
                         <?php
-                            $start  = new DateTimeImmutable($h['startTimestamp'] ?? 'now', $tz_oslo);
+                            $start  = spond_tid($h['startTimestamp']);
                             $er_importert = isset($importerte[$h['id'] ?? '']);
                             $pameldt = count($h['responses']['acceptedIds'] ?? []);
                             $totalt  = $pameldt + count($h['responses']['declinedIds'] ?? []) + count($h['responses']['unansweredIds'] ?? []);

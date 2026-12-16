@@ -178,20 +178,23 @@ Innlogging skjer alltid ved behov (ingen token-caching mellom requests).
 | `hentGrupper()` | GET groups | Lister alle grupper brukeren er med i |
 | `hentGruppeDetaljer($id)` | GET groups (filtrert) | Gruppe med `subGroups` og `members` |
 | `hentMedlemmer($gruppeId)` | (via hentGruppeDetaljer) | Medlemsarray med profil og subGroupIds |
-| `hentHendelser($gruppeId, $maks)` | GET sponds?groupId=…&scheduled=true | Kommende hendelser med `responses.acceptedIds` |
+| `hentHendelser($gruppeId, $dager)` | GET sponds (min/maxStartTimestamp) | I dag + 14 dager, norsk tid, uten avlyste |
+| `hentTidligereHendelser($gruppeId, $dager)` | GET sponds | Siste dager, nyeste først |
+| `hentHendelserMellom($gruppeId, $fra, $til)` | GET sponds | Vilkårlig tidsrom |
 | `hentHendelse($id)` | GET sponds/{id} | Full hendelse (location, timestamps, alle responses) |
-| `byggProfilKart($gruppeId)` | (kombinert) | Map: spond_profil_id → {fornavn, etternavn, epost, undergrupper} |
+
+Hjelpefunksjoner: `spond_tid()` (UTC → norsk tid) og `spond_finn_pameldte()` (påmeldte → spillere). Bruk alltid disse.
 
 **Respons-struktur (hendelse):**
 ```json
 {
   "id": "UUID",
   "heading": "Trening",
-  "startTimestamp": "2026-12-15T18:00:00+01:00",
-  "endTimestamp":   "2026-12-15T20:00:00+01:00",
+  "startTimestamp": "2026-12-15T17:00:00Z",
+  "endTimestamp":   "2026-12-15T19:00:00Z",
   "location": { "feature": "Treningssted AS" },
   "responses": {
-    "acceptedIds": ["profil-uuid-1", "profil-uuid-2"],
+    "acceptedIds": ["medlems-uuid-1", "medlems-uuid-2"],
     "declinedIds": [...],
     "unansweredIds": [...]
   }
@@ -207,7 +210,10 @@ Innlogging skjer alltid ved behov (ingen token-caching mellom requests).
 }
 ```
 
+**ID-er:** `acceptedIds` er medlems-ID (`members[].id`), mens `spillere.spond_id` normalt er profil-ID (`members[].profile.id`). Må oversettes via medlemslisten.
+
 **Feilhåndtering:**  
+HTTP-feil og ugyldige svar gir `null`/tom liste og tekst i `sisteFeil` – sjekk den før en tom liste tolkes som «ingen».  
 `$klient->sisteHttpKode`, `$klient->sisteRaaSvar`, `$klient->sisteFeil` etter hvert kall.
 
 **Passordlagring:**  
@@ -223,12 +229,11 @@ Passord krypteres med AES-256-CBC (`spond_krypter`) og lagres i `innstillinger`-
 
 - Ingen offisiell API-dokumentasjon — endepunkter kan endre seg uten varsel.
 - Bearer-token har ukjent utløpstid; ny innlogging per sidevisning er tryggere enn token-caching.
-- `hentHendelser` returnerer kun fremtidige hendelser (`scheduled=true`). Historiske hendelser krever annen spørring.
+- `scheduled=true` betyr «ta med hendelser med usendt invitasjon», ikke «kommende». Tidsrom må alltid angis.
 - Kun `acceptedIds` importeres som deltakere — `unansweredIds` ignoreres ved import.
 
 ### Utvidelsespunkter
 
-- Legg til `hentHistoriskeHendelser($gruppeId, $fraDato)` ved behov for å hente fortidige aktiviteter.
 - Token-caching i sesjon: `$_SESSION['spond_token']` + utløpstid kan redusere antall innlogginger.
 - Push-meldinger via Spond er ikke tilgjengelig i det uoffisielle API-et.
 

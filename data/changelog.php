@@ -9,6 +9,19 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.1.6 (16.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond: aktivitetslistene viser i dag og to uker fram, ikke gamle aktiviteter</li>
+            <li>Spond: påmeldte kobles riktig til spillere (medlems-ID oversettes til profil-ID)</li>
+            <li>Spond: klokkeslett vises i norsk tid</li>
+            <li>Sjekkinn: deltakere og rekker beholdes hvis Spond feiler eller ingen kan kobles</li>
+            <li>Ny trening: koblingen til Spond-aktiviteten lagres, og stedet fylles inn i stedsfeltet</li>
+            <li>Ny trening: navn med etternavn matches ikke lenger på bare fornavn</li>
+            <li>Påmeldte som mangler i spillerlisten vises med navn, og feil fra Spond vises som feil</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.1.3 (15.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Bugfix: Spond-aktivitetspicker i Ny trening ga «Nettverksfeil» — AJAX-URL mistet ?rute=-parameteren (location.pathname → new URL(location.href))</li>

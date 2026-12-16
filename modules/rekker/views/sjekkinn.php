@@ -40,27 +40,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id && $handling === 'spond
     csrf_verifiser();
     $hendelse_id = trim($_POST['hendelse_id'] ?? '');
     $klient_sj   = spond_klient_innlogget();
-    if ($hendelse_id && $klient_sj) {
-        $hendelse  = $klient_sj->hentHendelse($hendelse_id);
-        $pid_liste = $hendelse['responses']['acceptedIds'] ?? [];
-        $spiller_ids = [];
-        foreach ($pid_liste as $pid) {
-            $s = $pdo->prepare(
-                'SELECT s.id FROM spillere s
-                 JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
-                 WHERE s.spond_id = ? AND s.aktiv = 1 AND ls.aktiv = 1 LIMIT 1'
-            );
-            $s->execute([$lag_id, $pid]);
-            $sid = $s->fetchColumn();
-            if ($sid) $spiller_ids[] = (int)$sid;
-        }
-        $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ?')->execute([$trening_id]);
-        $ins = $pdo->prepare('INSERT INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
-        foreach ($spiller_ids as $sid) $ins->execute([$trening_id, $sid]);
-        $pdo->prepare('DELETE FROM rekker WHERE trening_id = ?')->execute([$trening_id]);
-        flash_sett('ok', count($spiller_ids) . ' spillere importert fra Spond-arrangement. Lagrede rekker er nullstilt.');
+    $hendelse    = ($trening && $hendelse_id && $klient_sj) ? $klient_sj->hentHendelse($hendelse_id) : null;
+    $pameldte    = $hendelse
+        ? spond_finn_pameldte($klient_sj, $hendelse, innstilling('spond_gruppe_id', ''), $lag_id)
+        : null;
+
+    if ($pameldte === null) {
+        flash_sett('feil', 'Kunne ikke hente påmeldte fra Spond. Deltakerlisten er ikke endret. '
+            . ($klient_sj ? $klient_sj->sisteFeil : 'Innlogging feilet.'));
+    } elseif (!$pameldte['spillere']) {
+        flash_sett('feil', 'Ingen påmeldte kunne kobles til spillerlisten. Deltakerlisten er ikke endret.'
+            . spond_ukjente_tekst($pameldte['ukjente']));
     } else {
-        flash_sett('feil', 'Spond-arrangement ikke funnet eller innlogging feilet.');
+        $pdo->exec('BEGIN');
+        try {
+            $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ?')->execute([$trening_id]);
+            $ins = $pdo->prepare('INSERT INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
+            foreach (array_keys($pameldte['spillere']) as $sid) $ins->execute([$trening_id, $sid]);
+            $pdo->prepare('DELETE FROM rekker WHERE trening_id = ?')->execute([$trening_id]);
+            // Husk koblingen, med mindre aktiviteten alt hører til en annen trening
+            $pdo->prepare(
+                'UPDATE treninger SET spond_event_id = ?
+                 WHERE id = ? AND spond_event_id IS NULL
+                   AND NOT EXISTS (SELECT 1 FROM treninger WHERE lag_id = ? AND spond_event_id = ?)'
+            )->execute([$hendelse_id, $trening_id, $lag_id, $hendelse_id]);
+            $pdo->exec('COMMIT');
+        } catch (Exception $e) {
+            $pdo->exec('ROLLBACK');
+            throw $e;
+        }
+        flash_sett('ok', count($pameldte['spillere']) . ' spillere importert fra Spond-arrangement. Lagrede rekker er nullstilt.'
+            . spond_ukjente_tekst($pameldte['ukjente']));
     }
     redirect('rekker/sjekkinn?trening_id=' . $trening_id);
 }
@@ -182,18 +192,23 @@ require __DIR__ . '/../../../includes/header.php';
                 </span>
             <?php else:
                 $spond_klient_sj = spond_klient_innlogget();
+                // Fra treningens dato hvis den er passert, ellers fra i dag – to uker fram
+                $spond_i_dag = new DateTimeImmutable('today', new DateTimeZone('Europe/Oslo'));
+                $spond_fra   = min($spond_i_dag, new DateTimeImmutable($trening['dato'], new DateTimeZone('Europe/Oslo')));
                 $spond_hendelser = $spond_klient_sj
-                    ? $spond_klient_sj->hentHendelser(innstilling('spond_gruppe_id', ''), 10)
+                    ? $spond_klient_sj->hentHendelserMellom(innstilling('spond_gruppe_id', ''), $spond_fra, $spond_i_dag->modify('+15 days'))
                     : [];
             ?>
                 <?php if (!$spond_klient_sj): ?>
                     <p style="color:var(--farge-adv)">Spond-innlogging feilet. Sjekk innstillingene.</p>
+                <?php elseif ($spond_klient_sj->sisteFeil): ?>
+                    <p style="color:var(--farge-adv)">Kunne ikke hente arrangement. <?= h($spond_klient_sj->sisteFeil) ?></p>
                 <?php elseif (empty($spond_hendelser)): ?>
                     <p style="color:var(--gra-600)">Ingen kommende arrangement funnet i Spond.</p>
                 <?php else: ?>
                     <div style="display:flex;flex-direction:column">
                     <?php foreach ($spond_hendelser as $h):
-                        $h_dato   = substr($h['startTimestamp'] ?? '', 0, 10);
+                        $h_dato   = spond_tid($h['startTimestamp'])->format('Y-m-d');
                         $h_tittel = $h['heading'] ?? '(uten tittel)';
                         $h_ant    = count($h['responses']['acceptedIds'] ?? []);
                     ?>

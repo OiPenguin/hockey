@@ -45,34 +45,52 @@ class SpondKlient
     }
 
     /**
-     * Returnerer kommende hendelser for gruppen.
+     * Dagens og kommende hendelser, $dager dager fram (norsk tid), eldste først.
      * Hvert element har id, heading, startTimestamp, responses.acceptedIds m.m.
      */
-    public function hentHendelser(string $gruppeId, int $maks = 20): array
+    public function hentHendelser(string $gruppeId, int $dager = 14, int $maks = 50): array
     {
-        return $this->kall('GET', 'sponds', [
-            'max'       => $maks,
-            'groupId'   => $gruppeId,
-            'scheduled' => 'true',
-            'order'     => 'asc',
-        ]) ?? [];
+        $i_dag = new DateTimeImmutable('today', new DateTimeZone('Europe/Oslo'));
+        return $this->hentHendelserMellom($gruppeId, $i_dag, $i_dag->modify('+' . ($dager + 1) . ' days'), $maks);
+    }
+
+    /** Nylig startede hendelser (siste $dager dager), nyeste først. */
+    public function hentTidligereHendelser(string $gruppeId, int $dager = 14, int $maks = 50): array
+    {
+        $naa = new DateTimeImmutable('now', new DateTimeZone('Europe/Oslo'));
+        return array_reverse($this->hentHendelserMellom($gruppeId, $naa->modify("-{$dager} days"), $naa, $maks));
     }
 
     /**
-     * Returnerer nylig avholdte hendelser (siste $dager dager).
+     * Hendelser med start i [$fra, $til), sortert stigende. Avlyste utelates.
+     * scheduled=true tar også med hendelser der invitasjonen ikke er sendt ennå
+     * – det betyr IKKE «kommende», så tidsrommet må alltid angis.
      */
-    public function hentTidligereHendelser(string $gruppeId, int $dager = 14, int $maks = 20): array
-    {
-        $fra = (new DateTimeImmutable("-{$dager} days", new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z');
-        $til = (new DateTimeImmutable('now',            new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z');
-        $alle = $this->kall('GET', 'sponds', [
-            'max'              => $maks,
-            'groupId'          => $gruppeId,
-            'minEndTimestamp'  => $fra,
-            'maxEndTimestamp'  => $til,
-            'order'            => 'desc',
+    public function hentHendelserMellom(
+        string $gruppeId,
+        DateTimeImmutable $fra,
+        DateTimeImmutable $til,
+        int $maks = 50
+    ): array {
+        $utc  = new DateTimeZone('UTC');
+        $svar = $this->kall('GET', 'sponds', [
+            'max'               => $maks,
+            'groupId'           => $gruppeId,
+            'scheduled'         => 'true',
+            'order'             => 'asc',
+            'minStartTimestamp' => $fra->setTimezone($utc)->format('Y-m-d\TH:i:s.v\Z'),
+            'maxStartTimestamp' => $til->setTimezone($utc)->format('Y-m-d\TH:i:s.v\Z'),
         ]) ?? [];
-        return $alle;
+
+        // Uoffisielt API: kontroller tidsrommet selv i tilfelle filteret ignoreres
+        $treff = [];
+        foreach ($svar as $h) {
+            if (!is_array($h) || empty($h['id']) || !empty($h['cancelled'])) continue;
+            $start = spond_tid($h['startTimestamp'] ?? null);
+            if ($start && $start >= $fra && $start < $til) $treff[] = [$start, $h];
+        }
+        usort($treff, fn($a, $b) => $a[0] <=> $b[0]);
+        return array_column($treff, 1);
     }
 
     /** Henter full hendelse inkl. responses.acceptedIds. */
@@ -81,34 +99,12 @@ class SpondKlient
         return $this->kall('GET', "sponds/{$hendelsesId}");
     }
 
-    /**
-     * Bygger kart: Spond-profil-ID → ['fornavn', 'etternavn', 'epost', 'profil_id', 'undergrupper']
-     */
-    public function byggProfilKart(string $gruppeId): array
-    {
-        $gruppe = $this->hentGruppeDetaljer($gruppeId);
-        if (!$gruppe) return [];
-        $kart = [];
-        foreach ($gruppe['members'] ?? [] as $m) {
-            $profil_id = $m['profile']['id'] ?? $m['id'] ?? null;
-            if (!$profil_id) continue;
-            $kart[$profil_id] = [
-                'fornavn'      => $m['profile']['firstName'] ?? $m['firstName'] ?? '',
-                'etternavn'    => $m['profile']['lastName']  ?? $m['lastName']  ?? '',
-                'epost'        => $m['profile']['email']     ?? $m['email']     ?? '',
-                'profil_id'    => $profil_id,
-                'undergrupper' => $m['subGroupIds'] ?? [],
-            ];
-        }
-        return $kart;
-    }
-
     private function kall(
         string $metode,
         string $sti,
         array  $data     = [],
         bool   $medToken = true
-    ): mixed {
+    ): ?array {
         $url = self::BASE . ltrim($sti, '/');
 
         if ($metode === 'GET' && !empty($data)) {
@@ -143,13 +139,107 @@ class SpondKlient
         curl_close($ch);
 
         $this->sisteRaaSvar = is_string($raa) ? $raa : '';
-        if ($raa === false || $raa === '') return null;
-        return json_decode($raa, true);
+        if ($raa === false) return null;
+        if ($this->sisteHttpKode < 200 || $this->sisteHttpKode >= 300) {
+            $this->sisteFeil = 'Spond svarte med HTTP ' . $this->sisteHttpKode;
+            return null;
+        }
+        $svar = json_decode($raa, true);
+        if (!is_array($svar)) {
+            $this->sisteFeil = 'Ugyldig svar fra Spond';
+            return null;
+        }
+        return $svar;
     }
 
     public function harToken(): bool    { return $this->token !== ''; }
     public function hentToken(): string { return $this->token; }
     public function settToken(string $t): void { $this->token = $t; }
+}
+
+/** Tidspunkt fra Spond (normalt UTC) omregnet til norsk tid, eller null. */
+function spond_tid(?string $tidspunkt): ?DateTimeImmutable
+{
+    if (!$tidspunkt) return null;
+    try {
+        $oslo = new DateTimeZone('Europe/Oslo');
+        return (new DateTimeImmutable($tidspunkt, new DateTimeZone('UTC')))->setTimezone($oslo);
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+/**
+ * Kobler påmeldte i en hendelse til lagets spillere.
+ *
+ * responses.acceptedIds inneholder MEDLEMS-ID (group.members[].id), mens
+ * spillere.spond_id normalt er PROFIL-ID (members[].profile.id). Medlemslisten
+ * brukes derfor til å oversette. Spillere uten spond_id matches på e-post og
+ * deretter fullt navn (kun entydige treff), og kobles permanent.
+ *
+ * Returnerer null hvis gruppen ikke kunne hentes, ellers
+ * ['spillere' => [id => navn], 'ukjente' => [navn, ...]].
+ */
+function spond_finn_pameldte(SpondKlient $klient, array $hendelse, string $gruppe_id, int $lag_id): ?array
+{
+    $gruppe = $klient->hentGruppeDetaljer($gruppe_id);
+    if (!$gruppe) return null;
+
+    $kart = [];
+    foreach ([$hendelse['recipients']['group']['members'] ?? [], $gruppe['members'] ?? []] as $medlemmer) {
+        foreach ($medlemmer as $m) {
+            foreach ([$m['id'] ?? null, $m['profile']['id'] ?? null] as $id) {
+                if ($id) $kart[$id] = $m;
+            }
+        }
+    }
+
+    $pdo  = db();
+    $base = 'SELECT s.id, s.fornavn, s.etternavn FROM spillere s
+             JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+             WHERE s.aktiv = 1 AND ';
+    $paa_id    = $pdo->prepare($base . 's.spond_id IN (?, ?) LIMIT 1');
+    $paa_epost = $pdo->prepare($base . 's.spond_id IS NULL AND s.epost = ? COLLATE NOCASE LIMIT 2');
+    $paa_navn  = $pdo->prepare($base . 's.spond_id IS NULL AND s.fornavn = ? COLLATE NOCASE
+                                        AND s.etternavn = ? COLLATE NOCASE LIMIT 2');
+    $koble     = $pdo->prepare('UPDATE spillere SET spond_id = ? WHERE id = ? AND spond_id IS NULL');
+
+    $spillere = $ukjente = [];
+    foreach ($hendelse['responses']['acceptedIds'] ?? [] as $id) {
+        $m         = $kart[$id] ?? [];
+        $profil_id = $m['profile']['id'] ?? $m['id'] ?? $id;
+        $medlem_id = $m['id'] ?? $id;
+        $fornavn   = trim($m['profile']['firstName'] ?? $m['firstName'] ?? '');
+        $etternavn = trim($m['profile']['lastName']  ?? $m['lastName']  ?? '');
+        $epost     = trim($m['profile']['email']     ?? $m['email']     ?? '');
+
+        $paa_id->execute([$lag_id, $profil_id, $medlem_id]);
+        $treff = $paa_id->fetchAll();
+        if (!$treff) {
+            if ($epost !== '') {
+                $paa_epost->execute([$lag_id, $epost]);
+                $treff = $paa_epost->fetchAll();
+            }
+            if (count($treff) !== 1 && $fornavn !== '' && $etternavn !== '') {
+                $paa_navn->execute([$lag_id, $fornavn, $etternavn]);
+                $treff = $paa_navn->fetchAll();
+            }
+            if (count($treff) === 1) $koble->execute([$profil_id, $treff[0]['id']]);
+        }
+
+        if (count($treff) === 1) {
+            $spillere[(int)$treff[0]['id']] = trim($treff[0]['fornavn'] . ' ' . $treff[0]['etternavn']);
+        } else {
+            $ukjente[] = trim("$fornavn $etternavn") ?: 'Ukjent medlem';
+        }
+    }
+    return ['spillere' => $spillere, 'ukjente' => $ukjente];
+}
+
+/** Tekst om påmeldte som ikke finnes i spillerlisten (tom hvis ingen). */
+function spond_ukjente_tekst(array $ukjente): string
+{
+    return $ukjente ? ' Ikke funnet i spillerlisten: ' . implode(', ', $ukjente) . '.' : '';
 }
 
 function spond_krypter(string $klartekst): string

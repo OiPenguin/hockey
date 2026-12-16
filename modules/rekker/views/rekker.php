@@ -259,7 +259,7 @@ require __DIR__ . '/../../../includes/header.php';
                 <a href="<?= url('rekker/kamp-maal') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--primaer">Registrer mål</a>
                 <a href="<?= url('rekker/kamper') ?>" class="knapp knapp--sekunder">← Kamper</a>
             <?php else: ?>
-                <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
+                <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Treninger</a>
             <?php endif; ?>
         </div>
     </div>

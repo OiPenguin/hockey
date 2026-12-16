@@ -16,6 +16,35 @@ if (!$gruppe_id) {
 
 $feil = [];
 
+// ── Synkroniser deltakere for allerede importert trening ─────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'spond_sync') {
+    csrf_verifiser();
+    $sync_hendelse_id = trim($_POST['hendelse_id'] ?? '');
+    $sync_trening_id  = (int)($_POST['trening_id'] ?? 0);
+    if (!$sync_hendelse_id || !$sync_trening_id) {
+        flash_sett('feil', 'Ugyldig forespørsel.');
+        redirect('admin/spond-aktiviteter');
+    }
+    $klient = spond_klient_innlogget();
+    if (!$klient) { flash_sett('feil', 'Spond-innlogging feilet.'); redirect('admin/spond-aktiviteter'); }
+    $h = $klient->hentHendelse($sync_hendelse_id);
+    if (!$h) { flash_sett('feil', 'Kunne ikke hente hendelsen fra Spond. ' . $klient->sisteFeil); redirect('admin/spond-aktiviteter'); }
+    $pameldte = spond_finn_pameldte($klient, $h, $gruppe_id, $lag_id);
+    if ($pameldte === null) { flash_sett('feil', 'Kunne ikke hente deltakerliste fra Spond. ' . $klient->sisteFeil); redirect('admin/spond-aktiviteter'); }
+    $tel = $pdo->prepare('SELECT COUNT(*) FROM deltakelse WHERE trening_id = ?');
+    $tel->execute([$sync_trening_id]);
+    $for = (int)$tel->fetchColumn();
+    $ins = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
+    foreach (array_keys($pameldte['spillere']) as $sid) { $ins->execute([$sync_trening_id, $sid]); }
+    $tel->execute([$sync_trening_id]);
+    $lagt_til = (int)$tel->fetchColumn() - $for;
+    $melding  = $lagt_til > 0
+        ? "{$lagt_til} ny" . ($lagt_til === 1 ? '' : 'e') . " deltaker" . ($lagt_til === 1 ? '' : 'e') . " lagt til."
+        : "Ingen nye påmeldte i Spond siden sist.";
+    flash_sett('ok', $melding . spond_ukjente_tekst($pameldte['ukjente']));
+    redirect('admin/spond-aktiviteter');
+}
+
 // ── Import av Spond-hendelse som trening ──────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
@@ -86,12 +115,12 @@ if (!$klient) {
     if ($klient->sisteFeil) $feil[] = 'Kunne ikke hente aktiviteter. ' . $klient->sisteFeil;
 }
 
-// Hent hvilke Spond-event-IDer som allerede er importert
+// Hent hvilke Spond-event-IDer som allerede er importert (med trening_id for synkronisering)
 $importerte = [];
-$imp_stmt = $pdo->prepare('SELECT spond_event_id FROM treninger WHERE lag_id = ? AND spond_event_id IS NOT NULL');
+$imp_stmt = $pdo->prepare('SELECT spond_event_id, id FROM treninger WHERE lag_id = ? AND spond_event_id IS NOT NULL');
 $imp_stmt->execute([$lag_id]);
 foreach ($imp_stmt->fetchAll() as $r) {
-    $importerte[$r['spond_event_id']] = true;
+    $importerte[$r['spond_event_id']] = (int)$r['id'];
 }
 
 $sidetittel = 'Spond-aktiviteter';
@@ -144,7 +173,8 @@ require __DIR__ . '/../../includes/header.php';
                         <?php foreach ($hendelser as $h): ?>
                         <?php
                             $start  = spond_tid($h['startTimestamp']);
-                            $er_importert = isset($importerte[$h['id'] ?? '']);
+                            $hid    = $h['id'] ?? '';
+                            $imp_id = $importerte[$hid] ?? null;
                             $pameldt = count($h['responses']['acceptedIds'] ?? []);
                             $totalt  = $pameldt + count($h['responses']['declinedIds'] ?? []) + count($h['responses']['unansweredIds'] ?? []);
                         ?>
@@ -156,13 +186,20 @@ require __DIR__ . '/../../includes/header.php';
                             <td style="text-align:right;font-size:0.9rem">
                                 <?= $pameldt ?><?= $totalt ? ' / ' . $totalt : '' ?>
                             </td>
-                            <td style="text-align:right">
-                                <?php if ($er_importert): ?>
-                                    <span class="merke merke--ok">Importert</span>
+                            <td style="text-align:right;white-space:nowrap">
+                                <?php if ($imp_id): ?>
+                                    <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $imp_id ?>" class="merke merke--ok" style="text-decoration:none">Importert</a>
+                                    <form method="POST" style="display:inline;margin-left:0.35rem">
+                                        <?= csrf_felt() ?>
+                                        <input type="hidden" name="handling" value="spond_sync">
+                                        <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
+                                        <input type="hidden" name="trening_id" value="<?= $imp_id ?>">
+                                        <button type="submit" class="knapp knapp--sekunder knapp--liten" title="Synkroniser deltakere fra Spond">↻ Synkroniser</button>
+                                    </form>
                                 <?php else: ?>
                                     <form method="POST" style="display:inline">
                                         <?= csrf_felt() ?>
-                                        <input type="hidden" name="hendelse_id" value="<?= h($h['id'] ?? '') ?>">
+                                        <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
                                         <button type="submit" class="knapp knapp--primaer knapp--liten">Importer</button>
                                     </form>
                                 <?php endif; ?>

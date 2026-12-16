@@ -62,5 +62,4 @@ for ($lag = 1; $lag <= 2; $lag++) {
     }
 }
 
-flash_sett('ok', 'Rekker lagret.');
 redirect('rekker/rediger?trening_id=' . $trening_id);

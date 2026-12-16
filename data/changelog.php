@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.1.9 (16.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Rekke-editor: dobbel «Rekker lagret»-melding fjernet</li>
+            <li>Rekke-editor: «← Tilbake» omdøpt til «← Treninger» for klarhet</li>
+            <li>Spond-aktiviteter: Synkroniser-knapp for allerede importerte aktiviteter</li>
+            <li>Spond-aktiviteter: «Importert»-merket er nå klikkbar lenke til rekke-editor</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.1.8 (16.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Sidemeny: Aktiviteter øverst som primær inngangspunkt</li>

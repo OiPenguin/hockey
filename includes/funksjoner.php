@@ -1,6 +1,24 @@
 <?php
 declare(strict_types=1);
 
+// ─── mbstring-polyfill (mangler på plesk6 inntil ServeTheWorld installerer det) ───────
+if (!function_exists('mb_strtolower')) {
+    function mb_strtolower(string $s, ?string $enc = null): string {
+        return strtr(strtolower($s), ['Æ'=>'æ','Ø'=>'ø','Å'=>'å']);
+    }
+    function mb_strtoupper(string $s, ?string $enc = null): string {
+        return strtr(strtoupper($s), ['æ'=>'Æ','ø'=>'Ø','å'=>'Å']);
+    }
+    function mb_substr(string $s, int $start, ?int $len = null, ?string $enc = null): string {
+        preg_match_all('/./su', $s, $m);
+        return implode('', array_slice($m[0], $start, $len));
+    }
+    function mb_strlen(string $s, ?string $enc = null): int {
+        preg_match_all('/./su', $s, $m);
+        return count($m[0]);
+    }
+}
+
 // ─── SQLite3-kompatibilitetssjikt (pdo_sqlite ikke tilgjengelig på denne serveren) ───
 
 final class HockeyDb {

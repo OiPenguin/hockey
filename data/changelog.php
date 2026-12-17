@@ -9,6 +9,13 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.2.3 (17.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>mbstring-polyfill i funksjoner.php — mb_strtolower/upper/substr/strlen virker uten mbstring-utvidelsen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.2.2 (17.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>PWA-manifest: krasjet med fatal error på servere uten mbstring — bruker nå strlen-fallback</li>

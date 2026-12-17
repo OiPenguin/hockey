@@ -35,6 +35,34 @@ if ($trening_id) {
 
 $handling = $_POST['handling'] ?? '';
 
+/**
+ * Setter deltakerlisten. Lagrede rekker slettes bare når listen faktisk er endret.
+ * Deaktiverte spillere vises ikke i Sjekkinn og regnes derfor ikke som en endring.
+ * Returnerer true hvis listen ble endret.
+ */
+function sjekkinn_sett_deltakere(int $trening_id, int $lag_id, array $nye): bool
+{
+    $pdo  = db();
+    $stmt = $pdo->prepare(
+        'SELECT d.spiller_id FROM deltakelse d
+         JOIN spillere s ON s.id = d.spiller_id AND s.aktiv = 1
+         JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+         WHERE d.trening_id = ?'
+    );
+    $stmt->execute([$lag_id, $trening_id]);
+    $gamle = array_map('intval', array_column($stmt->fetchAll(), 'spiller_id'));
+    $nye   = array_values(array_unique($nye));
+    sort($gamle);
+    sort($nye);
+    if ($gamle === $nye) return false;
+
+    $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ?')->execute([$trening_id]);
+    $ins = $pdo->prepare('INSERT INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
+    foreach ($nye as $sid) $ins->execute([$trening_id, $sid]);
+    $pdo->prepare('DELETE FROM rekker WHERE trening_id = ?')->execute([$trening_id]);
+    return true;
+}
+
 // Spond-arrangement: importer påmeldte som deltakere
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id && $handling === 'spond_importer') {
     csrf_verifiser();
@@ -54,10 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id && $handling === 'spond
     } else {
         $pdo->exec('BEGIN');
         try {
-            $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ?')->execute([$trening_id]);
-            $ins = $pdo->prepare('INSERT INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
-            foreach (array_keys($pameldte['spillere']) as $sid) $ins->execute([$trening_id, $sid]);
-            $pdo->prepare('DELETE FROM rekker WHERE trening_id = ?')->execute([$trening_id]);
+            $endret = sjekkinn_sett_deltakere($trening_id, $lag_id, array_map('intval', array_keys($pameldte['spillere'])));
             // Husk koblingen, med mindre aktiviteten alt hører til en annen trening
             $pdo->prepare(
                 'UPDATE treninger SET spond_event_id = ?
@@ -69,7 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id && $handling === 'spond
             $pdo->exec('ROLLBACK');
             throw $e;
         }
-        flash_sett('ok', count($pameldte['spillere']) . ' spillere importert fra Spond-arrangement. Lagrede rekker er nullstilt.'
+        flash_sett('ok', count($pameldte['spillere']) . ' påmeldte hentet fra Spond. '
+            . ($endret ? 'Deltakerlisten er endret, så rekkene er nullstilt.' : 'Ingen endringer, rekkene er beholdt.')
             . spond_ukjente_tekst($pameldte['ukjente']));
     }
     redirect('rekker/sjekkinn?trening_id=' . $trening_id);
@@ -77,15 +103,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id && $handling === 'spond
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $trening_id && $handling !== 'spond_importer') {
     csrf_verifiser();
-    $valgte = array_map('intval', $_POST['spillere'] ?? []);
-    $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ?')->execute([$trening_id]);
-    $stmt = $pdo->prepare('INSERT INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
-    foreach ($valgte as $sid) {
-        if ($sid > 0) $stmt->execute([$trening_id, $sid]);
+    if (!$trening) {
+        flash_sett('feil', 'Aktiviteten ble ikke funnet.');
+        redirect('rekker/sjekkinn');
     }
-    // Slett lagrede rekker — deltakerlisten er endret, rekker må genereres på nytt
-    $pdo->prepare('DELETE FROM rekker WHERE trening_id = ?')->execute([$trening_id]);
-    flash_sett('ok', count($valgte) . ' spillere sjekket inn. Lagrede rekker er nullstilt.');
+    $valgte = array_values(array_unique(array_filter(array_map('intval', $_POST['spillere'] ?? []), fn($id) => $id > 0)));
+    $pdo->exec('BEGIN');
+    try {
+        $endret = sjekkinn_sett_deltakere($trening_id, $lag_id, $valgte);
+        $pdo->exec('COMMIT');
+    } catch (Exception $e) {
+        $pdo->exec('ROLLBACK');
+        throw $e;
+    }
+    flash_sett('ok', count($valgte) . ' spillere sjekket inn. '
+        . ($endret ? 'Deltakerlisten er endret, så rekkene er nullstilt.' : 'Ingen endringer, rekkene er beholdt.'));
     redirect('rekker/sjekkinn?trening_id=' . $trening_id);
 }
 

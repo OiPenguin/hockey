@@ -295,7 +295,7 @@ curl -sS "https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN"
 **Server fra 17.12.2026:** plesk6 (`91.189.182.5`). `APP_SECRET` er uendret, så tokenet er det samme som før. Kjør alltid fra serveren (curl utenfra gir robotsjekk):
 `ssh kuffokex@91.189.182.5 "curl -sS --resolve lak.kvisle.no:443:91.189.182.5 'https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN'"`
 
-**OBS:** `ZipArchive` er ikke installert på plesk6 (venter på ServeTheWorld). `pull.php` feiler med «FEIL: ZipArchive ikke tilgjengelig». Bruk enkeltfil-metoden (punkt 2) til `zip`-utvidelsen er på plass. `data/changelog.php` legges alltid ut som enkeltfil.
+`pull.php` bruker `exec('unzip')` som fallback når `ZipArchive` mangler — bekreftet OK på plesk6 (v1.2.4, 17.12.2026). `data/changelog.php` legges alltid ut som enkeltfil (pull.php hopper over `data/`).
 
 ### 2. Enkeltfil til server
 

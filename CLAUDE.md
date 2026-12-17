@@ -292,11 +292,10 @@ Serveren (CageFS) har ikke git. Deploy gjøres slik:
 curl -sS "https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN"
 ```
 
-**Server fra 17.12.2026:** plesk6 (`91.189.182.5`). `APP_SECRET` er uendret, så tokenet er det samme som før. Hentes fra `~/lak.kvisle.no/hockey/config.php` med `ssh kuffokex@91.189.182.5`. Svarer `curl` med en robotsjekk («One moment, please»), kjør kallet fra serveren selv:
+**Server fra 17.12.2026:** plesk6 (`91.189.182.5`). `APP_SECRET` er uendret, så tokenet er det samme som før. Kjør alltid fra serveren (curl utenfra gir robotsjekk):
 `ssh kuffokex@91.189.182.5 "curl -sS --resolve lak.kvisle.no:443:91.189.182.5 'https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN'"`
 
-`deploy/pull.php` laster ned `main.zip` fra GitHub, ekstraherer og kopierer alle filer
-(bevarer `config.php`, `data/`, `.user.ini`, `auto_patch.php`). Derfor må `data/changelog.php` legges ut som enkeltfil (punkt 2).
+**OBS:** `ZipArchive` er ikke installert på plesk6 (venter på ServeTheWorld). `pull.php` feiler med «FEIL: ZipArchive ikke tilgjengelig». Bruk enkeltfil-metoden (punkt 2) til `zip`-utvidelsen er på plass. `data/changelog.php` legges alltid ut som enkeltfil.
 
 ### 2. Enkeltfil til server
 

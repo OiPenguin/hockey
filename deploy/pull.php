@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Laster ned GitHub-arkiv og deployerer alle filer (erstatter git pull).
-// Nødvendig fordi shell_exec() og git ikke er tilgjengelig på serveren.
+// Prøver ZipArchive først; faller tilbake på exec('unzip') hvis ZipArchive mangler.
 
 if (!file_exists(dirname(__DIR__) . '/config.php')) { die('Ikke installert.'); }
 require_once dirname(__DIR__) . '/config.php';
@@ -32,12 +32,24 @@ if ($data === false) {
 echo "Lastet ned: " . number_format(strlen($data)) . " bytes\n";
 file_put_contents($tmp_zip, $data);
 
-if (!class_exists('ZipArchive')) { die('FEIL: ZipArchive ikke tilgjengelig.'); }
-$zip = new ZipArchive();
-if ($zip->open($tmp_zip) !== true) { die('FEIL: Klarte ikke åpne ZIP.'); }
-$zip->extractTo($tmp_dir);
-$zip->close();
-echo "ZIP ekstrahert.\n\n";
+if (class_exists('ZipArchive')) {
+    $zip = new ZipArchive();
+    if ($zip->open($tmp_zip) !== true) { @unlink($tmp_zip); die('FEIL: Klarte ikke åpne ZIP.'); }
+    $zip->extractTo($tmp_dir);
+    $zip->close();
+    echo "ZIP ekstrahert (ZipArchive).\n\n";
+} elseif (function_exists('exec')) {
+    @mkdir($tmp_dir, 0755, true);
+    exec('unzip -o ' . escapeshellarg($tmp_zip) . ' -d ' . escapeshellarg($tmp_dir), $unzipOut, $unzipExit);
+    if ($unzipExit !== 0) {
+        @unlink($tmp_zip);
+        die('FEIL: unzip mislyktes (kode ' . $unzipExit . ").\n" . implode("\n", $unzipOut));
+    }
+    echo "ZIP ekstrahert (exec unzip).\n\n";
+} else {
+    @unlink($tmp_zip);
+    die('FEIL: Verken ZipArchive eller exec/unzip er tilgjengelig på denne serveren.');
+}
 
 $kopiert = 0;
 $hoppet  = [];

@@ -292,13 +292,16 @@ Serveren (CageFS) har ikke git. Deploy gjøres slik:
 curl -sS "https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN"
 ```
 
+**Server fra 17.12.2026:** plesk6 (`91.189.182.5`). `APP_SECRET` er uendret, så tokenet er det samme som før. Hentes fra `~/lak.kvisle.no/hockey/config.php` med `ssh kuffokex@91.189.182.5`. Svarer `curl` med en robotsjekk («One moment, please»), kjør kallet fra serveren selv:
+`ssh kuffokex@91.189.182.5 "curl -sS --resolve lak.kvisle.no:443:91.189.182.5 'https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN'"`
+
 `deploy/pull.php` laster ned `main.zip` fra GitHub, ekstraherer og kopierer alle filer
 (bevarer `config.php`, `data/`, `.user.ini`, `auto_patch.php`). Derfor må `data/changelog.php` legges ut som enkeltfil (punkt 2).
 
 ### 2. Enkeltfil til server
 
 ```bash
-ssh kuffokex@lak.kvisle.no "~/bin/curl -k -sS -o ~/lak.kvisle.no/hockey/FIL 'https://raw.githubusercontent.com/OiPenguin/hockey/main/FIL' && echo OK"
+ssh kuffokex@91.189.182.5 "~/bin/curl -k -sS -o ~/lak.kvisle.no/hockey/FIL 'https://raw.githubusercontent.com/OiPenguin/hockey/main/FIL' && echo OK"
 ```
 
 ### 3. Migrering etter versjonsbump

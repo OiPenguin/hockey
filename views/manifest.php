@@ -7,7 +7,9 @@ $sitenavn  = innstilling('sitenavn', 'Hockey-app');
 $primaer   = innstilling('farge_primaer', '#1a5276');
 $logo      = logo_url();
 
-$kortnavn = mb_strlen($sitenavn) > 14 ? mb_substr($sitenavn, 0, 12) . '…' : $sitenavn;
+$kortnavn = (function_exists('mb_strlen') ? mb_strlen($sitenavn) : strlen($sitenavn)) > 14
+    ? (function_exists('mb_substr') ? mb_substr($sitenavn, 0, 12) : substr($sitenavn, 0, 12)) . '…'
+    : $sitenavn;
 
 $manifest = [
     'name'             => $sitenavn,

@@ -19,6 +19,15 @@ if (!$trening_id) {
     redirect('rekker');
 }
 
+require_once __DIR__ . '/../includes/resultat.php';
+$kan_redigere = !$offentlig && har_rolle(2);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'resultat' && $kan_redigere) {
+    csrf_verifiser();
+    resultat_lagre_fra_post($trening_id);
+    redirect('rekker/vis?trening_id=' . $trening_id);
+}
+
 $trening = $pdo->prepare(
     'SELECT t.*, s.navn AS sted_navn FROM treninger t LEFT JOIN steder s ON s.id = t.sted_id WHERE t.id = ? AND t.lag_id = ?'
 );
@@ -122,11 +131,16 @@ require __DIR__ . '/../../../includes/header.php';
                 </button>
             <?php endif; ?>
             <?php if (!$offentlig): ?>
+            <?php if ($kan_redigere): ?>
+            <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--sekunder">Rediger</a>
+            <?php endif; ?>
             <button class="knapp knapp--sekunder" onclick="window.print()">🖨 Skriv ut</button>
             <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
             <?php endif; ?>
         </div>
     </div>
+
+    <?php resultat_boks($trening, resultat_hent($trening_id), 'rekker/vis', $kan_redigere); ?>
 
     <?php if (!$result): ?>
         <div class="kort" style="text-align:center;padding:2rem">
@@ -224,5 +238,4 @@ require __DIR__ . '/../../../includes/header.php';
 
     <?php endif; ?>
 </div>
-<script src="<?= asset_url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

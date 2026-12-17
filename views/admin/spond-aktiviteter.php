@@ -97,30 +97,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach (array_keys($pameldte['spillere']) as $sid) $ins_d->execute([$trening_id, $sid]);
 
     flash_sett('ok', "Trening importert ({$dato}) med " . count($pameldte['spillere']) . ' deltakere.'
-        . spond_ukjente_tekst($pameldte['ukjente'])
-        . ' Rekker er automatisk generert nedenfor — klikk <strong>Lagre rekker</strong> for å lagre dem.');
+        . spond_ukjente_tekst($pameldte['ukjente']));
     redirect('rekker/rediger?trening_id=' . $trening_id);
 }
 
 // ── Hent hendelser fra Spond ─────────────────────────────────────────────────
-$vis_historiske = isset($_GET['historisk']);
-$hendelser      = [];
-$klient         = spond_klient_innlogget();
+$kommende  = [];
+$tidligere = [];
+$klient    = spond_klient_innlogget();
 if (!$klient) {
     $feil[] = 'Spond-innlogging feilet. Sjekk innstillingene under Spond-integrasjon.';
 } else {
-    $hendelser = $vis_historiske
-        ? $klient->hentTidligereHendelser($gruppe_id, 21)
-        : $klient->hentHendelser($gruppe_id);
+    // Ett kall for hele perioden; dagens aktiviteter regnes som kommende hele dagen
+    $i_dag = new DateTimeImmutable('today', new DateTimeZone('Europe/Oslo'));
+    $alle  = $klient->hentHendelserMellom($gruppe_id, $i_dag->modify('-14 days'), $i_dag->modify('+15 days'), 100);
     if ($klient->sisteFeil) $feil[] = 'Kunne ikke hente aktiviteter. ' . $klient->sisteFeil;
+    foreach ($alle as $h) {
+        if (spond_tid($h['startTimestamp']) >= $i_dag) $kommende[] = $h;
+        else array_unshift($tidligere, $h); // nyeste først
+    }
 }
 
-// Hent hvilke Spond-event-IDer som allerede er importert (med trening_id for synkronisering)
+// Allerede importerte aktiviteter, med eventuelt resultat
 $importerte = [];
-$imp_stmt = $pdo->prepare('SELECT spond_event_id, id FROM treninger WHERE lag_id = ? AND spond_event_id IS NOT NULL');
+$imp_stmt = $pdo->prepare(
+    'SELECT t.spond_event_id, t.id, t.type, t.dato, tr.lag_a_maal, tr.lag_b_maal
+     FROM treninger t LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
+     WHERE t.lag_id = ? AND t.spond_event_id IS NOT NULL'
+);
 $imp_stmt->execute([$lag_id]);
 foreach ($imp_stmt->fetchAll() as $r) {
-    $importerte[$r['spond_event_id']] = (int)$r['id'];
+    $importerte[$r['spond_event_id']] = $r;
 }
 
 $sidetittel = 'Spond-aktiviteter';
@@ -135,27 +142,20 @@ require __DIR__ . '/../../includes/header.php';
                 <a href="<?= url('admin/spond') ?>" class="knapp knapp--sekunder knapp--liten">← Spond-innstillinger</a>
             </div>
 
-            <div style="display:flex;gap:0.5rem;margin-bottom:1.25rem">
-                <a href="<?= url('admin/spond-aktiviteter') ?>"
-                   class="knapp knapp--liten <?= !$vis_historiske ? 'knapp--primaer' : 'knapp--sekunder' ?>">
-                    I dag og to uker fram
-                </a>
-                <a href="<?= url('admin/spond-aktiviteter') ?>?historisk=1"
-                   class="knapp knapp--liten <?= $vis_historiske ? 'knapp--primaer' : 'knapp--sekunder' ?>">
-                    Siste 3 uker
-                </a>
-            </div>
-
             <?php foreach ($feil as $f): ?>
                 <div class="melding melding--feil"><?= h($f) ?></div>
             <?php endforeach; ?>
 
             <?php if (!$feil): ?>
 
+            <?php foreach ([
+                ['I dag og to uker fram', $kommende,  'Ingen aktiviteter i dag eller de neste to ukene.'],
+                ['Siste to uker',         $tidligere, 'Ingen aktiviteter de siste to ukene.'],
+            ] as [$boks_tittel, $hendelser, $tom_tekst]): ?>
+            <div class="kort" style="margin-bottom:1.5rem">
+            <div class="kort__tittel"><?= h($boks_tittel) ?></div>
             <?php if (empty($hendelser)): ?>
-                <div class="melding melding--info">
-                    <?= $vis_historiske ? 'Ingen aktiviteter funnet de siste 3 ukene.' : 'Ingen aktiviteter i dag eller de neste to ukene.' ?>
-                </div>
+                <p style="color:var(--gra-600);font-size:0.9rem"><?= h($tom_tekst) ?></p>
             <?php else: ?>
             <div class="tabell-wrapper">
                 <table class="tabell">
@@ -166,6 +166,7 @@ require __DIR__ . '/../../includes/header.php';
                             <th>Aktivitet</th>
                             <th>Sted</th>
                             <th style="text-align:right">Påmeldt</th>
+                            <th>Resultat</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -174,7 +175,9 @@ require __DIR__ . '/../../includes/header.php';
                         <?php
                             $start  = spond_tid($h['startTimestamp']);
                             $hid    = $h['id'] ?? '';
-                            $imp_id = $importerte[$hid] ?? null;
+                            $imp    = $importerte[$hid] ?? null;
+                            $imp_id = $imp ? (int)$imp['id'] : null;
+                            $res_url = $imp ? url($imp['type'] === 'kamp' ? 'rekker/kamp-maal' : 'rekker/vis') . '?trening_id=' . $imp_id . '#resultat' : '';
                             $pameldt = count($h['responses']['acceptedIds'] ?? []);
                             $totalt  = $pameldt + count($h['responses']['declinedIds'] ?? []) + count($h['responses']['unansweredIds'] ?? []);
                         ?>
@@ -185,6 +188,15 @@ require __DIR__ . '/../../includes/header.php';
                             <td style="font-size:0.85rem;color:var(--gra-600)"><?= h($h['location']['feature'] ?? '–') ?></td>
                             <td style="text-align:right;font-size:0.9rem">
                                 <?= $pameldt ?><?= $totalt ? ' / ' . $totalt : '' ?>
+                            </td>
+                            <td style="white-space:nowrap">
+                                <?php if ($imp && $imp['lag_a_maal'] !== null): ?>
+                                    <a href="<?= h($res_url) ?>" style="font-weight:700;text-decoration:none"><?= (int)$imp['lag_a_maal'] ?> – <?= (int)$imp['lag_b_maal'] ?></a>
+                                <?php elseif ($imp && $imp['dato'] <= date('Y-m-d')): ?>
+                                    <a href="<?= h($res_url) ?>" style="font-size:0.85rem">Registrer</a>
+                                <?php else: ?>
+                                    <span style="color:var(--gra-400)">–</span>
+                                <?php endif; ?>
                             </td>
                             <td style="text-align:right;white-space:nowrap">
                                 <?php if ($imp_id): ?>
@@ -210,6 +222,8 @@ require __DIR__ . '/../../includes/header.php';
                 </table>
             </div>
             <?php endif; ?>
+            </div>
+            <?php endforeach; ?>
 
             <?php endif; // !$feil ?>
         </div>

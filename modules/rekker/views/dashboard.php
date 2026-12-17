@@ -21,11 +21,13 @@ $lag_id_dash = aktiv_lag_id();
 $stmt = $pdo->prepare(
     "SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse,
             COUNT(DISTINCT d.id) AS antall_deltakere,
-            MAX(CASE WHEN r.id IS NOT NULL THEN 1 ELSE 0 END) AS har_rekker
+            MAX(CASE WHEN r.id IS NOT NULL THEN 1 ELSE 0 END) AS har_rekker,
+            MAX(tr.lag_a_maal) AS lag_a_maal, MAX(tr.lag_b_maal) AS lag_b_maal
      FROM treninger t
      LEFT JOIN steder s ON s.id = t.sted_id
      LEFT JOIN deltakelse d ON d.trening_id = t.id
      LEFT JOIN rekker r ON r.trening_id = t.id
+     LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
      WHERE t.lag_id = ? AND t.type = 'trening'
      GROUP BY t.id
      ORDER BY t.dato DESC, t.id DESC
@@ -85,6 +87,7 @@ require __DIR__ . '/../../../includes/header.php';
                         <th>Sted</th>
                         <th>Deltakere</th>
                         <th>Status</th>
+                        <th>Resultat</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -126,6 +129,16 @@ require __DIR__ . '/../../../includes/header.php';
                                 <span class="merke merke--adv">Ingen rekker</span>
                             <?php else: ?>
                                 <span class="merke merke--gra">Ikke satt opp</span>
+                            <?php endif; ?>
+                        </td>
+                        <td style="white-space:nowrap">
+                            <?php if ($t['lag_a_maal'] !== null): ?>
+                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>#resultat" title="Se resultat"
+                                   style="font-weight:700;text-decoration:none"><?= (int)$t['lag_a_maal'] ?> – <?= (int)$t['lag_b_maal'] ?></a>
+                            <?php elseif ($kan_redigere && $t['dato'] <= date('Y-m-d')): ?>
+                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>#resultat" style="font-size:0.85rem">Registrer</a>
+                            <?php else: ?>
+                                <span style="color:var(--gra-400)">–</span>
                             <?php endif; ?>
                         </td>
                         <td style="white-space:nowrap">

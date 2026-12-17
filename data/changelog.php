@@ -9,6 +9,19 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.2.0 (17.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Sjekkinn: viser bare påmeldte, andre spillere legges til via søk</li>
+            <li>Resultat: kan registreres og ses på rekkesiden, og vises i treningsoversikten og under Aktiviteter</li>
+            <li>Aktiviteter: egen boks med siste to uker</li>
+            <li>Rekke-editor: «Slett rekker» nullstiller oppsettet, deltakere og resultat beholdes</li>
+            <li>Rekke-editor: dobbelt varsel etter import og dobbel bekreftelse ved Regenerer fjernet</li>
+            <li>Toppmeny: «Rekker» fjernet</li>
+            <li>Forside: «Logg inn»-knappen lenker til innloggingen igjen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.1.9 (16.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Rekke-editor: dobbel «Rekker lagret»-melding fjernet</li>

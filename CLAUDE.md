@@ -144,6 +144,14 @@ Klassen `RekkeAlgoritme::generer(array $spillere, array $opsjoner)`:
 
 ---
 
+## Resultat (1.2.0)
+
+`modules/rekker/includes/resultat.php` har all logikk for resultat på rekkesidene (`resultat_hent`, `resultat_lagre_fra_post`, `resultat_boks`). Brukes av både `rekker/vis` og `rekker/rediger`. Lagres i `treningsresultat`, én rad per aktivitet. Offentlig delingslenke og rolle 1 ser resultatet, men kan ikke endre det.
+
+`rekker/rediger?tom=1` viser tomt oppsett uten automatisk forslag (brukes etter «Slett rekker»).
+
+---
+
 ## Auth-system (0.2.0)
 
 - `includes/epost.php` – PHP mail()-wrapper (HTML+tekst, multipart)
@@ -285,7 +293,7 @@ curl -sS "https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN"
 ```
 
 `deploy/pull.php` laster ned `main.zip` fra GitHub, ekstraherer og kopierer alle filer
-(bevarer `config.php`, `data/`, `.user.ini`, `auto_patch.php`).
+(bevarer `config.php`, `data/`, `.user.ini`, `auto_patch.php`). Derfor må `data/changelog.php` legges ut som enkeltfil (punkt 2).
 
 ### 2. Enkeltfil til server
 

@@ -3,6 +3,7 @@ declare(strict_types=1);
 krev_rolle(2);
 
 require_once __DIR__ . '/../includes/algoritme.php';
+require_once __DIR__ . '/../includes/resultat.php';
 
 $pdo        = db();
 $lag_id     = aktiv_lag_id();
@@ -77,19 +78,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'spo
 // ── POST: Lagre treningsresultat ─────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'resultat') {
     csrf_verifiser();
-    $lag_a_maal = max(0, (int)($_POST['lag_a_maal'] ?? 0));
-    $lag_b_maal = max(0, (int)($_POST['lag_b_maal'] ?? 0));
-    $sjekk = $pdo->prepare('SELECT id FROM treningsresultat WHERE trening_id = ?');
-    $sjekk->execute([$trening_id]);
-    if ($sjekk->fetch()) {
-        $pdo->prepare('UPDATE treningsresultat SET lag_a_maal = ?, lag_b_maal = ?, registrert = datetime(\'now\', \'localtime\') WHERE trening_id = ?')
-            ->execute([$lag_a_maal, $lag_b_maal, $trening_id]);
-    } else {
-        $pdo->prepare('INSERT INTO treningsresultat (trening_id, lag_a_maal, lag_b_maal) VALUES (?, ?, ?)')
-            ->execute([$trening_id, $lag_a_maal, $lag_b_maal]);
-    }
-    flash_sett('ok', 'Resultat lagret.');
+    resultat_lagre_fra_post($trening_id);
     redirect('rekker/rediger?trening_id=' . $trening_id);
+}
+
+// ── POST: Slett rekker (nullstill) ───────────────────────────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'slett_rekker') {
+    csrf_verifiser();
+    $pdo->prepare(
+        'DELETE FROM rekker WHERE trening_id = (SELECT id FROM treninger WHERE id = ? AND lag_id = ?)'
+    )->execute([$trening_id, $lag_id]);
+    redirect('rekker/rediger?trening_id=' . $trening_id . '&tom=1');
 }
 
 $trening = $pdo->prepare(
@@ -102,10 +101,7 @@ if (!$trening) {
     redirect('rekker');
 }
 
-// Hent lagret resultat
-$res_stmt = $pdo->prepare('SELECT * FROM treningsresultat WHERE trening_id = ?');
-$res_stmt->execute([$trening_id]);
-$treningsresultat = $res_stmt->fetch() ?: null;
+$treningsresultat = resultat_hent($trening_id);
 
 // Hent deltakere for denne treningsøkten (med per-lag data)
 $deltakere = $pdo->prepare(
@@ -148,6 +144,9 @@ if (!empty($_GET['regenerer']) && !empty($lagrede_rekker)) {
     $lagrede_rekker = [];
 }
 
+// Etter «Slett rekker»: tomt oppsett med alle i ventesonen, uten nytt automatisk forslag
+$vis_tom = !empty($_GET['tom']) && empty($lagrede_rekker);
+
 $alle_sp_indeks = array_column($alle_spillere, null, 'id');
 $alle_sp_indeks += array_column($deltakere, null, 'id');
 
@@ -187,7 +186,7 @@ if (!empty($lagrede_rekker)) {
             $result['ventesone'][] = $d;
         }
     }
-} elseif (!empty($deltakere)) {
+} elseif (!empty($deltakere) && !$vis_tom) {
     // Generer automatisk fra deltakerlisten (med valgfri tilfeldig seed)
     $result = RekkeAlgoritme::generer($deltakere, [
         'lag_a_navn' => $lag_a_navn,
@@ -198,14 +197,14 @@ if (!empty($lagrede_rekker)) {
     $result = ['lag' => [
         ['lag_id' => 1, 'navn' => $lag_a_navn, 'rekker' => [1 => [], 2 => []], 'keeper' => null],
         ['lag_id' => 2, 'navn' => $lag_b_navn, 'rekker' => [1 => [], 2 => []], 'keeper' => null],
-    ], 'ventesone' => [], 'antall' => 0];
+    ], 'ventesone' => $deltakere, 'antall' => count($deltakere)];
 }
 
 // Bygg visningsnavn
 $visningsnavn = bygg_visningsnavn($alle_spillere);
 
 // Kopierbar tekst
-$kopi_tekst = !empty($lagrede_rekker) || !empty($deltakere)
+$kopi_tekst = !$vis_tom && (!empty($lagrede_rekker) || !empty($deltakere))
     ? RekkeAlgoritme::til_tekst($result, $visningsnavn)
     : '';
 
@@ -245,9 +244,17 @@ require __DIR__ . '/../../../includes/header.php';
         <div class="knapp-rad" style="margin-top:0;flex-wrap:wrap">
             <?php if (!empty($deltakere)): ?>
                 <button class="knapp knapp--aksent"
-                    onclick="<?= !empty($lagrede_rekker) ? "if(!confirm('Dette sletter de lagrede rekkene og genererer nye automatisk. Fortsette?')) return; " : '' ?>genererPaNytt()">
-                    ↻ Regenerer
+                    onclick="genererPaNytt()">
+                    <?= $vis_tom ? 'Generer rekker' : '↻ Regenerer' ?>
                 </button>
+                <?php if (!$vis_tom): ?>
+                <form method="POST" action="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" style="display:inline">
+                    <?= csrf_felt() ?>
+                    <input type="hidden" name="handling" value="slett_rekker">
+                    <button type="submit" class="knapp knapp--fare"
+                            data-slett-bekreft="Slette rekkene? Deltakere og resultat beholdes.">Slett rekker</button>
+                </form>
+                <?php endif; ?>
             <?php endif; ?>
             <?php if (!empty($deltakere)): ?>
                 <button class="knapp knapp--sekunder" onclick="window.print()">🖨 Skriv ut</button>
@@ -279,7 +286,11 @@ require __DIR__ . '/../../../includes/header.php';
     </div>
     <?php elseif (!empty($deltakere)): ?>
     <div class="melding melding--advarsel" style="margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+        <?php if ($vis_tom): ?>
+        <span>Ingen rekker er satt. Dra spillere fra ventesonen, eller klikk <strong>Generer rekker</strong>.</span>
+        <?php else: ?>
         <span>Rekker er automatisk generert, men ikke lagret ennå. Klikk <strong>Lagre rekker</strong> nedenfor.</span>
+        <?php endif; ?>
         <?php if (!empty($trening['spond_event_id'])): ?>
         <form method="POST" action="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" style="margin:0">
             <?= csrf_felt() ?>
@@ -477,47 +488,15 @@ require __DIR__ . '/../../../includes/header.php';
     </div>
     <?php endif; ?>
 
-    <!-- Resultat -->
-    <div class="kort" style="margin-top:2rem">
-        <div class="kort__tittel">Resultat</div>
-        <?php if ($treningsresultat): ?>
-        <p style="font-size:1.5rem;font-weight:700;margin:0.5rem 0;letter-spacing:0.05em">
-            <?= h($lag_a_navn) ?>
-            <span style="color:var(--farge-primaer)"><?= (int)$treningsresultat['lag_a_maal'] ?></span>
-            <span style="color:var(--gra-400);font-size:1rem;margin:0 0.25rem">–</span>
-            <span style="color:var(--farge-primaer)"><?= (int)$treningsresultat['lag_b_maal'] ?></span>
-            <?= h($lag_b_navn) ?>
-        </p>
-        <p style="font-size:0.8rem;color:var(--gra-500);margin-bottom:1rem">
-            Registrert <?= h(substr($treningsresultat['registrert'], 0, 16)) ?>
-        </p>
-        <?php endif; ?>
-        <form method="POST" action="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>">
-            <?= csrf_felt() ?>
-            <input type="hidden" name="handling" value="resultat">
-            <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
-            <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
-                <label style="font-weight:600;min-width:60px"><?= h($lag_a_navn) ?></label>
-                <input type="number" name="lag_a_maal" min="0" max="99"
-                       value="<?= (int)($treningsresultat['lag_a_maal'] ?? 0) ?>"
-                       style="width:60px;text-align:center;font-size:1.1rem;padding:0.3rem">
-                <span style="color:var(--gra-500);font-weight:600">–</span>
-                <input type="number" name="lag_b_maal" min="0" max="99"
-                       value="<?= (int)($treningsresultat['lag_b_maal'] ?? 0) ?>"
-                       style="width:60px;text-align:center;font-size:1.1rem;padding:0.3rem">
-                <label style="font-weight:600;min-width:60px"><?= h($lag_b_navn) ?></label>
-                <button type="submit" class="knapp knapp--primaer">
-                    <?= $treningsresultat ? 'Oppdater' : 'Lagre resultat' ?>
-                </button>
-            </div>
-        </form>
-    </div>
+    <?php resultat_boks($trening, $treningsresultat, 'rekker/rediger', true); ?>
 
 </div>
 
 <script>
 function genererPaNytt() {
+    <?php if (!$vis_tom): ?>
     if (!confirm('Regenerer rekker? Eksisterende oppsett slettes og et nytt forslag lages.')) return;
+    <?php endif; ?>
     const seed = Math.floor(Math.random() * 100000);
     window.location = '<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>&regenerer=1&seed=' + seed;
 }

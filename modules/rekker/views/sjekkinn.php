@@ -141,15 +141,19 @@ require __DIR__ . '/../../../includes/header.php';
     </div>
 
     <?php if (count($treninger) > 1): ?>
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:var(--gap-l)">
-        <span style="font-size:0.8rem;color:var(--gra-600)">Velg trening:</span>
-        <?php foreach ($treninger as $t): ?>
-        <a href="<?= url('rekker/sjekkinn') ?>?trening_id=<?= $t['id'] ?>"
-           class="knapp knapp--liten <?= (int)$t['id'] === $trening_id ? 'knapp--primaer' : 'knapp--sekunder' ?>">
-            <?= h(dato_no($t['dato'])) ?>
-        </a>
-        <?php endforeach; ?>
-    </div>
+    <form method="GET" action="<?= url('rekker/sjekkinn') ?>" style="margin-bottom:var(--gap-m)">
+        <label for="velg-trening" style="font-size:0.85rem;color:var(--gra-600)">Aktivitet:</label>
+        <select id="velg-trening" name="trening_id" onchange="this.form.submit()">
+            <?php if ($trening && !in_array($trening_id, array_map('intval', array_column($treninger, 'id')), true)): ?>
+            <option value="<?= $trening_id ?>" selected><?= h(dato_no($trening['dato'])) ?></option>
+            <?php endif; ?>
+            <?php foreach ($treninger as $t): ?>
+            <option value="<?= $t['id'] ?>" <?= (int)$t['id'] === $trening_id ? 'selected' : '' ?>>
+                <?= h(dato_no($t['dato']) . ($t['sted_navn'] ? ' – ' . $t['sted_navn'] : '')) ?>
+            </option>
+            <?php endforeach; ?>
+        </select>
+    </form>
     <?php endif; ?>
 
     <?php if (!$trening): ?>
@@ -157,6 +161,62 @@ require __DIR__ . '/../../../includes/header.php';
             Ingen trening funnet. <a href="<?= url('rekker/ny') ?>">Opprett en ny trening</a> for å komme i gang.
         </div>
     <?php else: ?>
+
+    <div style="margin-bottom:0.75rem">
+        <input type="search" id="spiller-sok" placeholder="Søk for å legge til andre…" autocomplete="off"
+               style="width:100%;max-width:320px;padding:0.4rem 0.75rem;border:1px solid var(--gra-300);border-radius:6px;font-size:0.95rem"
+               oninput="filtrerSpillere(this.value)">
+        <p id="sjekkinn-tom" style="color:var(--gra-600);font-size:0.9rem;margin-top:0.75rem" hidden></p>
+    </div>
+
+    <form method="POST" id="sjekkinn-form">
+        <?= csrf_felt() ?>
+        <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+
+        <?php
+        $forrige_status = null;
+        foreach ($alle_spillere as $s):
+            if ($s['spillerstatus'] !== $forrige_status):
+                if ($forrige_status !== null) echo '</div>'; // lukk forrige grid
+                $seksjon = match($s['spillerstatus']) {
+                    'lag'       => 'Lagspillere',
+                    'gjest'     => 'Gjester',
+                    'lagledelse'=> 'Lagledelse',
+                    default     => ucfirst($s['spillerstatus']),
+                };
+        ?>
+            <div class="sjekkinn-seksjon-tittel"><?= h($seksjon) ?></div>
+            <div class="sjekkinn-grid">
+        <?php $forrige_status = $s['spillerstatus']; endif;
+
+            $er_med = in_array((int)$s['id'], $deltakere_ids, true);
+            $vn = $s['visningsnavn'] ?: ($s['fornavn'] . ' ' . mb_strtoupper(mb_substr($s['etternavn'], 0, 1)) . '.');
+            $pos_kort = $s['posisjon1'] ? ($posisjon_visning[$s['posisjon1']] ?? $s['posisjon1']) : '';
+        ?>
+                <label class="sjekkinn-kort <?= $er_med ? 'sjekkinn-kort--aktiv' : '' ?>"
+                       data-sok="<?= h(mb_strtolower($s['fornavn'] . ' ' . $s['etternavn'] . ' ' . $vn)) ?>"
+                       <?= $er_med ? 'data-vis' : 'hidden' ?>>
+                    <input type="checkbox" name="spillere[]" value="<?= $s['id'] ?>"
+                           <?= $er_med ? 'checked' : '' ?> class="sjekkinn-cb">
+                    <span class="sjekkinn-kort__navn"><?= h($vn) ?></span>
+                    <?php if ($pos_kort): ?>
+                        <span class="sjekkinn-kort__pos"><?= h($pos_kort) ?></span>
+                    <?php endif; ?>
+                </label>
+        <?php endforeach; ?>
+        <?php if ($forrige_status !== null) echo '</div>'; ?>
+
+        <div class="sjekkinn-bunn">
+            <span class="sjekkinn-teller" id="sjekkinn-teller">
+                <?= count($deltakere_ids) ?> valgt
+            </span>
+            <button type="submit" class="knapp knapp--primaer knapp--stor">Lagre</button>
+            <?php if (!empty($deltakere_ids)): ?>
+            <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>"
+               class="knapp knapp--sekunder">Generer rekker →</a>
+            <?php endif; ?>
+        </div>
+    </form>
 
     <!-- Hent påmeldte fra Spond API -->
     <?php if (innstilling('spond_gruppe_id', '')): ?>
@@ -261,89 +321,70 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     </details>
 
-    <div style="margin-bottom:0.75rem">
-        <input type="search" id="spiller-sok" placeholder="Søk etter spiller…"
-               style="width:100%;max-width:320px;padding:0.4rem 0.75rem;border:1px solid var(--gra-300);border-radius:6px;font-size:0.95rem"
-               oninput="filtrerSpillere(this.value)">
-    </div>
-
-    <form method="POST" id="sjekkinn-form">
-        <?= csrf_felt() ?>
-        <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
-
-        <?php
-        $forrige_status = null;
-        foreach ($alle_spillere as $s):
-            if ($s['spillerstatus'] !== $forrige_status):
-                if ($forrige_status !== null) echo '</div>'; // lukk forrige grid
-                $seksjon = match($s['spillerstatus']) {
-                    'lag'       => 'Lagspillere',
-                    'gjest'     => 'Gjester',
-                    'lagledelse'=> 'Lagledelse',
-                    default     => ucfirst($s['spillerstatus']),
-                };
-        ?>
-            <div class="sjekkinn-seksjon-tittel"><?= h($seksjon) ?></div>
-            <div class="sjekkinn-grid">
-        <?php $forrige_status = $s['spillerstatus']; endif;
-
-            $er_med = in_array((int)$s['id'], $deltakere_ids, true);
-            $vn = $s['visningsnavn'] ?: ($s['fornavn'] . ' ' . mb_strtoupper(mb_substr($s['etternavn'], 0, 1)) . '.');
-            $pos_kort = $s['posisjon1'] ? ($posisjon_visning[$s['posisjon1']] ?? $s['posisjon1']) : '';
-        ?>
-                <label class="sjekkinn-kort <?= $er_med ? 'sjekkinn-kort--aktiv' : '' ?>">
-                    <input type="checkbox" name="spillere[]" value="<?= $s['id'] ?>"
-                           <?= $er_med ? 'checked' : '' ?> class="sjekkinn-cb">
-                    <span class="sjekkinn-kort__navn"><?= h($vn) ?></span>
-                    <?php if ($pos_kort): ?>
-                        <span class="sjekkinn-kort__pos"><?= h($pos_kort) ?></span>
-                    <?php endif; ?>
-                </label>
-        <?php endforeach; ?>
-        <?php if ($forrige_status !== null) echo '</div>'; ?>
-
-        <div class="sjekkinn-bunn">
-            <span class="sjekkinn-teller" id="sjekkinn-teller">
-                <?= count($deltakere_ids) ?> / <?= count($alle_spillere) ?> valgt
-            </span>
-            <button type="submit" class="knapp knapp--primaer knapp--stor">Lagre</button>
-            <?php if (!empty($deltakere_ids)): ?>
-            <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>"
-               class="knapp knapp--sekunder">Generer rekker →</a>
-            <?php endif; ?>
-        </div>
-    </form>
-
     <?php endif; ?>
         </div>
     </div>
 </div>
 
 <script>
+const sokFelt = document.getElementById('spiller-sok');
+
+// Påmeldte (data-vis) vises alltid. Andre dukker bare opp ved søk, til de er valgt.
 document.querySelectorAll('.sjekkinn-cb').forEach(cb => {
     cb.addEventListener('change', () => {
-        cb.closest('.sjekkinn-kort').classList.toggle('sjekkinn-kort--aktiv', cb.checked);
+        merkSpiller(cb, cb.checked);
+        if (cb.checked && sokFelt.value) {
+            sokFelt.value = '';
+            sokFelt.focus();
+        }
+        filtrerSpillere(sokFelt.value);
         oppdaterTeller();
     });
 });
 
+// Enter i søkefeltet velger spilleren når det bare er ett treff
+sokFelt?.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const treff = document.querySelectorAll('.sjekkinn-kort:not([hidden]) .sjekkinn-cb');
+    if (sokFelt.value.trim() && treff.length === 1 && !treff[0].checked) treff[0].click();
+});
+
+function merkSpiller(cb, valgt) {
+    const kort = cb.closest('.sjekkinn-kort');
+    cb.checked = valgt;
+    kort.classList.toggle('sjekkinn-kort--aktiv', valgt);
+    if (valgt) kort.dataset.vis = '';
+}
+
 function oppdaterTeller() {
-    const valgt = document.querySelectorAll('.sjekkinn-cb:checked').length;
-    const totalt = document.querySelectorAll('.sjekkinn-cb').length;
     const el = document.getElementById('sjekkinn-teller');
-    if (el) el.textContent = valgt + ' / ' + totalt + ' valgt';
+    if (el) el.textContent = document.querySelectorAll('.sjekkinn-cb:checked').length + ' valgt';
 }
 
 function filtrerSpillere(q) {
     const qn = q.toLowerCase().trim();
+    let antall = 0;
     document.querySelectorAll('.sjekkinn-kort').forEach(kort => {
-        const navn = (kort.querySelector('.sjekkinn-kort__navn')?.textContent || '').toLowerCase();
-        kort.style.display = (!qn || navn.includes(qn)) ? '' : 'none';
+        const vis = qn ? kort.dataset.sok.includes(qn) : 'vis' in kort.dataset;
+        kort.hidden = !vis;
+        if (vis) antall++;
     });
+    // Skjul seksjoner uten synlige spillere
+    document.querySelectorAll('.sjekkinn-grid').forEach(grid => {
+        const tom = !grid.querySelector('.sjekkinn-kort:not([hidden])');
+        grid.hidden = tom;
+        grid.previousElementSibling.hidden = tom;
+    });
+    const info = document.getElementById('sjekkinn-tom');
+    if (info) {
+        info.hidden = antall > 0;
+        info.textContent = qn ? 'Ingen spillere passer til søket.' : 'Ingen påmeldte ennå. Søk etter spillere for å legge dem til.';
+    }
 }
+if (sokFelt) filtrerSpillere('');
 
 function fremhevSoek(navn) {
-    const sokFelt = document.getElementById('spiller-sok');
     // Bruk første ord (fornavn) for søk
     const fornavn = navn.split(' ')[0];
     sokFelt.value = fornavn;
@@ -440,8 +481,7 @@ function analysertSpond() {
 
     // Fjern alle avkrysninger, start friskt
     document.querySelectorAll('.sjekkinn-cb').forEach(cb => {
-        cb.checked = false;
-        cb.closest('.sjekkinn-kort').classList.remove('sjekkinn-kort--aktiv');
+        merkSpiller(cb, false);
     });
 
     let matchet = 0, ukjente = [];
@@ -450,8 +490,7 @@ function analysertSpond() {
         if (id) {
             const cb = document.querySelector(`.sjekkinn-cb[value="${id}"]`);
             if (cb) {
-                cb.checked = true;
-                cb.closest('.sjekkinn-kort').classList.add('sjekkinn-kort--aktiv');
+                merkSpiller(cb, true);
                 matchet++;
             }
         } else {
@@ -459,6 +498,8 @@ function analysertSpond() {
         }
     });
 
+    sokFelt.value = '';
+    filtrerSpillere('');
     oppdaterTeller();
     document.getElementById('spond-resultat').textContent =
         matchet + ' av ' + linjer.length + ' navn matchet.';

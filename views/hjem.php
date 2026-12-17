@@ -10,7 +10,7 @@ $slogan      = innstilling('slogan', '');
 $pdo         = db();
 $lag_id      = aktiv_lag_id();
 $redir_param = $_GET['redir'] ?? '';
-$logg_inn_url = $logg_inn_url . ($redir_param ? '?redir=' . urlencode($redir_param) : '');
+$logg_inn_url = url('logg-inn') . ($redir_param ? '?redir=' . urlencode($redir_param) : '');
 
 // Hent siste 3 treninger – kun for innloggede
 $siste = [];

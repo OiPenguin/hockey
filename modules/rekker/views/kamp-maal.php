@@ -207,7 +207,7 @@ require __DIR__ . '/../../../includes/header.php';
 
             <!-- Resultat -->
             <?php if ($kan_redigere): ?>
-            <div class="kort" style="margin-top:1rem">
+            <div class="kort" id="resultat" style="margin-top:1rem">
                 <div class="kort__tittel">Registrer resultat</div>
                 <form method="POST" style="margin-top:0.75rem">
                     <?= csrf_felt() ?>

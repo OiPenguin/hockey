@@ -12,6 +12,7 @@ return [
     'nav'         => [
         'tittel' => 'Rekker',
         'url'    => 'rekker',
+        'toppmeny' => false, // Startpunktet er Aktiviteter; vises bare på forsiden for brukere
     ],
     'ruter'       => [
         'rekker'                 => $modulmappe . '/views/dashboard.php',

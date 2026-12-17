@@ -1109,6 +1109,10 @@ p + p { margin-top: var(--gap-m); }
     user-select: none;
 }
 
+.sjekkinn-kort[hidden],
+.sjekkinn-grid[hidden],
+.sjekkinn-seksjon-tittel[hidden] { display: none; }
+
 .sjekkinn-kort:hover {
     border-color: var(--farge-primaer);
 }

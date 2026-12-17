@@ -52,7 +52,7 @@ $_logo_url      = logo_url();
         <nav class="toppmeny__nav" aria-label="Hovednavigasjon">
             <?php foreach (last_moduler() as $id => $modul): ?>
                 <?php if (!modul_aktiv($id)) continue; ?>
-                <?php if (!isset($modul['nav'])) continue; ?>
+                <?php if (!isset($modul['nav']) || ($modul['nav']['toppmeny'] ?? true) === false) continue; ?>
                 <?php if (isset($modul['krev_rolle']) && !har_rolle($modul['krev_rolle'])) continue; ?>
                 <a href="<?= url(h($modul['nav']['url'])) ?>"
                    class="toppmeny__lenke<?= str_starts_with(($_GET['rute'] ?? ''), $modul['nav']['url']) ? ' toppmeny__lenke--aktiv' : '' ?>">
@@ -87,7 +87,7 @@ $_logo_url      = logo_url();
     <div class="toppmeny__mobilmeny" id="mobilmeny" aria-hidden="true">
         <?php foreach (last_moduler() as $id => $modul): ?>
             <?php if (!modul_aktiv($id)) continue; ?>
-            <?php if (!isset($modul['nav'])) continue; ?>
+            <?php if (!isset($modul['nav']) || ($modul['nav']['toppmeny'] ?? true) === false) continue; ?>
             <?php if (isset($modul['krev_rolle']) && !har_rolle($modul['krev_rolle'])) continue; ?>
             <a href="<?= url(h($modul['nav']['url'])) ?>"
                class="toppmeny__mobillenke<?= str_starts_with(($_GET['rute'] ?? ''), $modul['nav']['url']) ? ' toppmeny__mobillenke--aktiv' : '' ?>">

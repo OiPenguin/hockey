@@ -291,9 +291,9 @@ Kjør migrering etter versjonsbump: https://lak.kvisle.no/hockey/setup/migrering
 
 ---
 
-## Deploy-prosedyre (uten git på serveren)
+## Deploy-prosedyre
 
-Serveren (CageFS) har ikke git. Deploy gjøres slik:
+Git finnes over SSH på plesk6 (bekreftet 18.12.2026), men pull.php er fortsatt rutinen:
 
 ### 1. Fullt deploy fra GitHub (etter mange endringer)
 
@@ -306,7 +306,7 @@ curl -sS "https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN"
 **Server fra 17.12.2026:** plesk6 (`91.189.182.5`). `APP_SECRET` er uendret, så tokenet er det samme som før. Kjør alltid fra serveren (curl utenfra gir robotsjekk):
 `ssh kuffokex@91.189.182.5 "curl -sS --resolve lak.kvisle.no:443:91.189.182.5 'https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN'"`
 
-`pull.php` bruker `exec('unzip')` som fallback når `ZipArchive` mangler — bekreftet OK på plesk6 (v1.2.4, 17.12.2026). `data/changelog.php` legges alltid ut som enkeltfil (pull.php hopper over `data/`).
+`ZipArchive` og `mbstring` er på plass på plesk6 fra 18.12.2026. `pull.php` bruker `exec('unzip')` som fallback når `ZipArchive` mangler — bekreftet OK på plesk6 (v1.2.4, 17.12.2026). `data/changelog.php` legges alltid ut som enkeltfil (pull.php hopper over `data/`).
 
 ### 2. Enkeltfil til server
 

@@ -281,40 +281,17 @@ Skjema: `setup/install.sql` (SQLite-syntax, idempotent)
 
 ## Deploy
 
-**Aktiv rutine: `deploy/pull.php`** — GitHub-webhook er ikke konfigurert i repoet (se «Deploy-prosedyre» nedenfor).
+Utlegging skjer automatisk ved `git push` til `main` (GitHub og serveren samtidig), se «Utlegging» i rotmappens `CLAUDE.md` (fra 18.12.2026). Kontroller at push skriver `remote: Lagt ut: hockey …`.
 
-`deploy/webhook.php` og `deploy/webhook_handler.php` finnes og er implementert, men det er ikke opprettet noen webhook i GitHub-repoet. Bruk pull.php-rutinen.
-
-- Deploy-logg: `data/deploy.log`
+`deploy/pull.php` og `deploy/webhook.php` er ikke lenger i bruk. Ikke kjør `pull.php`: den endrer filer utenom git, og neste push blir da avvist.
 
 Kjør migrering etter versjonsbump: https://lak.kvisle.no/hockey/setup/migrering.php
 
 ---
 
-## Deploy-prosedyre
+## Etter utlegging
 
-Git finnes over SSH på plesk6 (bekreftet 18.12.2026), men pull.php er fortsatt rutinen:
-
-### 1. Fullt deploy fra GitHub (etter mange endringer)
-
-```bash
-# Token: substr(sha256(APP_SECRET . 'pull_deploy'), 0, 20)
-# Regn ut: python3 -c "import hashlib; print(hashlib.sha256(('SECRET'+'pull_deploy').encode()).hexdigest()[:20])"
-curl -sS "https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN"
-```
-
-**Server fra 17.12.2026:** plesk6 (`91.189.182.5`). `APP_SECRET` er uendret, så tokenet er det samme som før. Kjør alltid fra serveren (curl utenfra gir robotsjekk):
-`ssh kuffokex@91.189.182.5 "curl -sS --resolve lak.kvisle.no:443:91.189.182.5 'https://lak.kvisle.no/hockey/deploy/pull.php?t=TOKEN'"`
-
-`ZipArchive` og `mbstring` er på plass på plesk6 fra 18.12.2026. `pull.php` bruker `exec('unzip')` som fallback når `ZipArchive` mangler — bekreftet OK på plesk6 (v1.2.4, 17.12.2026). `data/changelog.php` legges alltid ut som enkeltfil (pull.php hopper over `data/`).
-
-### 2. Enkeltfil til server
-
-```bash
-ssh kuffokex@91.189.182.5 "~/bin/curl -k -sS -o ~/lak.kvisle.no/hockey/FIL 'https://raw.githubusercontent.com/OiPenguin/hockey/main/FIL' && echo OK"
-```
-
-### 3. Migrering etter versjonsbump
+### Migrering etter versjonsbump
 
 ```
 https://lak.kvisle.no/hockey/setup/migrering.php
@@ -338,10 +315,9 @@ Testet 18.12.2026: `validate_timestamps=1` og `revalidate_freq=2`. Mellomlageret
 - Filer må få nytt tidsstempel når de endres, ellers vises gammel kode
 - `opcache_reset()` og `opcache_invalidate()` virker. `opcache_get_status()` er sperret av leverandøren
 - `.user.ini` med `auto_prepend_file` → `auto_patch.php` ble fjernet i v1.3.3. Det var en omvei for `validate_timestamps=0`. Ikke innfør den igjen
-- `bootstrap.php` (engangsskript fra installasjonen, åpent uten innlogging) ble slettet i v1.3.4. `pull.php` sletter ikke filer på serveren, så filer som fjernes fra git, må slettes der for hånd
+- `bootstrap.php` (engangsskript fra installasjonen, åpent uten innlogging) ble slettet i v1.3.4.
 
 **Fungerer:**
-- `deploy/pull.php` for å kopiere nye filer (bekreftet 07.12.2026)
 - `setup/migrate_emergency.php` for nødmigrering uten login
 
 **Fungerer IKKE:**

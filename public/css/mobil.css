@@ -244,3 +244,9 @@ body.skuff-aapen { overflow: hidden; }
 /* Lange knappetekster og koder skal brytes, ikke skyves ut av skjermen */
 .knapp { white-space: normal; text-align: center; }
 code { overflow-wrap: anywhere; }
+
+/* Nøkkelinfo på mobil: to felt per rad, uten skillestreker */
+.nokkelinfo { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-m); }
+.nokkelinfo__felt { margin-right: 0; }
+.nokkelinfo__felt + .nokkelinfo__felt { padding-left: 0; border-left: none; }
+.nokkelinfo > div:not(.nokkelinfo__felt) { grid-column: 1 / -1; margin-left: 0 !important; }

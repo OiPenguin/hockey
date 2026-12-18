@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.3.2 (18.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Ingen store bokstaver i grensesnittet lenger. Overskrifter for rekke, keeper, ventesone og sjekkinn-grupper har i stedet en farget strek til venstre</li>
+            <li>Posisjon på sjekkinn-kortene vises som merkelapp; posisjonsnavn i rekkene som dempet halvfet tekst</li>
+            <li>Mål og assist: kampinfo vises som etikett over stor verdi med skillestreker (to felt per rad på mobil)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.3.1 (18.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Mobil (360px): Mål og assist i én kolonne, Kom i gang-knappene brytes under teksten, lange knappetekster og koder brytes</li>

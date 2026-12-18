@@ -266,7 +266,7 @@ Passord krypteres med AES-256-CBC (`spond_krypter`) og lagres i `innstillinger`-
 - **Escaping:** h() på all output
 - **CSRF:** csrf_felt() i alle POST-skjemaer, csrf_verifiser() ved mottak
 - **Passord:** password_hash(..., PASSWORD_BCRYPT)
-- **ALL CAPS:** Aldri i UI
+- **ALL CAPS:** Aldri i UI, heller ikke via `text-transform: uppercase`. Skill overskrifter med farget strek til venstre (som `.rekke-etikett`), etiketter med dempet farge/halvfet, og nøkkeltall med `.nokkelinfo` (etikett over verdi)
 - **Versjon:** Bumpes i version.php ved enhver endring som pushes
 - **Feil:** Logges til data/php-errors.log, vises aldri til bruker
 

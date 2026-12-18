@@ -120,31 +120,31 @@ require __DIR__ . '/../../../includes/header.php';
 
     <!-- Kamp-info -->
     <div class="kort" style="margin-bottom:1.5rem">
-        <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap">
-            <div>
-                <span style="font-size:0.8rem;color:var(--gra-500);text-transform:uppercase;letter-spacing:.05em">Dato</span><br>
-                <strong><?= h(dato_no($trening['dato'])) ?></strong>
+        <div class="nokkelinfo">
+            <div class="nokkelinfo__felt">
+                <span class="nokkelinfo__etikett">Dato</span>
+                <strong class="nokkelinfo__verdi"><?= h(dato_no($trening['dato'])) ?></strong>
             </div>
             <?php if ($trening['motstander']): ?>
-            <div>
-                <span style="font-size:0.8rem;color:var(--gra-500);text-transform:uppercase;letter-spacing:.05em">Motstander</span><br>
-                <strong><?= h($trening['motstander']) ?></strong>
+            <div class="nokkelinfo__felt">
+                <span class="nokkelinfo__etikett">Motstander</span>
+                <strong class="nokkelinfo__verdi"><?= h($trening['motstander']) ?></strong>
             </div>
             <?php endif; ?>
             <?php if ($trening['sted_navn']): ?>
-            <div>
-                <span style="font-size:0.8rem;color:var(--gra-500);text-transform:uppercase;letter-spacing:.05em">Sted</span><br>
-                <strong><?= h($trening['sted_navn']) ?></strong>
+            <div class="nokkelinfo__felt">
+                <span class="nokkelinfo__etikett">Sted</span>
+                <strong class="nokkelinfo__verdi"><?= h($trening['sted_navn']) ?></strong>
             </div>
             <?php endif; ?>
-            <div>
-                <span style="font-size:0.8rem;color:var(--gra-500);text-transform:uppercase;letter-spacing:.05em">Mål registrert</span><br>
-                <strong><?= $ant_maal ?></strong>
+            <div class="nokkelinfo__felt">
+                <span class="nokkelinfo__etikett">Mål registrert</span>
+                <strong class="nokkelinfo__verdi"><?= $ant_maal ?></strong>
             </div>
             <?php if ($treningsresultat): ?>
-            <div>
-                <span style="font-size:0.8rem;color:var(--gra-500);text-transform:uppercase;letter-spacing:.05em">Resultat</span><br>
-                <strong style="font-size:1.2rem"><?= (int)$treningsresultat['lag_a_maal'] ?> – <?= (int)$treningsresultat['lag_b_maal'] ?></strong>
+            <div class="nokkelinfo__felt">
+                <span class="nokkelinfo__etikett">Resultat</span>
+                <strong class="nokkelinfo__verdi" style="font-size:1.25rem"><?= (int)$treningsresultat['lag_a_maal'] ?> – <?= (int)$treningsresultat['lag_b_maal'] ?></strong>
                 <?php if ($trening['motstander']): ?>
                     <span style="font-size:0.8rem;color:var(--gra-500)">mot <?= h($trening['motstander']) ?></span>
                 <?php endif; ?>

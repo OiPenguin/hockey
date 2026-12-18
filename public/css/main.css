@@ -646,11 +646,12 @@ p + p { margin-top: var(--gap-m); }
 .rekke-seksjon:last-child { border-bottom: none; }
 
 .rekke-etikett {
-    font-size: 0.75rem;
+    font-size: 0.85rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--gra-400);
+    color: var(--gra-700);
+    border-left: 3px solid var(--farge-primaer);
+    padding-left: var(--gap-s);
+    line-height: 1.3;
     margin-bottom: var(--gap-s);
 }
 
@@ -681,10 +682,9 @@ p + p { margin-top: var(--gap-m); }
 }
 
 .posisjon-slot__etikett {
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    color: var(--gra-400);
-    letter-spacing: 0.04em;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--gra-500);
     margin-bottom: 2px;
 }
 
@@ -741,11 +741,12 @@ p + p { margin-top: var(--gap-m); }
 }
 
 .ventesone__tittel {
-    font-size: 0.75rem;
+    font-size: 0.9rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--gra-400);
+    color: var(--gra-700);
+    border-left: 3px solid var(--farge-aksent);
+    padding-left: var(--gap-s);
+    line-height: 1.3;
     margin-bottom: var(--gap-m);
 }
 
@@ -776,11 +777,12 @@ p + p { margin-top: var(--gap-m); }
 }
 
 .keeper-etikett {
-    font-size: 0.75rem;
+    font-size: 0.85rem;
     font-weight: 700;
-    text-transform: uppercase;
-    color: var(--gra-400);
-    letter-spacing: 0.04em;
+    color: var(--gra-700);
+    border-left: 3px solid var(--farge-primaer);
+    padding-left: var(--gap-s);
+    line-height: 1.3;
     min-width: 60px;
 }
 
@@ -1039,12 +1041,13 @@ p + p { margin-top: var(--gap-m); }
 /* ─── Sjekkinn ───────────────────────────────────────────────────────────── */
 
 .sjekkinn-seksjon-tittel {
-    font-size: 0.75rem;
+    font-size: 0.95rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--gra-400);
-    padding: var(--gap-m) 0 var(--gap-s);
+    color: var(--gra-700);
+    border-left: 3px solid var(--farge-primaer);
+    padding-left: var(--gap-s);
+    line-height: 1.3;
+    margin: var(--gap-m) 0 var(--gap-s);
 }
 
 .sjekkinn-grid {
@@ -1091,11 +1094,14 @@ p + p { margin-top: var(--gap-m); }
 }
 
 .sjekkinn-kort__pos {
+    display: inline-block;
     font-size: 0.7rem;
-    color: var(--gra-600);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     font-weight: 600;
+    color: var(--gra-700);
+    background: var(--gra-100);
+    border-radius: 999px;
+    padding: 0 0.45rem;
+    margin-top: 2px;
 }
 
 .sjekkinn-bunn {
@@ -1155,3 +1161,24 @@ input.flatpickr-input[readonly] {
     margin: var(--gap-l) 0 var(--gap-s);
 }
 .seksjonstittel:first-child { margin-top: 0; }
+
+/* ─── Nøkkelinfo (etikett over verdi) ────────────────────────────────── */
+/* Brukes i stedet for etiketter med store bokstaver: dempet etikett, stor verdi,
+   tynn skillestrek mellom feltene. */
+.nokkelinfo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-m) 0;
+}
+.nokkelinfo__felt {
+    display: flex;
+    flex-direction: column;
+    margin-right: var(--gap-m);
+}
+.nokkelinfo__felt + .nokkelinfo__felt {
+    padding-left: var(--gap-m);
+    border-left: 1px solid var(--gra-200);
+}
+.nokkelinfo__etikett { font-size: 0.8rem; color: var(--gra-600); }
+.nokkelinfo__verdi   { font-size: 1.05rem; font-weight: 700; color: var(--svart); }

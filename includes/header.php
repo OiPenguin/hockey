@@ -27,6 +27,8 @@ $_logo_url      = logo_url();
     <?php endif; ?>
     <link rel="stylesheet" href="<?= asset_url('public/css/flatpickr.min.css') ?>?v=<?= APP_VERSION ?>">
     <link rel="stylesheet" href="<?= asset_url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
+    <link rel="stylesheet" href="<?= asset_url('public/css/pc.css') ?>?v=<?= APP_VERSION ?>" media="(min-width: 769px)">
+    <link rel="stylesheet" href="<?= asset_url('public/css/mobil.css') ?>?v=<?= APP_VERSION ?>" media="(max-width: 768px)">
     <style>
         :root {
             --farge-primaer:  <?= h($_primaerfarge) ?>;
@@ -39,6 +41,12 @@ $_logo_url      = logo_url();
 
 <header class="toppmeny">
     <div class="toppmeny__indre">
+        <button class="toppmeny__hamburger" id="mobilmeny-knapp"
+                aria-label="Meny" aria-expanded="false" aria-controls="mobilmeny">
+            <span class="toppmeny__hamburger-strek"></span>
+            <span class="toppmeny__hamburger-strek"></span>
+            <span class="toppmeny__hamburger-strek"></span>
+        </button>
         <a href="<?= url() ?>" class="toppmeny__logo">
             <?php if ($_logo_url): ?>
                 <img src="<?= h($_logo_url) ?>" alt="" class="toppmeny__logo-bilde">
@@ -76,35 +84,39 @@ $_logo_url      = logo_url();
             <?php endif; ?>
         </div>
 
-        <button class="toppmeny__hamburger" id="mobilmeny-knapp"
-                aria-label="Åpne meny" aria-expanded="false" aria-controls="mobilmeny">
-            <span class="toppmeny__hamburger-strek"></span>
-            <span class="toppmeny__hamburger-strek"></span>
-            <span class="toppmeny__hamburger-strek"></span>
-        </button>
     </div>
 
-    <div class="toppmeny__mobilmeny" id="mobilmeny" aria-hidden="true">
-        <?php foreach (last_moduler() as $id => $modul): ?>
-            <?php if (!modul_aktiv($id)) continue; ?>
-            <?php if (!isset($modul['nav']) || ($modul['nav']['toppmeny'] ?? true) === false) continue; ?>
-            <?php if (isset($modul['krev_rolle']) && !har_rolle($modul['krev_rolle'])) continue; ?>
-            <a href="<?= url(h($modul['nav']['url'])) ?>"
-               class="toppmeny__mobillenke<?= str_starts_with(($_GET['rute'] ?? ''), $modul['nav']['url']) ? ' toppmeny__mobillenke--aktiv' : '' ?>">
-                <?= h($modul['nav']['tittel']) ?>
-            </a>
-        <?php endforeach; ?>
-        <?php if (er_innlogget()): ?>
-            <?php if (har_rolle(2)): ?>
-                <a href="<?= url('admin') ?>" class="toppmeny__mobillenke">Admin</a>
-            <?php endif; ?>
-            <a href="<?= url('min-profil') ?>" class="toppmeny__mobillenke"><?= h(innlogget_bruker()['navn'] ?? '') ?></a>
-            <a href="<?= url('logg-ut') ?>" class="toppmeny__mobillenke toppmeny__mobillenke--loggut">Logg ut</a>
-        <?php else: ?>
-            <a href="<?= url('logg-inn') ?>" class="toppmeny__mobillenke">Logg inn</a>
-        <?php endif; ?>
-    </div>
 </header>
+
+<div class="skuff-bakgrunn" id="mobilmeny-bakgrunn" hidden></div>
+<nav class="skuff" id="mobilmeny" aria-label="Meny" aria-hidden="true">
+    <div class="skuff__topp">
+        <span class="skuff__tittel"><?= h($_sitenavn) ?></span>
+        <button class="skuff__lukk" id="mobilmeny-lukk" aria-label="Lukk meny">✕</button>
+    </div>
+    <?php if (er_innlogget()): ?>
+        <div class="skuff__bruker"><?= h(innlogget_bruker()['navn'] ?? '') ?></div>
+    <?php endif; ?>
+    <a href="<?= url() ?>" class="skuff__lenke<?= aktiv_rute() === '' ? ' aktiv' : '' ?>">Hjem</a>
+    <?php foreach (last_moduler() as $id => $modul): ?>
+        <?php if (!modul_aktiv($id)) continue; ?>
+        <?php if (!isset($modul['nav']) || ($modul['nav']['toppmeny'] ?? true) === false) continue; ?>
+        <?php if (isset($modul['krev_rolle']) && !har_rolle($modul['krev_rolle'])) continue; ?>
+        <a href="<?= url(h($modul['nav']['url'])) ?>" class="skuff__lenke"><?= h($modul['nav']['tittel']) ?></a>
+    <?php endforeach; ?>
+    <?php if (er_innlogget()): ?>
+        <?php if (har_rolle(2)): ?>
+            <div class="admin-sidemeny skuff__admin"><?php admin_meny_lenker(); ?></div>
+        <?php else: ?>
+            <a href="<?= url('rekker') ?>" class="skuff__lenke">Treninger</a>
+            <a href="<?= url('rekker/statistikk') ?>" class="skuff__lenke">Statistikk</a>
+            <a href="<?= url('min-profil') ?>" class="skuff__lenke">Min profil</a>
+        <?php endif; ?>
+        <a href="<?= url('logg-ut') ?>" class="skuff__lenke skuff__lenke--loggut">Logg ut</a>
+    <?php else: ?>
+        <a href="<?= url('logg-inn') ?>" class="skuff__lenke">Logg inn</a>
+    <?php endif; ?>
+</nav>
 
 <main class="hoved-innhold">
 <?= flash_vis() ?>

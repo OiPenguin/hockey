@@ -25,7 +25,7 @@ require __DIR__ . '/../../includes/header.php';
                 <h1 class="sidetopp__tittel">Hjelp og om</h1>
             </div>
 
-            <div style="display:grid;grid-template-columns:180px 1fr;gap:1.5rem;align-items:start">
+            <div class="to-kol hjelp-layout" style="align-items:start">
 
                 <!-- Hjelp-navigasjon -->
                 <nav style="position:sticky;top:5.5rem">
@@ -52,7 +52,7 @@ require __DIR__ . '/../../includes/header.php';
 
                     <div class="kort" style="margin-top:1rem">
                         <div class="kort__tittel">Nøkkelfunksjoner</div>
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:0.75rem">
+                        <div class="to-kol" style="gap:1rem;margin-top:0.75rem">
                             <div>
                                 <strong>Treninger</strong>
                                 <ul style="margin:0.4rem 0 0 1.25rem;line-height:1.9;font-size:0.9rem;color:var(--gra-700)">

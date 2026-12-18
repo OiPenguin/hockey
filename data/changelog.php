@@ -9,6 +9,21 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.3.0 (18.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Mobil: menyen åpnes fra hamburgeren øverst til venstre som en skuff. Adminmenyen ligger der i stedet for øverst på hver side</li>
+            <li>Mobil: ingen sideveis scrolling. Tabeller vises som kort, statistikktabeller scroller inne i egen ramme</li>
+            <li>Egne stilark for PC (pc.css) og mobil (mobil.css); main.css har det felles</li>
+            <li>Spond-aktiviteter: tidligere aktiviteter vises bare som oversikt, uten import og synkronisering (også stengt på serveren)</li>
+            <li>Treninger og kamper: delt i «Kommende» (nærmeste først) og «Tidligere» (nyeste først)</li>
+            <li>«Registrer» resultat vises først når aktiviteten har startet, ikke fra morgenen samme dag</li>
+            <li>Arkivlenken vises bare for dem som har tilgang til arkivet</li>
+            <li>Seksjonsoverskrifter i menyen er ikke lenger i store bokstaver</li>
+            <li>Manglende fargevariabler (gra-300/500/700) er lagt til</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.2.4 (17.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>deploy/pull.php: exec unzip brukes som fallback når ZipArchive mangler — full deploy fungerer igjen</li>

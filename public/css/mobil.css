@@ -1,0 +1,242 @@
+/* Hockey-app – stilark for mobil (bredde opptil 768px)
+   Lastes med media="(max-width: 768px)" i includes/header.php.
+   Felles stiler ligger i main.css, PC i pc.css.
+
+   Prinsipp: siden skal aldri scrolle sideveis. Brede tabeller vises som kort,
+   og statistikktabeller (.tabell--kompakt) scroller inne i sin egen ramme. */
+
+/* Sikkerhetsnett mot sideveis scrolling. clip lager ikke ny scrollcontainer,
+   så den klebrige toppmenyen virker fortsatt. */
+html, body { overflow-x: clip; }
+img, video, iframe { max-width: 100%; height: auto; }
+
+h1 { font-size: 1.4rem; margin-bottom: var(--gap-m); }
+
+/* Hindrer at iPhone zoomer inn når et felt får fokus */
+input, select, textarea { font-size: 16px; }
+
+/* ─── Toppmeny: hamburger øverst til venstre ─────────────────────────── */
+
+.toppmeny__indre {
+    height: 3.5rem;
+    padding: 0 var(--gap-s);
+    gap: var(--gap-s);
+}
+
+.toppmeny__nav,
+.toppmeny__bruker { display: none; }
+
+.toppmeny__hamburger {
+    display: flex;
+    margin-left: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+.toppmeny__logo { min-width: 0; gap: 0.6rem; flex-shrink: 1; }
+.toppmeny__logo-bilde { height: 2.25rem; }
+.toppmeny__logo-tekst { min-width: 0; }
+.toppmeny__sitenavn {
+    font-size: 1.1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.toppmeny__slogan { display: none; }
+
+/* ─── Skuffemeny fra venstre ──────────────────────────────────────────── */
+
+.skuff-bakgrunn {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 200;
+}
+.skuff-bakgrunn[hidden] { display: none; }
+
+.skuff {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(85vw, 320px);
+    background: var(--hvit);
+    box-shadow: var(--skygge-l);
+    z-index: 201;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    visibility: hidden;
+    padding-bottom: var(--gap-xl);
+}
+.skuff.aktiv { transform: translateX(0); visibility: visible; }
+
+body.skuff-aapen { overflow: hidden; }
+
+.skuff__topp {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--farge-primaer);
+    color: var(--hvit);
+    padding: 0 var(--gap-s) 0 var(--gap-m);
+    min-height: 3.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+.skuff__tittel { font-weight: 700; font-size: 1.05rem; }
+.skuff__lukk {
+    background: none;
+    border: none;
+    color: var(--hvit);
+    font-size: 1.3rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    cursor: pointer;
+}
+
+.skuff__bruker {
+    padding: var(--gap-m) var(--gap-m) var(--gap-s);
+    font-size: 0.85rem;
+    color: var(--gra-600);
+}
+
+.skuff__lenke,
+.skuff .admin-sidemeny a {
+    display: block;
+    padding: 0.7rem var(--gap-m);
+    color: var(--svart);
+    font-size: 1rem;
+    text-decoration: none;
+}
+.skuff__lenke.aktiv,
+.skuff .admin-sidemeny a.aktiv {
+    background: var(--farge-primaer-lys);
+    color: var(--farge-primaer);
+    font-weight: 600;
+}
+.skuff__lenke--loggut {
+    margin-top: var(--gap-m);
+    border-top: 1px solid var(--gra-200);
+    color: var(--gra-600);
+}
+
+.skuff .admin-sidemeny {
+    align-self: stretch;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+}
+.skuff .admin-sidemeny__seksjon {
+    padding: var(--gap-m) var(--gap-m) var(--gap-xs);
+    margin-top: 0;
+}
+
+/* Sidemenyen på adminsidene er erstattet av skuffen */
+.admin-layout > .admin-sidemeny { display: none; }
+
+/* ─── Innhold ─────────────────────────────────────────────────────────── */
+
+.hoved-innhold { padding: var(--gap-m) var(--gap-s); }
+
+.kort { padding: var(--gap-m); }
+.kort__tittel { margin-bottom: var(--gap-m); padding-bottom: var(--gap-s); }
+
+.sidetopp { gap: var(--gap-s); margin-bottom: var(--gap-l); }
+.sidetopp .knapp-rad { gap: var(--gap-s); width: 100%; }
+.sidetopp .knapp-rad .knapp { flex: 1 1 auto; justify-content: center; }
+
+.knapp-rad { gap: var(--gap-s); }
+
+.felt-rad,
+.to-kol,
+.profilseksjoner { grid-template-columns: 1fr !important; }
+
+.bunn { padding: var(--gap-m) var(--gap-s); }
+
+/* ─── Tabeller som kort ───────────────────────────────────────────────── */
+/* Gjelder tabeller med overskriftsrad. .tabell--kompakt og .tabell--rull
+   beholdes som tabell og scroller inne i .tabell-wrapper. */
+
+.tabell-wrapper:has(> .tabell:not(.tabell--kompakt):not(.tabell--rull) > thead) {
+    overflow: visible;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) {
+    display: block;
+    background: none;
+    max-width: none !important;
+}
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > thead { display: none; }
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > tbody { display: block; }
+
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > tbody > tr {
+    display: block;
+    background: var(--hvit);
+    border: 1px solid var(--gra-200);
+    border-radius: var(--radius-m);
+    box-shadow: var(--skygge-s);
+    padding: var(--gap-s) var(--gap-m);
+    margin-bottom: var(--gap-s);
+}
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > tbody > tr:hover > td { background: none; }
+
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > tbody > tr > td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem var(--gap-m);
+    padding: 0.3rem 0;
+    border: none;
+    text-align: right !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    white-space: normal !important;
+}
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > tbody > tr > td[data-etikett]::before {
+    content: attr(data-etikett);
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: var(--gra-600);
+    text-align: left;
+    margin-right: auto;
+}
+/* Første celle er kortets overskrift */
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > tbody > tr > td:first-child {
+    justify-content: flex-start;
+    text-align: left !important;
+    font-size: 1rem;
+    border-bottom: 1px solid var(--gra-100);
+    padding-bottom: var(--gap-s);
+    margin-bottom: 0.2rem;
+}
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > tbody > tr > td:first-child::before { display: none; }
+/* Celle uten overskrift = handlingsknapper, nederst i kortet */
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > tbody > tr > td:not([data-etikett]):not(:first-child) {
+    justify-content: flex-end;
+    padding-top: var(--gap-s);
+}
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > tbody > tr > td form { margin-left: 0 !important; }
+.tabell:not(.tabell--kompakt):not(.tabell--rull):has(> thead) > tbody > tr > td .knapp { margin-left: 0 !important; }
+
+/* Kompakte tabeller: litt tettere celler */
+.tabell--kompakt th, .tabell--kompakt td { padding: 0.45rem 0.6rem; }
+
+/* ─── Rekker, profil og sjekkinn ──────────────────────────────────────── */
+
+.rekke-wrapper { grid-template-columns: 1fr; gap: var(--gap-l); }
+
+@media (max-width: 600px) {
+    .posisjon-rad { grid-template-columns: 1fr 1fr; }
+}
+
+/* Hjelp: innholdsfortegnelsen skal ikke klebe seg fast over teksten */
+.hjelp-layout > nav { position: static !important; }

@@ -307,8 +307,8 @@ require __DIR__ . '/../../includes/header.php';
 
     sone.addEventListener('dragover', function(e) {
         e.preventDefault();
-        sone.style.borderColor = 'var(--primaer)';
-        sone.style.background = 'var(--primaer-lys, #eaf2ff)';
+        sone.style.borderColor = 'var(--farge-primaer)';
+        sone.style.background = 'var(--farge-primaer-lys)';
     });
     sone.addEventListener('dragleave', function() {
         sone.style.borderColor = 'var(--gra-300)';

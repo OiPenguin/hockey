@@ -262,28 +262,55 @@ function initVisPassord() {
     });
 }
 
-// ─── Mobilmeny ───────────────────────────────────────────────────────────────
+// ─── Mobilmeny (skuff fra venstre) ───────────────────────────────────────────
 
 function initMobilmeny() {
-    const knapp = document.getElementById('mobilmeny-knapp');
-    const meny  = document.getElementById('mobilmeny');
+    const knapp     = document.getElementById('mobilmeny-knapp');
+    const meny      = document.getElementById('mobilmeny');
+    const bakgrunn  = document.getElementById('mobilmeny-bakgrunn');
+    const lukkKnapp = document.getElementById('mobilmeny-lukk');
     if (!knapp || !meny) return;
+
+    const sett = aapen => {
+        meny.classList.toggle('aktiv', aapen);
+        knapp.classList.toggle('aktiv', aapen);
+        document.body.classList.toggle('skuff-aapen', aapen);
+        if (bakgrunn) bakgrunn.hidden = !aapen;
+        knapp.setAttribute('aria-expanded', aapen ? 'true' : 'false');
+        meny.setAttribute('aria-hidden',    aapen ? 'false' : 'true');
+        if (aapen) {
+            const aktiv = meny.querySelector('a.aktiv');
+            if (aktiv) aktiv.scrollIntoView({ block: 'center' });
+        }
+    };
 
     knapp.addEventListener('click', e => {
         e.stopPropagation();
-        const aktiv = meny.classList.toggle('aktiv');
-        knapp.classList.toggle('aktiv', aktiv);
-        knapp.setAttribute('aria-expanded', aktiv ? 'true' : 'false');
-        meny.setAttribute('aria-hidden',    aktiv ? 'false' : 'true');
+        sett(!meny.classList.contains('aktiv'));
     });
+    if (lukkKnapp) lukkKnapp.addEventListener('click', () => sett(false));
+    if (bakgrunn)  bakgrunn.addEventListener('click', () => sett(false));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') sett(false); });
+    // Lukk hvis skjermen blir bred (f.eks. nettbrett snus)
+    window.matchMedia('(min-width: 769px)').addEventListener('change', e => { if (e.matches) sett(false); });
+}
 
-    document.addEventListener('click', e => {
-        if (!e.target.closest('.toppmeny') && meny.classList.contains('aktiv')) {
-            meny.classList.remove('aktiv');
-            knapp.classList.remove('aktiv');
-            knapp.setAttribute('aria-expanded', 'false');
-            meny.setAttribute('aria-hidden', 'true');
-        }
+// ─── Tabeller som kort på mobil ──────────────────────────────────────────────
+// Kopierer kolonneoverskriften inn i hver celle (data-etikett), slik at
+// mobil.css kan vise hver rad som et kort med «Etikett: verdi».
+
+function initTabellEtiketter() {
+    document.querySelectorAll('table.tabell').forEach(tabell => {
+        const overskrifter = Array.from(tabell.querySelectorAll('thead th')).map(th => th.textContent.trim());
+        if (!overskrifter.length) return;
+        tabell.querySelectorAll('tbody tr').forEach(rad => {
+            let kol = 0;
+            Array.from(rad.children).forEach(celle => {
+                const etikett = overskrifter[kol] || '';
+                if (etikett && !celle.hasAttribute('data-etikett')) celle.setAttribute('data-etikett', etikett);
+                kol += parseInt(celle.getAttribute('colspan') || '1', 10);
+            });
+        });
     });
 }
 
@@ -301,4 +328,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initSlettBekreftelse();
     initVisPassord();
     initMobilmeny();
+    initTabellEtiketter();
 });

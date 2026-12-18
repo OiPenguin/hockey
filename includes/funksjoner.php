@@ -329,6 +329,71 @@ function dato_no(string $dato): string {
     return $ts ? date('d.m.Y', $ts) : $dato;
 }
 
+/**
+ * Har aktiviteten startet? Bruker dato + starttid (norsk tid).
+ * Uten starttid regnes aktiviteten som startet fra midnatt samme dag.
+ */
+function aktivitet_startet(string $dato, ?string $starttid = null): bool {
+    if (!$dato) return false;
+    $tz = new DateTimeZone('Europe/Oslo');
+    $tid = $starttid ? substr($starttid, 0, 5) : '00:00';
+    $start = DateTimeImmutable::createFromFormat('Y-m-d H:i', $dato . ' ' . $tid, $tz);
+    if (!$start) return $dato <= (new DateTimeImmutable('now', $tz))->format('Y-m-d');
+    return $start <= new DateTimeImmutable('now', $tz);
+}
+
+/** Gjeldende rute uten lag-slug, f.eks. "admin/spillere". */
+function aktiv_rute(): string {
+    $rute = trim($_GET['rute'] ?? '', '/');
+    $slug = aktiv_lag()['slug'] ?? '';
+    if ($slug && str_starts_with($rute, $slug . '/')) return substr($rute, strlen($slug) + 1);
+    if ($slug && $rute === $slug) return '';
+    return $rute;
+}
+
+/** Lenkene i adminmenyen. Brukes både i sidemenyen (PC) og skuffemenyen (mobil). */
+function admin_meny_lenker(): void {
+    $aktiv = aktiv_rute();
+    $lenke = function (string $rute, string $tittel) use ($aktiv): void {
+        $kl = $aktiv === $rute ? ' class="aktiv" aria-current="page"' : '';
+        echo '<a href="' . h(url($rute)) . '"' . $kl . '>' . h($tittel) . '</a>';
+    };
+    $seksjon = function (string $tittel): void {
+        echo '<div class="admin-sidemeny__seksjon">' . h($tittel) . '</div>';
+    };
+
+    $lenke('admin/spond-aktiviteter', 'Aktiviteter');
+    $seksjon('Treninger');
+    $lenke('rekker',            'Treningsoversikt');
+    $lenke('rekker/statistikk', 'Statistikk');
+    $seksjon('Kamper');
+    $lenke('rekker/kamper',         'Kampoversikt');
+    $lenke('rekker/kampstatistikk', 'Kampstatistikk');
+    $seksjon('Spillere');
+    $lenke('admin/spillere', 'Spillerliste');
+    $lenke('admin/import',   'Importer');
+    $seksjon('Spond');
+    $lenke('admin/spond-sync', 'Synkroniser');
+    $lenke('admin/spond',      'Innstillinger');
+    $seksjon('Oppsett');
+    $lenke('rekker/regler',    'Rekke-regler');
+    $lenke('admin/steder',     'Treningssteder');
+    $lenke('admin/del',        'Del med spillere');
+    $lenke('admin/onboarding', 'Kom i gang');
+    $seksjon('Konto');
+    $lenke('min-profil', 'Min profil');
+    if (har_rolle(3)) {
+        $seksjon('System');
+        $lenke('admin/brukere',       'Adminbrukere');
+        $lenke('admin/lag',           'Lag');
+        $lenke('admin/innstillinger', 'Innstillinger');
+        $lenke('admin/logo',          'Logo');
+        $lenke('admin/moduler',       'Moduler');
+        $lenke('admin/migrering',     'Migrering');
+        $lenke('admin/hjelp',         'Hjelp / om');
+    }
+}
+
 function dato_tid_no(string $dato): string {
     if (!$dato) return '';
     $ts = strtotime($dato);

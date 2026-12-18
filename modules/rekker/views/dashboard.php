@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'sle
 
 $lag_id_dash = aktiv_lag_id();
 
-$stmt = $pdo->prepare(
+$sql_felles =
     "SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse,
             COUNT(DISTINCT d.id) AS antall_deltakere,
             MAX(CASE WHEN r.id IS NOT NULL THEN 1 ELSE 0 END) AS har_rekker,
@@ -28,13 +28,20 @@ $stmt = $pdo->prepare(
      LEFT JOIN deltakelse d ON d.trening_id = t.id
      LEFT JOIN rekker r ON r.trening_id = t.id
      LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
-     WHERE t.lag_id = ? AND t.type = 'trening'
-     GROUP BY t.id
-     ORDER BY t.dato DESC, t.id DESC
-     LIMIT 20"
-);
-$stmt->execute([$lag_id_dash]);
-$treninger = $stmt->fetchAll();
+     WHERE t.lag_id = ? AND t.type = 'trening' AND t.dato %s ?
+     GROUP BY t.id";
+$i_dag = (new DateTimeImmutable('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d');
+
+// Kommende: nærmeste først. Tidligere: nyeste først.
+$stmt = $pdo->prepare(sprintf($sql_felles, '>=') . ' ORDER BY t.dato ASC, t.starttid ASC, t.id ASC');
+$stmt->execute([$lag_id_dash, $i_dag]);
+$kommende = $stmt->fetchAll();
+
+$stmt = $pdo->prepare(sprintf($sql_felles, '<') . ' ORDER BY t.dato DESC, t.starttid DESC, t.id DESC LIMIT 20');
+$stmt->execute([$lag_id_dash, $i_dag]);
+$tidligere = $stmt->fetchAll();
+
+$treninger = array_merge($kommende, $tidligere);
 
 $sidetittel = 'Rekker';
 require __DIR__ . '/../../../includes/header.php';
@@ -78,7 +85,10 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
         <?php endif; ?>
     <?php else: ?>
-        <div class="tabell-wrapper">
+        <?php foreach ([['Kommende', $kommende], ['Tidligere', $tidligere]] as [$seksjon_tittel, $liste]): ?>
+        <?php if (!$liste) continue; ?>
+        <h2 class="seksjonstittel"><?= h($seksjon_tittel) ?></h2>
+        <div class="tabell-wrapper" style="margin-bottom:1.5rem">
             <table class="tabell">
                 <thead>
                     <tr>
@@ -92,7 +102,7 @@ require __DIR__ . '/../../../includes/header.php';
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($treninger as $t):
+                    <?php foreach ($liste as $t):
                         $n          = (int)$t['antall_deltakere'];
                         $har_rekker = (bool)$t['har_rekker'];
                     ?>
@@ -135,7 +145,7 @@ require __DIR__ . '/../../../includes/header.php';
                             <?php if ($t['lag_a_maal'] !== null): ?>
                                 <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>#resultat" title="Se resultat"
                                    style="font-weight:700;text-decoration:none"><?= (int)$t['lag_a_maal'] ?> – <?= (int)$t['lag_b_maal'] ?></a>
-                            <?php elseif ($kan_redigere && $t['dato'] <= date('Y-m-d')): ?>
+                            <?php elseif ($kan_redigere && aktivitet_startet($t['dato'], $t['starttid'])): ?>
                                 <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>#resultat" style="font-size:0.85rem">Registrer</a>
                             <?php else: ?>
                                 <span style="color:var(--gra-400)">–</span>
@@ -169,8 +179,9 @@ require __DIR__ . '/../../../includes/header.php';
                 </tbody>
             </table>
         </div>
-        <?php if (count($treninger) === 20): ?>
-            <p style="color:var(--gra-600);margin-top:1rem;font-size:0.9rem">Viser de 20 siste treningene. <a href="<?= url('rekker/arkiv') ?>">Se fullstendig arkiv</a>.</p>
+        <?php endforeach; ?>
+        <?php if (count($tidligere) === 20 && $kan_redigere): ?>
+            <p style="color:var(--gra-600);margin-top:1rem;font-size:0.9rem">Viser de 20 siste tidligere treningene. <a href="<?= url('rekker/arkiv') ?>">Se fullstendig arkiv</a>.</p>
         <?php endif; ?>
     <?php endif; ?>
     <?php if ($kan_redigere): ?></div></div><?php endif; ?>

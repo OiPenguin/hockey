@@ -27,7 +27,9 @@ hockey/
 │   └── admin/          ← brukere, spillere, import, innstillinger, moduler
 ├── modules/
 │   └── rekker/         ← rekke-generering, trening, deltakerliste, editor
-├── public/css/main.css ← alle stiler, CSS custom properties
+├── public/css/main.css ← felles stiler, CSS custom properties
+├── public/css/pc.css   ← kun PC (media min-width 769px): sidemeny-grid, toppmeny
+├── public/css/mobil.css← kun mobil (media max-width 768px): skuffemeny, tabeller som kort
 ├── public/js/main.js   ← dra/slipp (desktop + touch)
 ├── setup/
 │   ├── index.php       ← installasjonsveileder (5 steg)
@@ -151,6 +153,15 @@ Klassen `RekkeAlgoritme::generer(array $spillere, array $opsjoner)`:
 `rekker/rediger?tom=1` viser tomt oppsett uten automatisk forslag (brukes etter «Slett rekker»).
 
 ---
+
+## PC og mobil (1.3.0)
+
+- Tre stilark lastes i `includes/header.php`: `main.css` (felles), `pc.css` og `mobil.css` (med `media`-attributt). Grensen er 768px. Legg mobilregler i `mobil.css`, ikke som `@media` i `main.css`.
+- Adminmenyen bygges av `admin_meny_lenker()` i `includes/funksjoner.php`. Den brukes både i sidemenyen (`views/admin/sidemeny.php`, PC) og i skuffemenyen fra hamburgeren øverst til venstre (mobil). Ny menylenke legges bare inn der.
+- Tabeller med `<thead>` blir kort på mobil. `main.js` (`initTabellEtiketter`) kopierer kolonneoverskriften inn i `data-etikett` på hver celle. Første celle blir kortets overskrift, celle uten overskrift blir knapperaden. `.tabell--kompakt` og `.tabell--rull` beholdes som tabell og scroller inne i `.tabell-wrapper`.
+- To kolonner som skal bli én på mobil: bruk klassen `.to-kol`, ikke inline `grid-template-columns`.
+- Siden skal aldri scrolle sideveis på mobil. Grid-barn har `min-width: 0`.
+- `aktivitet_startet($dato, $starttid)` avgjør om resultat kan registreres. Spond-aktiviteter før i dag er bare oversikt (`spond_er_historisk()`).
 
 ## Auth-system (0.2.0)
 

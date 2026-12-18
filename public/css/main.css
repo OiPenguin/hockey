@@ -23,8 +23,11 @@
     --gra-50:        #f9fafb;
     --gra-100:       #f3f4f6;
     --gra-200:       #e5e7eb;
+    --gra-300:       #d1d5db;
     --gra-400:       #9ca3af;
+    --gra-500:       #8b919c;
     --gra-600:       #6b7280;
+    --gra-700:       #4b5563;
     --gra-800:       #374151;
     --svart:         #111827;
 
@@ -258,44 +261,9 @@ p + p { margin-top: var(--gap-m); }
     transform: translateY(-7px) rotate(-45deg);
 }
 
-/* Mobilmeny (dropdown) */
-.toppmeny__mobilmeny {
-    display: none;
-    flex-direction: column;
-    background: var(--farge-primaer-mork);
-    border-top: 1px solid rgba(255,255,255,0.1);
-}
 
-.toppmeny__mobilmeny.aktiv {
-    display: flex;
-}
-
-.toppmeny__mobillenke {
-    color: rgba(255,255,255,0.9);
-    text-decoration: none;
-    padding: 0.9rem var(--gap-l);
-    font-size: 1rem;
-    border-bottom: 1px solid rgba(255,255,255,0.07);
-    transition: background 0.1s;
-    display: block;
-}
-
-.toppmeny__mobillenke:hover {
-    background: rgba(255,255,255,0.1);
-    color: var(--hvit);
-    text-decoration: none;
-}
-
-.toppmeny__mobillenke--aktiv {
-    background: rgba(255,255,255,0.12);
-    color: var(--hvit);
-    font-weight: 600;
-}
-
-.toppmeny__mobillenke--loggut {
-    color: rgba(255,255,255,0.6);
-    font-size: 0.9rem;
-}
+/* Skuffemeny: vises bare på mobil (mobil.css) */
+.skuff, .skuff-bakgrunn { display: none; }
 
 /* ─── Hoved-innhold ───────────────────────────────────────────────────── */
 
@@ -413,9 +381,6 @@ p + p { margin-top: var(--gap-m); }
     gap: var(--gap-l);
 }
 
-@media (max-width: 600px) {
-    .felt-rad { grid-template-columns: 1fr; }
-}
 
 /* ─── Knapper ─────────────────────────────────────────────────────────── */
 
@@ -573,12 +538,14 @@ p + p { margin-top: var(--gap-m); }
 /* ─── Adminpanel ──────────────────────────────────────────────────────── */
 
 .admin-layout {
-    display: grid;
-    grid-template-columns: 220px 1fr;
-    gap: var(--gap-xl);
     max-width: var(--maks-bredde);
     margin: 0 auto;
 }
+
+/* Innhold i grid/flex skal kunne krympe; ellers dytter brede tabeller hele siden ut */
+.admin-layout > *,
+.rekke-wrapper > *,
+.profilseksjoner > * { min-width: 0; }
 
 .admin-sidemeny {
     background: var(--hvit);
@@ -586,17 +553,13 @@ p + p { margin-top: var(--gap-m); }
     box-shadow: var(--skygge-s);
     padding: var(--gap-m) 0;
     align-self: start;
-    position: sticky;
-    top: 4.5rem;
 }
 
 .admin-sidemeny__seksjon {
     padding: var(--gap-s) var(--gap-m);
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--gra-400);
+    color: var(--gra-600);
     margin-top: var(--gap-m);
 }
 
@@ -614,10 +577,6 @@ p + p { margin-top: var(--gap-m); }
 .admin-sidemeny a:hover { background: var(--gra-100); color: var(--svart); }
 .admin-sidemeny a.aktiv { background: var(--farge-primaer-lys); color: var(--farge-primaer); font-weight: 600; }
 
-@media (max-width: 768px) {
-    .admin-layout { grid-template-columns: 1fr; }
-    .admin-sidemeny { position: static; }
-}
 
 /* ─── Statistikk-kort ─────────────────────────────────────────────────── */
 
@@ -1159,26 +1118,6 @@ p + p { margin-top: var(--gap-m); }
     font-weight: 600;
 }
 
-/* ─── Responsiv – mobil ──────────────────────────────────────────────── */
-
-@media (max-width: 768px) {
-    .toppmeny__nav    { display: none; }
-    .toppmeny__bruker { display: none; }
-    .toppmeny__hamburger { display: flex; }
-}
-
-@media (max-width: 700px) {
-    .profilseksjoner { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 600px) {
-    h1 { font-size: 1.4rem; }
-    .toppmeny__slogan { display: none; }
-    .hoved-innhold { padding: var(--gap-l) var(--gap-m); }
-    .rekke-wrapper { grid-template-columns: 1fr; }
-    .posisjon-rad { grid-template-columns: 1fr 1fr; }
-}
-
 /* ─── Flatpickr: tilpass primærfarge ───────────────────────────────────── */
 .flatpickr-day.selected,
 .flatpickr-day.selected:hover {
@@ -1199,3 +1138,20 @@ input.flatpickr-input[readonly] {
     background: #fff;
     cursor: pointer;
 }
+
+/* ─── Hjelpeklasser for kolonner ─────────────────────────────────────── */
+/* .to-kol: to like kolonner på PC, én kolonne på mobil (mobil.css) */
+.to-kol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap-l);
+}
+.to-kol > * { min-width: 0; }
+
+.seksjonstittel {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--gra-600);
+    margin: var(--gap-l) 0 var(--gap-s);
+}
+.seksjonstittel:first-child { margin-top: 0; }

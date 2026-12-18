@@ -16,6 +16,14 @@ if (!$gruppe_id) {
 
 $feil = [];
 
+/** Aktiviteter før i dag er historikk: kun visning, ingen import eller synkronisering. */
+if (!function_exists('spond_er_historisk')) {
+    function spond_er_historisk(array $h): bool {
+        $start = spond_tid($h['startTimestamp'] ?? null);
+        return !$start || $start < new DateTimeImmutable('today', new DateTimeZone('Europe/Oslo'));
+    }
+}
+
 // ── Synkroniser deltakere for allerede importert trening ─────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'spond_sync') {
     csrf_verifiser();
@@ -29,6 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'spo
     if (!$klient) { flash_sett('feil', 'Spond-innlogging feilet.'); redirect('admin/spond-aktiviteter'); }
     $h = $klient->hentHendelse($sync_hendelse_id);
     if (!$h) { flash_sett('feil', 'Kunne ikke hente hendelsen fra Spond. ' . $klient->sisteFeil); redirect('admin/spond-aktiviteter'); }
+    if (spond_er_historisk($h)) { flash_sett('feil', 'Tidligere aktiviteter synkroniseres ikke.'); redirect('admin/spond-aktiviteter'); }
     $pameldte = spond_finn_pameldte($klient, $h, $gruppe_id, $lag_id);
     if ($pameldte === null) { flash_sett('feil', 'Kunne ikke hente deltakerliste fra Spond. ' . $klient->sisteFeil); redirect('admin/spond-aktiviteter'); }
     $tel = $pdo->prepare('SELECT COUNT(*) FROM deltakelse WHERE trening_id = ?');
@@ -65,6 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $h = $klient->hentHendelse($hendelse_id);
     $start = spond_tid($h['startTimestamp'] ?? null);
     if (!$h || !$start) { flash_sett('feil', 'Kunne ikke hente hendelsen fra Spond. ' . $klient->sisteFeil); redirect('admin/spond-aktiviteter'); }
+    if (spond_er_historisk($h)) { flash_sett('feil', 'Tidligere aktiviteter importeres ikke.'); redirect('admin/spond-aktiviteter'); }
 
     // Finn deltakerne før noe lagres, slik at en API-feil ikke gir en tom trening
     $pameldte = spond_finn_pameldte($klient, $h, $gruppe_id, $lag_id);
@@ -121,7 +131,7 @@ if (!$klient) {
 // Allerede importerte aktiviteter, med eventuelt resultat
 $importerte = [];
 $imp_stmt = $pdo->prepare(
-    'SELECT t.spond_event_id, t.id, t.type, t.dato, tr.lag_a_maal, tr.lag_b_maal
+    'SELECT t.spond_event_id, t.id, t.type, t.dato, t.starttid, tr.lag_a_maal, tr.lag_b_maal
      FROM treninger t LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
      WHERE t.lag_id = ? AND t.spond_event_id IS NOT NULL'
 );
@@ -149,11 +159,14 @@ require __DIR__ . '/../../includes/header.php';
             <?php if (!$feil): ?>
 
             <?php foreach ([
-                ['I dag og to uker fram', $kommende,  'Ingen aktiviteter i dag eller de neste to ukene.'],
-                ['Siste to uker',         $tidligere, 'Ingen aktiviteter de siste to ukene.'],
-            ] as [$boks_tittel, $hendelser, $tom_tekst]): ?>
+                ['I dag og to uker fram', $kommende,  'Ingen aktiviteter i dag eller de neste to ukene.', false],
+                ['Siste to uker',         $tidligere, 'Ingen aktiviteter de siste to ukene.', true],
+            ] as [$boks_tittel, $hendelser, $tom_tekst, $historisk]): ?>
             <div class="kort" style="margin-bottom:1.5rem">
             <div class="kort__tittel"><?= h($boks_tittel) ?></div>
+            <?php if ($historisk && $hendelser): ?>
+                <p style="color:var(--gra-600);font-size:0.85rem;margin:-0.5rem 0 0.75rem">Kun oversikt. Tidligere aktiviteter importeres og synkroniseres ikke.</p>
+            <?php endif; ?>
             <?php if (empty($hendelser)): ?>
                 <p style="color:var(--gra-600);font-size:0.9rem"><?= h($tom_tekst) ?></p>
             <?php else: ?>
@@ -177,7 +190,8 @@ require __DIR__ . '/../../includes/header.php';
                             $hid    = $h['id'] ?? '';
                             $imp    = $importerte[$hid] ?? null;
                             $imp_id = $imp ? (int)$imp['id'] : null;
-                            $res_url = $imp ? url($imp['type'] === 'kamp' ? 'rekker/kamp-maal' : 'rekker/vis') . '?trening_id=' . $imp_id . '#resultat' : '';
+                            $vis_url = $imp ? url($imp['type'] === 'kamp' ? 'rekker/kamp-maal' : 'rekker/vis') . '?trening_id=' . $imp_id : '';
+                            $res_url = $vis_url ? $vis_url . '#resultat' : '';
                             $pameldt = count($h['responses']['acceptedIds'] ?? []);
                             $totalt  = $pameldt + count($h['responses']['declinedIds'] ?? []) + count($h['responses']['unansweredIds'] ?? []);
                         ?>
@@ -192,21 +206,25 @@ require __DIR__ . '/../../includes/header.php';
                             <td style="white-space:nowrap">
                                 <?php if ($imp && $imp['lag_a_maal'] !== null): ?>
                                     <a href="<?= h($res_url) ?>" style="font-weight:700;text-decoration:none"><?= (int)$imp['lag_a_maal'] ?> – <?= (int)$imp['lag_b_maal'] ?></a>
-                                <?php elseif ($imp && $imp['dato'] <= date('Y-m-d')): ?>
+                                <?php elseif ($imp && aktivitet_startet($imp['dato'], $imp['starttid'])): ?>
                                     <a href="<?= h($res_url) ?>" style="font-size:0.85rem">Registrer</a>
                                 <?php else: ?>
                                     <span style="color:var(--gra-400)">–</span>
                                 <?php endif; ?>
                             </td>
                             <td style="text-align:right;white-space:nowrap">
-                                <?php if ($imp_id): ?>
+                                <?php if ($imp_id && $historisk): ?>
+                                    <a href="<?= h($vis_url) ?>" class="merke merke--ok" style="text-decoration:none">Importert</a>
+                                <?php elseif ($historisk): ?>
+                                    <span class="merke merke--gra">Ikke importert</span>
+                                <?php elseif ($imp_id): ?>
                                     <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $imp_id ?>" class="merke merke--ok" style="text-decoration:none">Importert</a>
                                     <form method="POST" style="display:inline;margin-left:0.35rem">
                                         <?= csrf_felt() ?>
                                         <input type="hidden" name="handling" value="spond_sync">
                                         <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
                                         <input type="hidden" name="trening_id" value="<?= $imp_id ?>">
-                                        <button type="submit" class="knapp knapp--sekunder knapp--liten" title="Synkroniser deltakere fra Spond">↻ Synkroniser</button>
+                                        <button type="submit" class="knapp knapp--sekunder knapp--liten" title="Hent nye påmeldte fra Spond">↻ Synkroniser</button>
                                     </form>
                                 <?php else: ?>
                                     <form method="POST" style="display:inline">

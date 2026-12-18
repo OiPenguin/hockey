@@ -180,7 +180,7 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem">
+    <div class="to-kol" style="margin-bottom:1.5rem">
 
         <!-- Treninger per måned -->
         <div class="kort">
@@ -238,7 +238,7 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+    <div class="to-kol">
 
         <!-- Siste treninger -->
         <div class="kort">

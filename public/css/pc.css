@@ -1,0 +1,23 @@
+/* Hockey-app – stilark for PC og nettbrett på tvers (bredde over 768px)
+   Lastes med media="(min-width: 769px)" i includes/header.php.
+   Felles stiler ligger i main.css, mobil i mobil.css. */
+
+/* Toppmeny: lenker og bruker i toppen, ingen hamburger */
+.toppmeny__hamburger { display: none; }
+
+/* Adminsider: sidemeny til venstre, innhold til høyre */
+.admin-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--gap-xl);
+}
+
+.admin-sidemeny {
+    position: sticky;
+    top: 4.5rem;
+    max-height: calc(100vh - 5.5rem);
+    overflow-y: auto;
+}
+
+/* Hjelp: innholdsfortegnelse til venstre */
+.hjelp-layout { grid-template-columns: 180px minmax(0, 1fr); }

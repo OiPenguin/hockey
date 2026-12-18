@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'sle
     redirect('rekker/kamper');
 }
 
-$stmt = $pdo->prepare(
+$sql_felles =
     "SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse,
             COUNT(DISTINCT d.id) AS antall_deltakere,
             tr.lag_a_maal, tr.lag_b_maal,
@@ -27,13 +27,20 @@ $stmt = $pdo->prepare(
      LEFT JOIN deltakelse d ON d.trening_id = t.id
      LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
      LEFT JOIN kamp_mal km ON km.trening_id = t.id
-     WHERE t.lag_id = ? AND t.type = 'kamp'
-     GROUP BY t.id
-     ORDER BY t.dato DESC, t.id DESC
-     LIMIT 50"
-);
-$stmt->execute([$lag_id]);
-$kamper = $stmt->fetchAll();
+     WHERE t.lag_id = ? AND t.type = 'kamp' AND t.dato %s ?
+     GROUP BY t.id";
+$i_dag = (new DateTimeImmutable('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d');
+
+// Kommende: nærmeste først. Tidligere: nyeste først.
+$stmt = $pdo->prepare(sprintf($sql_felles, '>=') . ' ORDER BY t.dato ASC, t.starttid ASC, t.id ASC');
+$stmt->execute([$lag_id, $i_dag]);
+$kommende = $stmt->fetchAll();
+
+$stmt = $pdo->prepare(sprintf($sql_felles, '<') . ' ORDER BY t.dato DESC, t.starttid DESC, t.id DESC LIMIT 50');
+$stmt->execute([$lag_id, $i_dag]);
+$tidligere = $stmt->fetchAll();
+
+$kamper = array_merge($kommende, $tidligere);
 
 $sidetittel = 'Kamper';
 require __DIR__ . '/../../../includes/header.php';
@@ -63,7 +70,10 @@ require __DIR__ . '/../../../includes/header.php';
             <?php endif; ?>
         </div>
     <?php else: ?>
-        <div class="tabell-wrapper">
+        <?php foreach ([['Kommende', $kommende], ['Tidligere', $tidligere]] as [$seksjon_tittel, $liste]): ?>
+        <?php if (!$liste) continue; ?>
+        <h2 class="seksjonstittel"><?= h($seksjon_tittel) ?></h2>
+        <div class="tabell-wrapper" style="margin-bottom:1.5rem">
             <table class="tabell">
                 <thead>
                     <tr>
@@ -77,7 +87,7 @@ require __DIR__ . '/../../../includes/header.php';
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($kamper as $k): ?>
+                    <?php foreach ($liste as $k): ?>
                     <tr>
                         <td><strong><?= h(dato_no($k['dato'])) ?></strong></td>
                         <td><?= $k['motstander'] ? h($k['motstander']) : '<span style="color:var(--gra-400)">–</span>' ?></td>
@@ -134,6 +144,7 @@ require __DIR__ . '/../../../includes/header.php';
                 </tbody>
             </table>
         </div>
+        <?php endforeach; ?>
     <?php endif; ?>
 
     <?php if ($kan_redigere): ?></div></div><?php endif; ?>

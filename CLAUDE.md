@@ -338,6 +338,7 @@ Testet 18.12.2026: `validate_timestamps=1` og `revalidate_freq=2`. Mellomlageret
 - Filer må få nytt tidsstempel når de endres, ellers vises gammel kode
 - `opcache_reset()` og `opcache_invalidate()` virker. `opcache_get_status()` er sperret av leverandøren
 - `.user.ini` med `auto_prepend_file` → `auto_patch.php` ble fjernet i v1.3.3. Det var en omvei for `validate_timestamps=0`. Ikke innfør den igjen
+- `bootstrap.php` (engangsskript fra installasjonen, åpent uten innlogging) ble slettet i v1.3.4. `pull.php` sletter ikke filer på serveren, så filer som fjernes fra git, må slettes der for hånd
 
 **Fungerer:**
 - `deploy/pull.php` for å kopiere nye filer (bekreftet 07.12.2026)

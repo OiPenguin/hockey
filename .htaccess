@@ -5,8 +5,7 @@ Options -MultiViews
     RewriteEngine On
     RewriteBase /hockey/
 
-    # Diagnostikk/bootstrap: alltid direkte tilgang uavhengig av filsystem-cache
-    RewriteRule ^bootstrap\.php$ - [L]
+    # Alltid direkte tilgang uavhengig av filsystem-cache
     RewriteRule ^setup/oppsett\.php$ - [L]
 
     # Eksisterende filer og kataloger sendes direkte (nødvendig for LiteSpeed)

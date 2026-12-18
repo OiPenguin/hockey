@@ -107,11 +107,11 @@ require __DIR__ . '/../../includes/header.php';
 
             <?php foreach ($steg as $s): ?>
             <div class="kort" style="margin-bottom:1rem">
-                <div style="display:flex;align-items:center;gap:1rem">
+                <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
                     <div style="flex-shrink:0;width:36px;height:36px;border-radius:50%;background:<?= $s['ferdig'] ? 'var(--farge-ok,#1a7a4a)' : 'var(--gra-200)' ?>;color:<?= $s['ferdig'] ? '#fff' : 'var(--gra-500)' ?>;font-weight:700;font-size:1rem;display:flex;align-items:center;justify-content:center">
                         <?= $s['ferdig'] ? '✓' : $s['nr'] ?>
                     </div>
-                    <div style="flex:1">
+                    <div style="flex:1 1 200px;min-width:0">
                         <div style="font-weight:700;font-size:1rem<?= $s['ferdig'] ? ';color:var(--gra-500)' : '' ?>">
                             <?= h($s['tittel']) ?>
                             <?php if ($s['ferdig']): ?>

@@ -27,7 +27,7 @@ $_logo_url      = logo_url();
     <?php endif; ?>
     <link rel="stylesheet" href="<?= asset_url('public/css/flatpickr.min.css') ?>?v=<?= APP_VERSION ?>">
     <link rel="stylesheet" href="<?= asset_url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
-    <link rel="stylesheet" href="<?= asset_url('public/css/pc.css') ?>?v=<?= APP_VERSION ?>" media="(min-width: 769px)">
+    <link rel="stylesheet" href="<?= asset_url('public/css/pc.css') ?>?v=<?= APP_VERSION ?>" media="not all and (max-width: 768px)">
     <link rel="stylesheet" href="<?= asset_url('public/css/mobil.css') ?>?v=<?= APP_VERSION ?>" media="(max-width: 768px)">
     <style>
         :root {
@@ -108,9 +108,11 @@ $_logo_url      = logo_url();
         <?php if (har_rolle(2)): ?>
             <div class="admin-sidemeny skuff__admin"><?php admin_meny_lenker(); ?></div>
         <?php else: ?>
-            <a href="<?= url('rekker') ?>" class="skuff__lenke">Treninger</a>
-            <a href="<?= url('rekker/statistikk') ?>" class="skuff__lenke">Statistikk</a>
-            <a href="<?= url('min-profil') ?>" class="skuff__lenke">Min profil</a>
+            <?php if (modul_aktiv('rekker')): ?>
+                <a href="<?= url('rekker') ?>" class="skuff__lenke<?= aktiv_rute() === 'rekker' ? ' aktiv' : '' ?>">Treninger</a>
+                <a href="<?= url('rekker/statistikk') ?>" class="skuff__lenke<?= aktiv_rute() === 'rekker/statistikk' ? ' aktiv' : '' ?>">Statistikk</a>
+            <?php endif; ?>
+            <a href="<?= url('min-profil') ?>" class="skuff__lenke<?= aktiv_rute() === 'min-profil' ? ' aktiv' : '' ?>">Min profil</a>
         <?php endif; ?>
         <a href="<?= url('logg-ut') ?>" class="skuff__lenke skuff__lenke--loggut">Logg ut</a>
     <?php else: ?>

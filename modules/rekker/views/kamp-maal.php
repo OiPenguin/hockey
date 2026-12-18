@@ -156,7 +156,7 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:start">
+    <div class="to-kol" style="align-items:start">
 
         <!-- Målliste -->
         <div>

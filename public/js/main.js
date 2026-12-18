@@ -292,7 +292,7 @@ function initMobilmeny() {
     if (bakgrunn)  bakgrunn.addEventListener('click', () => sett(false));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') sett(false); });
     // Lukk hvis skjermen blir bred (f.eks. nettbrett snus)
-    window.matchMedia('(min-width: 769px)').addEventListener('change', e => { if (e.matches) sett(false); });
+    window.matchMedia('(max-width: 768px)').addEventListener('change', e => { if (!e.matches) sett(false); });
 }
 
 // ─── Tabeller som kort på mobil ──────────────────────────────────────────────

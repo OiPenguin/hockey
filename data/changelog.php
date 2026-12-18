@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.3.1 (18.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Mobil (360px): Mål og assist i én kolonne, Kom i gang-knappene brytes under teksten, lange knappetekster og koder brytes</li>
+            <li>PC-stilarket gjelder nå all bredde som ikke er mobil, uten hull ved brøkdelsbredder (zoom)</li>
+            <li>Skuffemenyen for vanlige brukere viser treningslenker bare når rekker-modulen er aktiv, og markerer gjeldende side</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.3.0 (18.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Mobil: menyen åpnes fra hamburgeren øverst til venstre som en skuff. Adminmenyen ligger der i stedet for øverst på hver side</li>

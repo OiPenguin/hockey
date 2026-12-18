@@ -1,5 +1,6 @@
 /* Hockey-app – stilark for PC og nettbrett på tvers (bredde over 768px)
-   Lastes med media="(min-width: 769px)" i includes/header.php.
+   Lastes med media="not all and (max-width: 768px)" i includes/header.php,
+   altså nøyaktig motsatt av mobil.css, uten hull ved brøkdelsbredder.
    Felles stiler ligger i main.css, mobil i mobil.css. */
 
 /* Toppmeny: lenker og bruker i toppen, ingen hamburger */

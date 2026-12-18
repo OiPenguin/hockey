@@ -240,3 +240,7 @@ body.skuff-aapen { overflow: hidden; }
 
 /* Hjelp: innholdsfortegnelsen skal ikke klebe seg fast over teksten */
 .hjelp-layout > nav { position: static !important; }
+
+/* Lange knappetekster og koder skal brytes, ikke skyves ut av skjermen */
+.knapp { white-space: normal; text-align: center; }
+code { overflow-wrap: anywhere; }

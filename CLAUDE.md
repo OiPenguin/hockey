@@ -28,7 +28,7 @@ hockey/
 ├── modules/
 │   └── rekker/         ← rekke-generering, trening, deltakerliste, editor
 ├── public/css/main.css ← felles stiler, CSS custom properties
-├── public/css/pc.css   ← kun PC (media min-width 769px): sidemeny-grid, toppmeny
+├── public/css/pc.css   ← kun PC (media «not all and (max-width: 768px)»): sidemeny-grid, toppmeny
 ├── public/css/mobil.css← kun mobil (media max-width 768px): skuffemeny, tabeller som kort
 ├── public/js/main.js   ← dra/slipp (desktop + touch)
 ├── setup/

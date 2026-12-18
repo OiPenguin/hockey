@@ -127,7 +127,7 @@ require __DIR__ . '/../../includes/header.php';
             <div class="kort" style="margin-top:var(--gap-l)">
                 <h2 style="font-size:1rem;font-weight:600;margin-bottom:0.5rem">Serverkasse</h2>
                 <p style="font-size:0.9rem;color:var(--gra-600);margin-bottom:1rem">
-                    Kjør dette etter deploy dersom nye endringer ikke vises (OPcache med <code>validate_timestamps=0</code>).
+                    Trengs vanligvis ikke. Nye filer oppdages av seg selv etter noen sekunder. Bruk knappen bare hvis endringer likevel ikke vises.
                 </p>
                 <form method="POST">
                     <?= csrf_felt() ?>

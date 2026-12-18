@@ -331,17 +331,15 @@ curl -sS "https://lak.kvisle.no/hockey/setup/migrate_emergency.php?t=TOKEN"
 
 **Alltid sjekk disse begrensningene før du foreslår operasjoner.**
 
-### OPcache (LiteSpeed, validate_timestamps=0)
+### OPcache (LiteSpeed, plesk6)
 
-LiteSpeed har delt OPcache (`validate_timestamps=0`). Hver worker har lokale kopier av bytecode.
-`opcache_reset()` tømmer kun den kallende workeren.
+Testet 18.12.2026: `validate_timestamps=1` og `revalidate_freq=2`. Mellomlageret deles mellom PHP-prosessene, og endrede filer slår inn av seg selv etter ca. 3 sekunder. Det trengs ingen tømming etter deploy.
 
-**`.user.ini` med `auto_prepend_file`** er den pålitelige løsningen — `auto_patch.php` kjøres
-automatisk før HVER request av ALLE workers og kaller `opcache_invalidate(fil, true)` på alle PHP-filer.
-Resultatet: første request fra en gitt worker etter deploy laster fersk kode fra disk.
+- Filer må få nytt tidsstempel når de endres, ellers vises gammel kode
+- `opcache_reset()` og `opcache_invalidate()` virker. `opcache_get_status()` er sperret av leverandøren
+- `.user.ini` med `auto_prepend_file` → `auto_patch.php` ble fjernet i v1.3.3. Det var en omvei for `validate_timestamps=0`. Ikke innfør den igjen
 
 **Fungerer:**
-- `auto_patch.php` via `.user.ini auto_prepend_file` (bekreftet, X-Patch-header i response)
 - `deploy/pull.php` for å kopiere nye filer (bekreftet 07.12.2026)
 - `setup/migrate_emergency.php` for nødmigrering uten login
 

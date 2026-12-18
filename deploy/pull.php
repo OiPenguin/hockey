@@ -14,7 +14,7 @@ if (!hash_equals($forventet, $_GET['t'] ?? '')) {
 header('Content-Type: text/plain; charset=utf-8');
 
 $rot      = dirname(__DIR__);
-$behold   = ['config.php', 'data/', '.user.ini', 'auto_patch.php'];
+$behold   = ['config.php', 'data/'];
 $zip_url  = 'https://github.com/OiPenguin/hockey/archive/refs/heads/main.zip?_=' . time();
 $tmp_zip  = $rot . '/data/deploy_tmp.zip';
 $tmp_dir  = $rot . '/data/deploy_tmp/';
@@ -101,6 +101,6 @@ foreach ($rydd as $r) {
 
 echo "\n--- Ferdig ---\n";
 echo "Kopiert:    $kopiert filer\n";
-echo "Hoppet:     " . count($hoppet) . " (config/data/auto_patch)\n";
+echo "Hoppet:     " . count($hoppet) . " (config/data)\n";
 if ($feil) echo "Feil:       " . implode(', ', $feil) . "\n";
 echo "\nNy versjon: " . (defined('APP_VERSION') ? APP_VERSION . ' (gammel)' : '?') . " → sjekk https://lak.kvisle.no/hockey/\n";

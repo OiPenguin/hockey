@@ -10,10 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['handling'] ?? '', 
     $fil = __DIR__ . '/../../data/.maintenance';
     if ($_POST['handling'] === 'vedlikehold-aktiver') {
         file_put_contents($fil, date('c'));
-        flash_sett('ok', 'Tjenesten er satt på pause. Kun administratorer har tilgang.');
     } else {
         if (file_exists($fil)) unlink($fil);
-        flash_sett('ok', 'Tjenesten er gjenåpnet for alle brukere.');
     }
     redirect('admin/innstillinger');
 }

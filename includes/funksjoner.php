@@ -374,7 +374,7 @@ function admin_meny_lenker(): void {
     $lenke('admin/import',   'Importer');
     $seksjon('Spond');
     $lenke('admin/spond-sync', 'Synkroniser');
-    $lenke('admin/spond',      'Innstillinger');
+    $lenke('admin/spond',      'Konfigurasjon');
     $seksjon('Oppsett');
     $lenke('rekker/regler',    'Rekke-regler');
     $lenke('admin/steder',     'Treningssteder');

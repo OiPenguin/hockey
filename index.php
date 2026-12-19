@@ -61,6 +61,16 @@ if (!aktiv_lag()) {
     die('Ingen lag registrert. <a href="/hockey/setup/">Kjør installasjonsveilederen</a>.');
 }
 
+// Vedlikeholdsmodus: blokkerer ikke-admins med 503
+if (file_exists(__DIR__ . '/data/.maintenance') && !har_rolle(2)) {
+    $tillatt = in_array($rute, ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode']);
+    if (!$tillatt) {
+        http_response_code(503);
+        require __DIR__ . '/views/vedlikehold.php';
+        exit;
+    }
+}
+
 // Last inn aktive moduler og registrer ruter
 $modulruter = last_modulruter();
 

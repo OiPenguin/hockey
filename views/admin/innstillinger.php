@@ -5,6 +5,19 @@ krev_rolle(3);
 $pdo  = db();
 $feil = [];
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['handling'] ?? '', ['vedlikehold-aktiver', 'vedlikehold-deaktiver'])) {
+    csrf_verifiser();
+    $fil = __DIR__ . '/../../data/.maintenance';
+    if ($_POST['handling'] === 'vedlikehold-aktiver') {
+        file_put_contents($fil, date('c'));
+        flash_sett('ok', 'Tjenesten er satt på pause. Kun administratorer har tilgang.');
+    } else {
+        if (file_exists($fil)) unlink($fil);
+        flash_sett('ok', 'Tjenesten er gjenåpnet for alle brukere.');
+    }
+    redirect('admin/innstillinger');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'opcache') {
     csrf_verifiser();
     if (function_exists('opcache_reset')) {
@@ -47,6 +60,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$vedlikehold_aktiv = file_exists(__DIR__ . '/../../data/.maintenance');
+
 $sidetittel = 'Innstillinger';
 require __DIR__ . '/../../includes/header.php';
 ?>
@@ -55,6 +70,35 @@ require __DIR__ . '/../../includes/header.php';
         <?php require __DIR__ . '/sidemeny.php'; ?>
         <div>
             <h1>Innstillinger</h1>
+
+            <div class="kort" style="margin-bottom:var(--gap-l);border-left:4px solid <?= $vedlikehold_aktiv ? '#b91c1c' : '#15803d' ?>;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+                    <div>
+                        <strong>Driftsstatus:</strong>
+                        <?php if ($vedlikehold_aktiv): ?>
+                            <span style="color:#b91c1c;font-weight:600;">På pause</span>
+                            <div style="color:#666;font-size:0.8125rem;margin-top:0.25rem;">
+                                Kun administratorer har tilgang. Andre brukere ser en vedlikeholdsside (HTTP 503).
+                            </div>
+                        <?php else: ?>
+                            <span style="color:#15803d;font-weight:600;">Aktiv</span>
+                            <div style="color:#666;font-size:0.8125rem;margin-top:0.25rem;">
+                                Alle brukere har tilgang til tjenesten.
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <form method="POST"
+                          onsubmit="return confirm('<?= $vedlikehold_aktiv
+                              ? 'Gjenåpne tjenesten for alle brukere?'
+                              : 'Sett tjenesten på pause? Andre brukere mister tilgang umiddelbart.' ?>')">
+                        <?= csrf_felt() ?>
+                        <input type="hidden" name="handling" value="<?= $vedlikehold_aktiv ? 'vedlikehold-deaktiver' : 'vedlikehold-aktiver' ?>">
+                        <button type="submit" class="knapp <?= $vedlikehold_aktiv ? 'knapp--primaer' : 'knapp--sekunder' ?>">
+                            <?= $vedlikehold_aktiv ? 'Gjenåpne tjenesten' : 'Sett på pause' ?>
+                        </button>
+                    </form>
+                </div>
+            </div>
 
             <?php if (!empty($feil)): ?>
                 <div class="melding melding--feil">

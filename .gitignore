@@ -11,3 +11,4 @@ setup/setup.lock
 *.swp
 *.swo
 !data/.gitkeep
+data/.maintenance

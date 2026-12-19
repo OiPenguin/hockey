@@ -121,4 +121,10 @@ $_logo_url      = logo_url();
 </nav>
 
 <main class="hoved-innhold">
+<?php if (file_exists(__DIR__ . '/../data/.maintenance') && har_rolle(2)): ?>
+<div style="background:#b91c1c;color:#fff;text-align:center;padding:0.5rem 1rem;font-size:0.875rem;font-weight:600;letter-spacing:0.01em;">
+    Tjenesten er satt på pause — kun administratorer har tilgang
+    <a href="<?= url('admin/innstillinger') ?>" style="color:#fecaca;margin-left:1rem;text-decoration:underline;font-weight:400;">Innstillinger</a>
+</div>
+<?php endif; ?>
 <?= flash_vis() ?>

@@ -25,7 +25,7 @@ if (!$gruppe_id) {
 
 $klient = spond_klient_innlogget();
 if (!$klient) {
-    echo json_encode(['feil' => 'Spond-innlogging feilet: ' . $klient->sisteFeil, 'importert' => 0]);
+    echo json_encode(['feil' => 'Spond-innlogging feilet. Sjekk innstillingene.', 'importert' => 0]);
     exit;
 }
 

@@ -109,6 +109,7 @@ $kjernruter = [
     'admin/logo'       => __DIR__ . '/views/admin/logo.php',
     'admin/migrering'  => __DIR__ . '/setup/migrering.php',
     'admin/hjelp'       => __DIR__ . '/views/admin/hjelp.php',
+    'admin/rekker-test' => __DIR__ . '/views/admin/rekker-test.php',
     'admin/onboarding'  => __DIR__ . '/views/admin/onboarding.php',
     'admin/sesonger'    => __DIR__ . '/views/admin/sesonger.php',
     'min-profil'       => __DIR__ . '/views/min-profil.php',

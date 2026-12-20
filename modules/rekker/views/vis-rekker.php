@@ -61,6 +61,10 @@ $deltakere = $deltakere->fetchAll();
 
 $lag_a_navn = innstilling('lag_a_navn', 'Lag A');
 $lag_b_navn = innstilling('lag_b_navn', 'Lag B');
+foreach ($lagrede_rekker as $_r) {
+    if ((int)$_r['lag_id'] === 1 && $_r['lag_navn']) $lag_a_navn = $_r['lag_navn'];
+    if ((int)$_r['lag_id'] === 2 && $_r['lag_navn']) $lag_b_navn = $_r['lag_navn'];
+}
 
 if (!empty($lagrede_rekker)) {
     $result = ['lag' => [], 'ventesone' => [], 'antall' => count($deltakere)];
@@ -143,7 +147,7 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     </div>
 
-    <?php resultat_boks($trening, resultat_hent($trening_id), 'rekker/vis', $kan_redigere); ?>
+    <?php resultat_boks($trening, resultat_hent($trening_id), 'rekker/vis', $kan_redigere, $lag_a_navn, $lag_b_navn); ?>
 
     <?php if (!$result): ?>
         <div class="kort" style="text-align:center;padding:2rem">

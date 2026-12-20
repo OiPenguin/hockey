@@ -134,9 +134,13 @@ $lagrede_rekker = $pdo->prepare(
 $lagrede_rekker->execute([$trening_id]);
 $lagrede_rekker = $lagrede_rekker->fetchAll();
 
-// Generer rekker automatisk eller bruk lagrede
+// Bruk lagrede lagnavn (snapshot) om de finnes, ellers gjeldende innstilling
 $lag_a_navn = innstilling('lag_a_navn', 'Lag A');
 $lag_b_navn = innstilling('lag_b_navn', 'Lag B');
+foreach ($lagrede_rekker as $_r) {
+    if ((int)$_r['lag_id'] === 1 && $_r['lag_navn']) $lag_a_navn = $_r['lag_navn'];
+    if ((int)$_r['lag_id'] === 2 && $_r['lag_navn']) $lag_b_navn = $_r['lag_navn'];
+}
 $lag_navn_map = [1 => $lag_a_navn, 2 => $lag_b_navn];
 
 $har_lagrede = !empty($lagrede_rekker);
@@ -576,7 +580,7 @@ require __DIR__ . '/../../../includes/header.php';
     </div>
     <?php endif; ?>
 
-    <?php resultat_boks($trening, $treningsresultat, 'rekker/rediger', true); ?>
+    <?php resultat_boks($trening, $treningsresultat, 'rekker/rediger', true, $lag_a_navn, $lag_b_navn); ?>
 
 </div>
 

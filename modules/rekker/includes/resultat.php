@@ -39,13 +39,13 @@ function resultat_lagre_fra_post(int $trening_id): void
 }
 
 /** Resultatboks: viser resultatet, og skjema hvis $kan_redigere. Tom hvis ingen av delene. */
-function resultat_boks(array $trening, ?array $resultat, string $rute, bool $kan_redigere): void
+function resultat_boks(array $trening, ?array $resultat, string $rute, bool $kan_redigere, ?string $snap_a = null, ?string $snap_b = null): void
 {
     if (!$resultat && !$kan_redigere) return;
 
     $er_kamp = ($trening['type'] ?? 'trening') === 'kamp';
-    $navn_a  = $er_kamp ? innstilling('sitenavn', 'Oss') : innstilling('lag_a_navn', 'Lag A');
-    $navn_b  = $er_kamp ? ($trening['motstander'] ?: 'Motstander') : innstilling('lag_b_navn', 'Lag B');
+    $navn_a  = $er_kamp ? innstilling('sitenavn', 'Oss') : ($snap_a ?? innstilling('lag_a_navn', 'Lag A'));
+    $navn_b  = $er_kamp ? ($trening['motstander'] ?: 'Motstander') : ($snap_b ?? innstilling('lag_b_navn', 'Lag B'));
     $felt    = 'width:60px;text-align:center;font-size:1.1rem;padding:0.3rem';
     ?>
     <div class="kort" id="resultat" style="margin:1.5rem 0">

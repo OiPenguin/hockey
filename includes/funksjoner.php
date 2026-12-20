@@ -386,6 +386,7 @@ function admin_meny_lenker(): void {
         $lenke('admin/logo',          'Logo');
         $lenke('admin/moduler',       'Moduler');
         $lenke('admin/migrering',     'Migrering');
+        $lenke('admin/rekker-test',   'Rekke-algoritme test');
     }
 }
 

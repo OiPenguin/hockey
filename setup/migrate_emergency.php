@@ -327,6 +327,98 @@ if ($db_versjon < 140) {
     echo "Migrering 1.4.0 ferdig.\n";
 }
 
+// --- Migrering 1.5.0 (versjon 150) ---
+if ($db_versjon < 150) {
+    if (!$finnes('sesonger')) {
+        $run('sesonger', "CREATE TABLE sesonger (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            lag_id     INTEGER NOT NULL REFERENCES lag(id) ON DELETE CASCADE,
+            navn       TEXT    NOT NULL,
+            start_dato TEXT    NOT NULL,
+            slutt_dato TEXT    NOT NULL,
+            aktiv      INTEGER NOT NULL DEFAULT 0,
+            opprettet  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+        )");
+        $run('idx_sesonger_lag', "CREATE INDEX IF NOT EXISTS idx_sesonger_lag ON sesonger(lag_id)");
+        // Seed 2026/27 for alle lag
+        $lag_rs = $db->query('SELECT id FROM lag WHERE aktiv = 1');
+        while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+            $db->exec("INSERT OR IGNORE INTO sesonger (lag_id, navn, start_dato, slutt_dato, aktiv) VALUES ({$lr['id']}, '2026/27', '2026-08-01', '2027-05-31', 1)");
+        }
+    } else {
+        $kjort[] = 'sesonger finnes allerede';
+    }
+    // db_versjon for alle lag
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '150')");
+    }
+    $db_versjon = 150;
+    echo "Migrering 1.5.0 ferdig.\n";
+}
+
+// --- Migrering 1.5.1 (versjon 151) ---
+if ($db_versjon < 151) {
+    if (!$finnes('sidevisninger')) {
+        $run('sidevisninger', "CREATE TABLE sidevisninger (
+            id        INTEGER PRIMARY KEY AUTOINCREMENT,
+            lag_id    INTEGER,
+            bruker_id INTEGER,
+            rute      TEXT NOT NULL,
+            tidspunkt TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+        )");
+        $run('idx_sidevisninger_lag', "CREATE INDEX IF NOT EXISTS idx_sidevisninger_lag ON sidevisninger(lag_id, tidspunkt)");
+        $run('idx_sidevisninger_tid', "CREATE INDEX IF NOT EXISTS idx_sidevisninger_tid ON sidevisninger(tidspunkt)");
+    } else {
+        $kjort[] = 'sidevisninger finnes allerede';
+    }
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '151')");
+    }
+    $db_versjon = 151;
+    echo "Migrering 1.5.1 ferdig.\n";
+}
+
+// --- Migrering 1.5.2 (versjon 152) ---
+if ($db_versjon < 152) {
+    if (!$kolonne_finnes('treninger', 'spond_rekker_message_id')) {
+        $run('treninger.spond_rekker_message_id', "ALTER TABLE treninger ADD COLUMN spond_rekker_message_id TEXT DEFAULT NULL");
+    } else {
+        $kjort[] = 'treninger.spond_rekker_message_id finnes allerede';
+    }
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '152')");
+    }
+    $db_versjon = 152;
+    echo "Migrering 1.5.2 ferdig.\n";
+}
+
+// --- Migrering 1.6.0 (versjon 160) ---
+if ($db_versjon < 160) {
+    if (!$finnes('rekkers_historikk')) {
+        $run('rekkers_historikk', "CREATE TABLE rekkers_historikk (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            lag_id     INTEGER NOT NULL,
+            trening_id INTEGER NOT NULL,
+            spiller_id INTEGER NOT NULL,
+            team_nr    INTEGER NOT NULL,
+            opprettet  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+            UNIQUE(lag_id, trening_id, spiller_id)
+        )");
+        $run('idx_rekk_hist_lag', "CREATE INDEX IF NOT EXISTS idx_rekk_hist_lag ON rekkers_historikk(lag_id, spiller_id)");
+    } else {
+        $kjort[] = 'rekkers_historikk finnes allerede';
+    }
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '160')");
+    }
+    $db_versjon = 160;
+    echo "Migrering 1.6.0 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

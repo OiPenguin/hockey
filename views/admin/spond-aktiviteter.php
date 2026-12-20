@@ -57,7 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'spo
 // ── Import av Spond-hendelse som trening ──────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
-    $hendelse_id = trim($_POST['hendelse_id'] ?? '');
+    $hendelse_id   = trim($_POST['hendelse_id'] ?? '');
+    $import_type   = ($_POST['type'] ?? '') === 'kamp' ? 'kamp' : 'trening';
     if (!$hendelse_id) { flash_sett('feil', 'Ugyldig hendelse-ID.'); redirect('admin/spond-aktiviteter'); }
 
     // Sjekk om allerede importert
@@ -97,16 +98,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    $tittel_type = $import_type === 'kamp' ? 'Kamp' : 'Trening';
     $pdo->prepare(
-        'INSERT INTO treninger (lag_id, dato, starttid, sluttid, sted_id, spond_event_id, opprettet_av)
-         VALUES (?, ?, ?, ?, ?, ?, ?)'
-    )->execute([$lag_id, $dato, $starttid, $sluttid, $sted_id, $hendelse_id, $bruker['id']]);
+        'INSERT INTO treninger (lag_id, dato, starttid, sluttid, sted_id, spond_event_id, type, opprettet_av)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    )->execute([$lag_id, $dato, $starttid, $sluttid, $sted_id, $hendelse_id, $import_type, $bruker['id']]);
     $trening_id = (int)$pdo->lastInsertId();
 
     $ins_d = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
     foreach (array_keys($pameldte['spillere']) as $sid) $ins_d->execute([$trening_id, $sid]);
 
-    flash_sett('ok', "Trening importert ({$dato}) med " . count($pameldte['spillere']) . ' deltakere.'
+    flash_sett('ok', "{$tittel_type} importert ({$dato}) med " . count($pameldte['spillere']) . ' deltakere.'
         . spond_ukjente_tekst($pameldte['ukjente']));
     redirect('rekker/rediger?trening_id=' . $trening_id);
 }
@@ -195,10 +197,11 @@ require __DIR__ . '/../../includes/header.php';
                             $pameldt = count($h['responses']['acceptedIds'] ?? []);
                             $totalt  = $pameldt + count($h['responses']['declinedIds'] ?? []) + count($h['responses']['unansweredIds'] ?? []);
                         ?>
-                        <tr>
+                        <?php $avlyst = !empty($h['_avlyst']); ?>
+                        <tr<?= $avlyst ? ' style="opacity:0.5"' : '' ?>>
                             <td><?= $start->format('d.m.Y') ?></td>
                             <td style="color:var(--gra-600)"><?= $start->format('H:i') ?></td>
-                            <td><strong><?= h($h['heading'] ?? '–') ?></strong></td>
+                            <td><strong><?= h($h['heading'] ?? '–') ?></strong><?= $avlyst ? ' <span class="merke merke--gra" style="font-size:0.75rem;vertical-align:middle">Avlyst</span>' : '' ?></td>
                             <?php
                                 $loc      = $h['location'] ?? [];
                                 $feature  = trim($loc['feature'] ?? '');
@@ -239,11 +242,19 @@ require __DIR__ . '/../../includes/header.php';
                                         <input type="hidden" name="trening_id" value="<?= $imp_id ?>">
                                         <button type="submit" class="knapp knapp--sekunder knapp--liten" title="Hent nye påmeldte fra Spond">↻ Synkroniser</button>
                                     </form>
+                                <?php elseif ($avlyst): ?>
+                                    <span class="merke merke--gra">Avlyst</span>
                                 <?php else: ?>
                                     <form method="POST" style="display:inline">
                                         <?= csrf_felt() ?>
                                         <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
-                                        <button type="submit" class="knapp knapp--primaer knapp--liten">Importer</button>
+                                        <button type="submit" class="knapp knapp--primaer knapp--liten">Importer trening</button>
+                                    </form>
+                                    <form method="POST" style="display:inline;margin-left:0.25rem">
+                                        <?= csrf_felt() ?>
+                                        <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
+                                        <input type="hidden" name="type" value="kamp">
+                                        <button type="submit" class="knapp knapp--sekunder knapp--liten">Importer kamp</button>
                                     </form>
                                 <?php endif; ?>
                             </td>

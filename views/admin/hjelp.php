@@ -43,6 +43,10 @@ require __DIR__ . '/../../includes/header.php';
                 <!-- Innhold -->
                 <div>
 
+                <div style="position:sticky;top:5.5rem;z-index:8;background:var(--farge-bakgrunn);padding-bottom:0.75rem;margin-bottom:0.25rem">
+                    <h1 class="sidetopp__tittel" style="margin:0"><?= h($seksjoner[$seksjon] ?? 'Hjelp og om') ?></h1>
+                </div>
+
                 <?php if ($seksjon === 'oversikt'): ?>
 
                     <div class="kort">

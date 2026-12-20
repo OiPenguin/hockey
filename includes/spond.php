@@ -85,9 +85,11 @@ class SpondKlient
         // Uoffisielt API: kontroller tidsrommet selv i tilfelle filteret ignoreres
         $treff = [];
         foreach ($svar as $h) {
-            if (!is_array($h) || empty($h['id']) || !empty($h['cancelled'])) continue;
+            if (!is_array($h) || empty($h['id'])) continue;
             $start = spond_tid($h['startTimestamp'] ?? null);
-            if ($start && $start >= $fra && $start < $til) $treff[] = [$start, $h];
+            if (!$start || $start < $fra || $start >= $til) continue;
+            if (!empty($h['cancelled'])) $h['_avlyst'] = true;
+            $treff[] = [$start, $h];
         }
         usort($treff, fn($a, $b) => $a[0] <=> $b[0]);
         return array_column($treff, 1);

@@ -102,6 +102,10 @@ require __DIR__ . '/../../includes/header.php';
                 return url('admin/spillere') . ($p ? '?' . http_build_query($p) : '');
             }
             ?>
+            <div style="margin-bottom:var(--gap-s)">
+                <input type="text" id="spiller-sok" placeholder="Søk på navn…"
+                       style="width:100%;max-width:280px;padding:0.4rem 0.75rem;border:1px solid var(--gra-200);border-radius:var(--radius-s);font-size:0.875rem">
+            </div>
             <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:var(--gap-m);align-items:center">
                 <span style="font-size:0.8rem;color:var(--gra-500)">Status:</span>
                 <?php foreach (['' => 'Alle', 'lag' => 'Lag', 'gjest' => 'Gjest', 'lagledelse' => 'Lagledelse', 'passiv' => 'Passiv'] as $val => $lbl): ?>
@@ -134,12 +138,11 @@ require __DIR__ . '/../../includes/header.php';
                             <th><a href="<?= filter_url(['sorter'=>'nivaa','ret'=>$sorter_felt==='nivaa'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Nivå</a></th>
                             <th>Status</th>
                             <th style="max-width:140px">Medspiller 1</th>
-                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($spillere)): ?>
-                            <tr><td colspan="7" style="color:var(--gra-400);text-align:center;padding:2rem">
+                            <tr><td colspan="6" style="color:var(--gra-400);text-align:center;padding:2rem">
                                 Ingen spillere registrert ennå.
                                 <a href="<?= url('admin/import') ?>">Importer spillere</a> eller
                                 <a href="<?= url('admin/spillere/rediger') ?>">legg til manuelt</a>.
@@ -147,7 +150,7 @@ require __DIR__ . '/../../includes/header.php';
                         <?php endif; ?>
                         <?php foreach ($spillere as $s): ?>
                             <tr class="<?= !$s['aktiv'] ? 'rad--inaktiv' : '' ?>">
-                                <td style="min-width:140px;white-space:nowrap">
+                                <td style="min-width:160px;white-space:nowrap">
                                     <span class="spiller-navn">
                                         <strong><?= h($s['etternavn']) ?></strong>, <?= h($s['fornavn']) ?>
                                         <?php if ($s['bruker_id']): ?>
@@ -157,16 +160,19 @@ require __DIR__ . '/../../includes/header.php';
                                     <?php if (!$s['aktiv']): ?>
                                         <span class="merke merke--gra" style="font-size:0.65rem;vertical-align:middle">Inaktiv</span>
                                     <?php endif; ?>
-                                    <form method="POST" action="<?= $hurtig_url ?>" style="display:inline">
-                                        <?= csrf_felt() ?>
-                                        <input type="hidden" name="id" value="<?= $s['id'] ?>">
-                                        <input type="hidden" name="felt" value="aktiv">
-                                        <input type="hidden" name="verdi" value="<?= $s['aktiv'] ? '0' : '1' ?>">
-                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
-                                        <button type="submit" class="spiller-toggle-aktiv" title="<?= $s['aktiv'] ? 'Deaktiver spiller' : 'Aktiver spiller' ?>">
-                                            <?= $s['aktiv'] ? 'deaktiver' : 'aktiver' ?>
-                                        </button>
-                                    </form>
+                                    <div class="spiller-actions">
+                                        <form method="POST" action="<?= $hurtig_url ?>" style="display:inline">
+                                            <?= csrf_felt() ?>
+                                            <input type="hidden" name="id" value="<?= $s['id'] ?>">
+                                            <input type="hidden" name="felt" value="aktiv">
+                                            <input type="hidden" name="verdi" value="<?= $s['aktiv'] ? '0' : '1' ?>">
+                                            <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
+                                            <button type="submit" class="spiller-toggle-aktiv" title="<?= $s['aktiv'] ? 'Deaktiver spiller' : 'Aktiver spiller' ?>">
+                                                <?= $s['aktiv'] ? 'deaktiver' : 'aktiver' ?>
+                                            </button>
+                                        </form>
+                                        <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $s['id'] ?><?= $tilbake_qs ? '&tilbake=' . urlencode($tilbake_qs) : '' ?><?= $ids_param ? '&ids=' . urlencode($ids_param) : '' ?>" class="spiller-rediger-lenke">Rediger</a>
+                                    </div>
                                 </td>
                                 <td>
                                     <form method="POST" action="<?= $hurtig_url ?>">
@@ -209,7 +215,9 @@ require __DIR__ . '/../../includes/header.php';
                                             <?php endfor; ?>
                                         </span>
                                         <input type="number" name="verdi" value="<?= $n ?>" min="1" max="10"
-                                               onchange="this.form.submit()" class="nivaa-input">
+                                               onblur="if(this.value!=this.defaultValue)this.form.submit()"
+                                               onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}"
+                                               class="nivaa-input">
                                     </form>
                                 </td>
                                 <td>
@@ -241,9 +249,6 @@ require __DIR__ . '/../../includes/header.php';
                                         </select>
                                     </form>
                                 </td>
-                                <td>
-                                    <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $s['id'] ?><?= $tilbake_qs ? '&tilbake=' . urlencode($tilbake_qs) : '' ?><?= $ids_param ? '&ids=' . urlencode($ids_param) : '' ?>" class="knapp knapp--sekunder knapp--liten">Rediger</a>
-                                </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -270,7 +275,6 @@ require __DIR__ . '/../../includes/header.php';
     background: none;
     border: none;
     padding: 0;
-    margin-left: 0.3rem;
     font-size: 0.65rem;
     color: var(--gra-300);
     cursor: pointer;
@@ -278,7 +282,19 @@ require __DIR__ . '/../../includes/header.php';
     vertical-align: middle;
 }
 .spiller-toggle-aktiv:hover { color: var(--gra-600); }
+.spiller-actions { display:flex; align-items:center; gap:0.5rem; margin-top:0.1rem; }
+.spiller-rediger-lenke { font-size:0.65rem; color:var(--farge-primaer); text-decoration:underline; }
+.spiller-rediger-lenke:hover { color:var(--farge-primaer-mork); text-decoration:none; }
 .rad--inaktiv td { opacity: 0.55; }
 .tabell td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
 </style>
+<script>
+document.getElementById('spiller-sok').addEventListener('input', function() {
+    const q = this.value.toLowerCase().trim();
+    document.querySelectorAll('.tabell tbody tr').forEach(tr => {
+        const navn = tr.querySelector('td:first-child')?.textContent?.toLowerCase() || '';
+        tr.style.display = !q || navn.includes(q) ? '' : 'none';
+    });
+});
+</script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

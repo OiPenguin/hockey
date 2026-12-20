@@ -266,8 +266,9 @@ class RekkeAlgoritme {
             if ($nr === 1) $rekker[$nr]['keeper'] = $keeper;
         }
 
-        // Sorter spillere: plasser foretrukne posisjoner først
+        // Sorter etter nivå – høyest nivå får rekke 1-slots først
         $ufordelt = $spillere;
+        usort($ufordelt, fn($a, $b) => $b['nivaa'] <=> $a['nivaa']);
 
         // Pass 1: Plasser spillere på sin posisjon1
         foreach ($ufordelt as $k => $s) {
@@ -290,6 +291,20 @@ class RekkeAlgoritme {
                 if (!array_key_exists($s['posisjon2'], $rekke)) continue;
                 if ($rekke[$s['posisjon2']] === null) {
                     $rekke[$s['posisjon2']] = $s;
+                    unset($ufordelt[$k]);
+                    break;
+                }
+            }
+            unset($rekke);
+        }
+
+        // Pass 2.5: Plasser på posisjon3
+        foreach ($ufordelt as $k => $s) {
+            if (!($s['posisjon3'] ?? '')) continue;
+            foreach ($rekker as $nr => &$rekke) {
+                if (!array_key_exists($s['posisjon3'], $rekke)) continue;
+                if ($rekke[$s['posisjon3']] === null) {
+                    $rekke[$s['posisjon3']] = $s;
                     unset($ufordelt[$k]);
                     break;
                 }

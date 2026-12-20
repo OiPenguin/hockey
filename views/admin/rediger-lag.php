@@ -43,6 +43,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  (?, 'farge_aksent', '#e74c3c'), (?, 'farge_bakgrunn', '#f4f6f8'),
                  (?, 'lag_a_navn', 'Lag A'), (?, 'lag_b_navn', 'Lag B'), (?, 'modul_rekker', '1')"
             )->execute([$nytt_id, $navn, $nytt_id, $nytt_id, $nytt_id, $nytt_id, $nytt_id, $nytt_id, $nytt_id]);
+            // Sett db_versjon til samme som eksisterende lag (delt skjema)
+            $gjeldende_db_versjon = $pdo->prepare("SELECT MAX(CAST(verdi AS INTEGER)) FROM innstillinger WHERE nokkel = 'db_versjon'");
+            $gjeldende_db_versjon->execute();
+            $db_ver = $gjeldende_db_versjon->fetchColumn() ?? 1;
+            $pdo->prepare("INSERT OR IGNORE INTO innstillinger (lag_id, nokkel, verdi) VALUES (?, 'db_versjon', ?)")
+                ->execute([$nytt_id, (string)$db_ver]);
             flash_sett('ok', 'Lag opprettet. URL: ' . rtrim(APP_URL, '/') . '/' . $slug . '/');
         } else {
             $pdo->prepare('UPDATE lag SET slug=?, navn=?, aktiv=? WHERE id=?')

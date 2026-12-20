@@ -338,7 +338,10 @@ $migreringer = [
 ];
 
 $pdo        = db();
-$db_versjon = (int)innstilling('db_versjon', '1');
+// db_versjon er ett skjema delt av alle lag — bruk høyeste versjon på tvers
+$stmt_dbver = $pdo->prepare("SELECT MAX(CAST(verdi AS INTEGER)) FROM innstillinger WHERE nokkel = 'db_versjon'");
+$stmt_dbver->execute();
+$db_versjon = (int)($stmt_dbver->fetchColumn() ?: innstilling('db_versjon', '1'));
 $kjort      = [];
 $feil       = [];
 
@@ -359,7 +362,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_valider()) {
             } else {
                 $pdo->exec($sql);
             }
-            innstilling_sett('db_versjon', (string)$nr);
+            // Oppdater db_versjon for alle lag (skjema er felles)
+            $alle_lag = $pdo->prepare("SELECT id FROM lag");
+            $alle_lag->execute();
+            $upd = $pdo->prepare("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES (?, 'db_versjon', ?)");
+            foreach ($alle_lag->fetchAll() as $l) {
+                $upd->execute([$l['id'], (string)$nr]);
+            }
             $kjort[] = "v{$versjon}: {$beskrivelse}";
         } catch (Exception $e) {
             $feil[] = "v{$versjon} feilet: " . $e->getMessage();

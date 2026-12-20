@@ -2,10 +2,15 @@
 declare(strict_types=1);
 krev_rolle(2);
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    redirect('rekker');
+}
+
+csrf_verifiser();
+
 $pdo        = db();
 $team_id    = aktiv_lag_id();
-csrf_verifiser();
-$trening_id = (int)($_POST['trening_id'] ?? $_GET['trening_id'] ?? 0);
+$trening_id = (int)($_POST['trening_id'] ?? 0);
 
 if (!$trening_id) {
     flash_sett('feil', 'Trenings-ID mangler.');

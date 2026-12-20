@@ -1,9 +1,23 @@
 <?php
 declare(strict_types=1);
-krev_rolle(3);
+krev_rolle(2);
 
-$pdo     = db();
-$brukere = $pdo->query('SELECT b.id, b.navn, b.epost, b.rolle, b.aktiv, b.opprettet, l.navn AS lag_navn FROM brukere b LEFT JOIN lag l ON l.id = b.lag_id ORDER BY b.rolle DESC, b.navn ASC')->fetchAll();
+$pdo           = db();
+$er_superadmin = har_rolle(3);
+
+if ($er_superadmin) {
+    $brukere = $pdo->query(
+        'SELECT b.id, b.navn, b.epost, b.rolle, b.aktiv, b.opprettet, l.navn AS lag_navn
+         FROM brukere b LEFT JOIN lag l ON l.id = b.lag_id ORDER BY b.rolle DESC, b.navn ASC'
+    )->fetchAll();
+} else {
+    $stmt = $pdo->prepare(
+        'SELECT b.id, b.navn, b.epost, b.rolle, b.aktiv, b.opprettet, l.navn AS lag_navn
+         FROM brukere b LEFT JOIN lag l ON l.id = b.lag_id WHERE b.lag_id = ? ORDER BY b.rolle DESC, b.navn ASC'
+    );
+    $stmt->execute([aktiv_lag_id()]);
+    $brukere = $stmt->fetchAll();
+}
 
 $sidetittel = 'Adminbrukere';
 require __DIR__ . '/../../includes/header.php';
@@ -14,7 +28,9 @@ require __DIR__ . '/../../includes/header.php';
         <div>
             <div class="sidetopp">
                 <h1 class="sidetopp__tittel">Adminbrukere</h1>
+                <?php if ($er_superadmin): ?>
                 <a href="<?= url('admin/brukere/rediger') ?>" class="knapp knapp--primaer">+ Ny bruker</a>
+                <?php endif; ?>
             </div>
 
             <div class="tabell-wrapper">
@@ -46,7 +62,9 @@ require __DIR__ . '/../../includes/header.php';
                             </td>
                             <td><?= h(dato_no($b['opprettet'])) ?></td>
                             <td>
+                                <?php if ($er_superadmin): ?>
                                 <a href="<?= url('admin/brukere/rediger') ?>?id=<?= $b['id'] ?>" class="knapp knapp--sekunder knapp--liten">Rediger</a>
+                                <?php endif; ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>

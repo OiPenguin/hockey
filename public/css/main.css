@@ -852,6 +852,12 @@ p + p { margin-top: var(--gap-m); }
 .vis-passord-knapp.aktiv .ikon-vis   { display: none; }
 .vis-passord-knapp.aktiv .ikon-skjul { display: block; }
 
+/* suppress browser-native reveal button so it doesn't stack with our custom one */
+.passord-wrapper input[type=password]::-ms-reveal,
+.passord-wrapper input[type=password]::-ms-clear { display: none; }
+.passord-wrapper input::-webkit-credentials-auto-fill-button,
+.passord-wrapper input::-webkit-contacts-auto-fill-button { visibility: hidden; pointer-events: none; }
+
 .husk-meg-etikett {
     display: flex;
     align-items: center;

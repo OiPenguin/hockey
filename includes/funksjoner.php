@@ -377,16 +377,15 @@ function admin_meny_lenker(): void {
     $lenke('min-profil', 'Min profil');
     $seksjon('System');
     $lenke('admin/import',      'Importer spillere');
-    $lenke('admin/spond-sync',  'Spond-synkronisering');
-    $lenke('admin/spond',       'Spond-konfigurasjon');
+    $lenke('admin/spond',       'Spond-integrasjon');
+    $lenke('admin/brukere',     'Adminbrukere');
+    $lenke('admin/hjelp',       'Hjelp / om');
     if (har_rolle(3)) {
-        $lenke('admin/brukere',       'Adminbrukere');
         $lenke('admin/lag',           'Lag');
         $lenke('admin/innstillinger', 'Innstillinger');
         $lenke('admin/logo',          'Logo');
         $lenke('admin/moduler',       'Moduler');
         $lenke('admin/migrering',     'Migrering');
-        $lenke('admin/hjelp',         'Hjelp / om');
     }
 }
 

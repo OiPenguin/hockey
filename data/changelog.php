@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-krev_rolle(3);
+krev_rolle(2);
 
 $sidetittel = 'Endringslogg';
 require __DIR__ . '/../includes/header.php';

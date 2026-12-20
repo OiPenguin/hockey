@@ -8,8 +8,10 @@ $seksjoner = [
     'spillere'    => 'Spillere',
     'treninger'   => 'Treninger og rekker',
     'kamper'      => 'Kamper',
+    'spond'       => 'Spond-integrasjon',
     'innstilling' => 'Innstillinger',
     'systeminfo'  => 'Systeminformasjon',
+    'endringslogg' => 'Endringslogg',
 ];
 
 $sidetittel = 'Hjelp og om';
@@ -45,8 +47,9 @@ require __DIR__ . '/../../includes/header.php';
                     <div class="kort">
                         <div class="kort__tittel">Om Hockey-app</div>
                         <p><strong><?= h(innstilling('sitenavn', 'Hockey-app')) ?></strong> er et verktøy for lagledere og spillere i amatørishockey.
-                        Appen organiserer treninger og kamper, genererer rekker automatisk, og holder styr på statistikk.</p>
+                        Appen organiserer treninger og kamper, genererer rekker automatisk, holder styr på statistikk og synkroniserer med Spond.</p>
                         <p style="margin-top:0.75rem">Versjon: <strong><?= h(APP_VERSION) ?></strong> &nbsp;·&nbsp;
+                        <a href="<?= url('admin/hjelp') ?>?s=endringslogg">Endringslogg</a> &nbsp;·&nbsp;
                         <a href="https://github.com/OiPenguin/hockey" target="_blank" rel="noopener">Åpen kildekode på GitHub</a></p>
                     </div>
 
@@ -54,11 +57,11 @@ require __DIR__ . '/../../includes/header.php';
                         <div class="kort__tittel">Nøkkelfunksjoner</div>
                         <div class="to-kol" style="gap:1rem;margin-top:0.75rem">
                             <div>
-                                <strong>Treninger</strong>
+                                <strong>Aktiviteter</strong>
                                 <ul style="margin:0.4rem 0 0 1.25rem;line-height:1.9;font-size:0.9rem;color:var(--gra-700)">
                                     <li>Automatisk rekke-generering fra deltakerliste</li>
-                                    <li>Spond-import (xlsx og navnelim)</li>
-                                    <li>Treningsresultat og fremmøtestatistikk</li>
+                                    <li>Import fra Spond – med deltakerliste</li>
+                                    <li>Resultat for treninger og kamper</li>
                                 </ul>
                             </div>
                             <div>
@@ -74,15 +77,15 @@ require __DIR__ . '/../../includes/header.php';
                                 <ul style="margin:0.4rem 0 0 1.25rem;line-height:1.9;font-size:0.9rem;color:var(--gra-700)">
                                     <li>Spillerdatabase med nivå og posisjon</li>
                                     <li>Foretrukne medspillere</li>
-                                    <li>Import fra Spond med gruppemedlemskap</li>
+                                    <li>Import og synkronisering via Spond</li>
                                 </ul>
                             </div>
                             <div>
-                                <strong>Administrasjon</strong>
+                                <strong>Spond-integrasjon</strong>
                                 <ul style="margin:0.4rem 0 0 1.25rem;line-height:1.9;font-size:0.9rem;color:var(--gra-700)">
-                                    <li>Flerlag-støtte (én instans, flere team)</li>
-                                    <li>Rollestyring (bruker, admin, superadmin)</li>
-                                    <li>Tilpassbare farger og sitenavn</li>
+                                    <li>Importer aktiviteter direkte fra Spond</li>
+                                    <li>Del rekker som melding i Spond-hendelsen</li>
+                                    <li>Synkroniser spillerliste med Spond-gruppe</li>
                                 </ul>
                             </div>
                         </div>
@@ -93,10 +96,10 @@ require __DIR__ . '/../../includes/header.php';
                         <div style="display:flex;flex-direction:column;gap:0.6rem;margin-top:0.75rem">
                             <?php
                             $steg_rask = [
+                                ['Konfigurer Spond-integrasjon', 'admin/spond'],
                                 ['Importer spillere fra Spond', 'admin/import'],
-                                ['Sett standard treningssted', 'admin/steder'],
-                                ['Opprett første trening', 'rekker/ny'],
-                                ['Åpne oppsettsveileder', 'admin/onboarding'],
+                                ['Sett standard sted', 'admin/steder'],
+                                ['Importer første aktivitet', 'admin/spond-aktiviteter'],
                             ];
                             foreach ($steg_rask as $i => $st):
                             ?>
@@ -143,9 +146,9 @@ require __DIR__ . '/../../includes/header.php';
                         <div style="display:flex;flex-direction:column;gap:1rem;margin-top:0.75rem">
                             <?php
                             $steg_tr = [
-                                ['Opprett trening', 'Gå til Ny trening. Fyll inn dato og sted. Lim inn deltakerlisten fra Spond direkte – spillerne matches automatisk.', 'rekker/ny'],
+                                ['Importer fra Spond', 'Gå til Spond-aktiviteter og trykk "Importer" på en kommende trening – dato, sted og deltakere hentes automatisk.', 'admin/spond-aktiviteter'],
                                 ['Rediger rekker', 'Rekker genereres automatisk fra deltakerlisten. Dra spillere mellom posisjoner med mus eller finger.', 'rekker'],
-                                ['Lagre og kopier', 'Trykk "Lagre rekker". Bruk "Kopier"-knappen for å kopiere til utklippstavlen, klar til å lime inn i Spond.', null],
+                                ['Del rekker i Spond', 'Trykk "Del i Spond" fra rekke-editoren for å sende rekkelenken som melding i Spond-hendelsen.', null],
                                 ['Registrer resultat', 'Etter treningen: registrer resultatet (lag A vs lag B) fra rekke-editoren.', null],
                             ];
                             foreach ($steg_tr as $i => $st):
@@ -217,7 +220,7 @@ require __DIR__ . '/../../includes/header.php';
                                 <tr><td>Sitenavn</td><td>Vises i toppmeny og tittel</td><td><a href="<?= url('admin/innstillinger') ?>">Rediger</a></td></tr>
                                 <tr><td>Farger</td><td>Primær-, aksent- og bakgrunnsfarge</td><td><a href="<?= url('admin/innstillinger') ?>">Rediger</a></td></tr>
                                 <tr><td>Lagnavn (A/B)</td><td>Hva Lag A og Lag B kalles i rekker</td><td><a href="<?= url('admin/innstillinger') ?>">Rediger</a></td></tr>
-                                <tr><td>Standard sted</td><td>Forhåndsvalgt ved ny trening/kamp</td><td><a href="<?= url('admin/steder') ?>">Treningssteder</a></td></tr>
+                                <tr><td>Standard sted</td><td>Forhåndsvalgt ved ny trening/kamp</td><td><a href="<?= url('admin/steder') ?>">Steder</a></td></tr>
                                 <tr><td>Moduler</td><td>Aktiver/deaktiver rekke-modulen</td><td><a href="<?= url('admin/moduler') ?>">Moduler</a></td></tr>
                                 <tr><td>Adminbrukere</td><td>Legg til / fjern admin-logins</td><td><a href="<?= url('admin/brukere') ?>">Brukere</a></td></tr>
                                 <tr><td>Lag</td><td>Administrer lag (superadmin)</td><td><a href="<?= url('admin/lag') ?>">Lag</a></td></tr>
@@ -226,6 +229,50 @@ require __DIR__ . '/../../includes/header.php';
                         <?php else: ?>
                         <p style="color:var(--gra-500);font-size:0.9rem">Innstillinger krever superadmin-tilgang.</p>
                         <?php endif; ?>
+                    </div>
+
+                <?php elseif ($seksjon === 'spond'): ?>
+
+                    <div class="kort">
+                        <div class="kort__tittel">Hva er Spond-integrasjonen?</div>
+                        <p>Hockey-appen kobles til Spond via et uoffisielt API. Passordet lagres kryptert og deles ikke med andre admins.</p>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Hva kan du gjøre via Spond?</div>
+                        <ul style="margin:0.5rem 0 0 1.5rem;line-height:2;font-size:0.9rem;color:var(--gra-700)">
+                            <li><strong>Importer aktiviteter</strong> – hent kommende treninger og kamper fra Spond som aktiviteter i appen, med deltakerliste automatisk hentet</li>
+                            <li><strong>Synkroniser deltakere</strong> – oppdater hvem som er påmeldt en allerede importert trening</li>
+                            <li><strong>Del rekker</strong> – send en lenke til dagens rekker som melding i Spond-hendelsen (fra rekke-editoren)</li>
+                            <li><strong>Synkroniser spillere</strong> – sammenlign gruppemedlemmer i Spond med spillerlisten, godkjenn nye/fjernede</li>
+                            <li><strong>Importer spillere</strong> – hent inn alle gruppemedlemmer fra Spond som nye spillere</li>
+                        </ul>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Kom i gang med Spond</div>
+                        <div style="display:flex;flex-direction:column;gap:0.6rem;margin-top:0.75rem">
+                            <?php foreach ([
+                                ['Fyll inn Spond-konto (e-post og passord)', 'admin/spond'],
+                                ['Test tilkoblingen og finn gruppe-ID', 'admin/spond'],
+                                ['Sett opp undergruppe-mapping (gjest, passiv osv.)', 'admin/spond'],
+                                ['Importer aktiviteter fra Spond', 'admin/spond-aktiviteter'],
+                            ] as $i => $st): ?>
+                            <div style="display:flex;align-items:center;gap:0.75rem">
+                                <div style="width:24px;height:24px;border-radius:50%;background:var(--farge-primaer);color:#fff;font-size:0.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0"><?= $i + 1 ?></div>
+                                <a href="<?= url($st[1]) ?>" style="font-size:0.9rem"><?= h($st[0]) ?></a>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Viktig å vite</div>
+                        <ul style="margin:0.5rem 0 0 1.5rem;line-height:2;font-size:0.9rem;color:var(--gra-700)">
+                            <li>Spond har ikke et offisielt API – integrasjonen kan slutte å virke uten varsel ved Spond-oppdateringer</li>
+                            <li>Kun kommende aktiviteter (fra i dag) kan importeres og synkroniseres</li>
+                            <li>Kun påmeldte (akseptert) importeres som deltakere</li>
+                        </ul>
                     </div>
 
                 <?php elseif ($seksjon === 'systeminfo'): ?>
@@ -280,6 +327,56 @@ require __DIR__ . '/../../includes/header.php';
                         </div>
                     </div>
                     <?php endif; ?>
+
+                <?php elseif ($seksjon === 'endringslogg'): ?>
+
+                    <?php
+                    // Hent og vis endringsloggen inline (uten header/footer)
+                    // changelog.php er en selvstendig side – vi inkluderer bare innholdet
+                    $changelog_data = [
+                        ['v1.4.0', '20.12.2026', [
+                            'Aktivitetslisten slår nå sammen treninger og kamper i én oversikt med typebadge',
+                            'Statistikk: spillere med 0 deltakelse vises ikke i oppmøtelister og grafer',
+                            'Statistikk: grafer fyller tilgjengelig bredde uten sideveis scrolling',
+                            'Statistikk: fanefelt skjuler pilknapper for scrollbar',
+                            'Spond-aktiviteter: viser kun stedsnavn (første linje), med lenke til Google Maps',
+                            'Menyen: Kampliste fjernet, Treningsliste omdøpt til Aktiviteter, Treningssteder omdøpt til Steder',
+                            'Spond-rekker-deling: rekkelenke kan sendes som melding i Spond-hendelsen',
+                        ]],
+                        ['v1.3.9', '19.12.2026', ['Bugfix: Spond-del viste CSRF-feil ved GET-forespørsel']],
+                        ['v1.3.8', '19.12.2026', [
+                            'Spond: rekker kan deles som melding i Spond-hendelsen (migrering 1.5.2)',
+                            'Kampstatistikk: videresender til felles statistikkside',
+                            'Mobil: vis-rekker bruker full bredde, ikke to kolonner',
+                        ]],
+                        ['v1.3.7', '19.12.2026', ['Statistikk: samlet fane for oppmøte og kampstats (grafvisning, filtrering per sesong)']],
+                        ['v1.3.6', '19.12.2026', ['Kamper: registrer mål og assist per spiller (kamp_mal-tabell, migrering 1.5.1)']],
+                        ['v1.3.5', '19.12.2026', ['Spond-aktiviteter: tidligere aktiviteter vises som historikk uten import-mulighet']],
+                        ['v1.3.4', '18.12.2026', ['Sikkerhet: fjernet et gammelt installasjonsskript som var åpent uten innlogging']],
+                        ['v1.3.3', '18.12.2026', ['Fjernet gammelt skript som tømte OPcache ved hver sidevisning']],
+                        ['v1.3.2', '18.12.2026', [
+                            'Ingen store bokstaver i grensesnittet. Overskrifter har i stedet farget strek til venstre',
+                            'Posisjon på sjekkinn-kortene vises som merkelapp',
+                            'Mål og assist: kampinfo som etikett over stor verdi',
+                        ]],
+                        ['v1.3.1', '18.12.2026', ['Mobil 360px-layout, PC-stilark for alle bredder uten hull, skuffemeny-forbedringer']],
+                        ['v1.3.0', '18.12.2026', [
+                            'Mobil: hamburgermeny som skuff, tabeller som kort',
+                            'Egne stilark for PC og mobil',
+                            'Spond-aktiviteter: historiske aktiviteter uten import',
+                        ]],
+                        ['v1.2.4', '17.12.2026', ['Resultat fra spond-aktiviteter-siden. Spond-synkronisering av deltakere etter import']],
+                        ['v1.2.0–v1.2.3', '17.12.2026', ['Resultat for treninger og kamper, offentlig delingslenke, rekke-editor forbedringer']],
+                    ];
+                    ?>
+                    <?php foreach ($changelog_data as [$ver, $dato, $endringer]): ?>
+                    <div class="kort" style="margin-bottom:1rem">
+                        <div class="kort__tittel"><?= h($ver) ?> <span style="font-weight:400;color:var(--gra-500);font-size:0.85rem"><?= h($dato) ?></span></div>
+                        <ul style="margin:0.4rem 0 0 1.5rem;line-height:1.9;font-size:0.9rem;color:var(--gra-700)">
+                            <?php foreach ($endringer as $e): ?><li><?= h($e) ?></li><?php endforeach; ?>
+                        </ul>
+                    </div>
+                    <?php endforeach; ?>
 
                 <?php endif; ?>
 

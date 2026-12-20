@@ -151,14 +151,14 @@ require __DIR__ . '/../includes/header.php';
                     <div class="felt" style="margin:0">
                         <label for="nytt_passord">Nytt passord <span class="hint">(minst 10 tegn)</span></label>
                         <div class="passord-wrapper">
-                            <input type="password" id="nytt_passord" name="nytt_passord" autocomplete="new-password">
+                            <input type="password" id="nytt_passord" name="nytt_passord" autocomplete="new-password" data-1p-ignore data-lpignore="true">
                             <?= passord_toggle_knapp('nytt_passord') ?>
                         </div>
                     </div>
                     <div class="felt" style="margin:0">
                         <label for="nytt_passord2">Gjenta</label>
                         <div class="passord-wrapper">
-                            <input type="password" id="nytt_passord2" name="nytt_passord2" autocomplete="new-password">
+                            <input type="password" id="nytt_passord2" name="nytt_passord2" autocomplete="new-password" data-1p-ignore data-lpignore="true">
                             <?= passord_toggle_knapp('nytt_passord2') ?>
                         </div>
                     </div>

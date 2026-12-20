@@ -354,21 +354,23 @@ $migreringer = [
     ],
 ];
 
-$pdo        = db();
-// db_versjon er ett skjema delt av alle lag — bruk høyeste versjon på tvers
-$stmt_dbver = $pdo->prepare("SELECT MAX(CAST(verdi AS INTEGER)) FROM innstillinger WHERE nokkel = 'db_versjon'");
-$stmt_dbver->execute();
-$db_versjon = (int)($stmt_dbver->fetchColumn() ?: innstilling('db_versjon', '1'));
-$kjort      = [];
-$feil       = [];
+$pdo = db();
 
-// Beregn antall ventende migreringer
-$antall_ventende = 0;
-foreach ($migreringer as $versjon => $_) {
-    if ((int)str_replace('.', '', $versjon) > $db_versjon) $antall_ventende++;
-}
+$les_db_versjon = function() use ($pdo): int {
+    $s = $pdo->prepare("SELECT MAX(CAST(verdi AS INTEGER)) FROM innstillinger WHERE nokkel = 'db_versjon'");
+    $s->execute();
+    return (int)($s->fetchColumn() ?: 1);
+};
+
+// PRG: hent resultater fra forrige POST-kjøring
+$kjort = $_SESSION['mig_kjort'] ?? [];
+$feil  = $_SESSION['mig_feil']  ?? [];
+unset($_SESSION['mig_kjort'], $_SESSION['mig_feil']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_valider()) {
+    $db_versjon  = $les_db_versjon();
+    $kjort_post  = [];
+    $feil_post   = [];
     foreach ($migreringer as $versjon => $data) {
         [$beskrivelse, $sql] = $data;
         $nr = (int)str_replace('.', '', $versjon);
@@ -386,15 +388,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_valider()) {
             foreach ($alle_lag->fetchAll() as $l) {
                 $upd->execute([$l['id'], (string)$nr]);
             }
-            $kjort[] = "v{$versjon}: {$beskrivelse}";
+            $db_versjon   = $nr;
+            $kjort_post[] = "v{$versjon}: {$beskrivelse}";
         } catch (Exception $e) {
-            $feil[] = "v{$versjon} feilet: " . $e->getMessage();
+            $feil_post[] = "v{$versjon} feilet: " . $e->getMessage();
             break;
         }
     }
-    if (empty($kjort) && empty($feil)) {
-        $kjort[] = 'Ingen nye migreringer å kjøre.';
+    if (empty($kjort_post) && empty($feil_post)) {
+        $kjort_post[] = 'Ingen nye migreringer å kjøre.';
     }
+    $_SESSION['mig_kjort'] = $kjort_post;
+    $_SESSION['mig_feil']  = $feil_post;
+    redirect('admin/migrering');
+}
+
+$db_versjon = $les_db_versjon();
+
+// Beregn antall ventende migreringer (etter eventuell kjøring)
+$antall_ventende = 0;
+foreach ($migreringer as $versjon => $_) {
+    if ((int)str_replace('.', '', $versjon) > $db_versjon) $antall_ventende++;
 }
 
 $sidetittel = 'Databasemigrering';
@@ -408,7 +422,7 @@ require __DIR__ . '/../includes/header.php';
         <div>
             <div class="sidetopp">
                 <h1 class="sidetopp__tittel">Databasemigrering</h1>
-                <span class="merke merke--gra">DB-versjon: <?= h(innstilling('db_versjon', '1')) ?> &nbsp;/&nbsp; App: <?= h(APP_VERSION) ?></span>
+                <span class="merke merke--gra">DB-versjon: <?= $db_versjon ?> &nbsp;/&nbsp; App: <?= h(APP_VERSION) ?></span>
             </div>
 
             <?php if (!empty($feil)): ?>

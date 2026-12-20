@@ -23,9 +23,25 @@ $st_stmt = $pdo->prepare('SELECT COUNT(*) FROM steder WHERE aktiv = 1 AND (lag_i
 $st_stmt->execute([$lag_id]);
 $ant_steder = (int)$st_stmt->fetchColumn();
 
-$siste_stmt = $pdo->prepare('SELECT dato, starttid, type, motstander FROM treninger WHERE lag_id = ? ORDER BY dato DESC, id DESC LIMIT 1');
-$siste_stmt->execute([$lag_id]);
-$siste_trening = $siste_stmt->fetch();
+$i_dag = (new DateTimeImmutable('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d');
+
+$akt_sql =
+    "SELECT t.id, t.type, t.dato, t.starttid, t.motstander, s.navn AS sted_navn,
+            COUNT(DISTINCT d.id) AS antall_deltakere,
+            MAX(CASE WHEN r.id IS NOT NULL THEN 1 ELSE 0 END) AS har_rekker
+     FROM treninger t
+     LEFT JOIN steder s ON s.id = t.sted_id
+     LEFT JOIN deltakelse d ON d.trening_id = t.id
+     LEFT JOIN rekker r ON r.trening_id = t.id
+     WHERE t.lag_id = ?";
+
+$neste_stmt = $pdo->prepare($akt_sql . " AND t.dato >= ? GROUP BY t.id ORDER BY t.dato ASC, t.starttid ASC LIMIT 1");
+$neste_stmt->execute([$lag_id, $i_dag]);
+$neste_akt = $neste_stmt->fetch();
+
+$siste_stmt = $pdo->prepare($akt_sql . " AND t.dato < ? GROUP BY t.id ORDER BY t.dato DESC, t.starttid DESC LIMIT 1");
+$siste_stmt->execute([$lag_id, $i_dag]);
+$siste_akt = $siste_stmt->fetch();
 
 $db_versjon     = (int)innstilling('db_versjon', '1');
 $migrering_ok   = $db_versjon >= 120;
@@ -64,61 +80,86 @@ require __DIR__ . '/../../includes/header.php';
             </div>
             <?php endif; ?>
 
-            <!-- Nøkkeltall -->
+            <!-- Nøkkeltall: klikkbare kort -->
             <div class="statistikk-rad">
-                <div class="statistikk-kort">
+                <a href="<?= url('admin/spillere') ?>" class="statistikk-kort statistikk-kort--lenke">
                     <span class="statistikk-kort__tall"><?= $ant_spillere ?></span>
                     <span class="statistikk-kort__etikett">Aktive spillere</span>
-                </div>
-                <div class="statistikk-kort">
+                </a>
+                <a href="<?= url('rekker') ?>" class="statistikk-kort statistikk-kort--lenke">
                     <span class="statistikk-kort__tall"><?= $ant_treninger ?></span>
                     <span class="statistikk-kort__etikett">Treninger</span>
-                </div>
-                <div class="statistikk-kort">
+                </a>
+                <a href="<?= url('rekker/kamper') ?>" class="statistikk-kort statistikk-kort--lenke">
                     <span class="statistikk-kort__tall"><?= $ant_kamper ?></span>
                     <span class="statistikk-kort__etikett">Kamper</span>
-                </div>
-                <div class="statistikk-kort">
+                </a>
+                <a href="<?= url('admin/steder') ?>" class="statistikk-kort statistikk-kort--lenke">
                     <span class="statistikk-kort__tall"><?= $ant_steder ?></span>
                     <span class="statistikk-kort__etikett">Treningssteder</span>
-                </div>
+                </a>
                 <?php if (har_rolle(3)): ?>
-                <div class="statistikk-kort">
+                <a href="<?= url('admin/brukere') ?>" class="statistikk-kort statistikk-kort--lenke">
                     <span class="statistikk-kort__tall"><?= $ant_brukere ?></span>
                     <span class="statistikk-kort__etikett">Adminbrukere</span>
-                </div>
+                </a>
                 <?php endif; ?>
             </div>
 
-            <?php if ($siste_trening): ?>
-            <div class="kort" style="margin-top:1.5rem">
-                <div class="kort__tittel">
-                    <?= ($siste_trening['type'] ?? 'trening') === 'kamp' ? 'Siste kamp' : 'Siste trening' ?>
-                </div>
-                <p>
-                    <?= h(dato_no($siste_trening['dato'])) ?>
-                    <?php if ($siste_trening['starttid']): ?>
-                        kl. <?= h(substr($siste_trening['starttid'], 0, 5)) ?>
+            <!-- Neste og siste aktivitet -->
+            <?php if ($neste_akt || $siste_akt): ?>
+            <div class="to-kol" style="margin-top:1.5rem">
+                <?php foreach ([['Neste aktivitet', $neste_akt, true], ['Siste aktivitet', $siste_akt, false]] as [$tittel, $akt, $er_neste]):
+                    if (!$akt) continue;
+                    $er_kamp = ($akt['type'] ?? 'trening') === 'kamp';
+                    $akt_url = $er_kamp ? url('rekker/kamper') : url('rekker');
+                    $rediger_url = $er_kamp
+                        ? url('rekker/kamp-rediger') . '?trening_id=' . $akt['id']
+                        : url('rekker/rediger') . '?trening_id=' . $akt['id'];
+                ?>
+                <div class="kort">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0.5rem">
+                        <div class="kort__tittel" style="margin-bottom:0"><?= $tittel ?></div>
+                        <span class="merke <?= $er_kamp ? 'merke--feil' : 'merke--primaer' ?>" style="font-size:0.7rem"><?= $er_kamp ? 'Kamp' : 'Trening' ?></span>
+                    </div>
+                    <div style="font-size:1.1rem;font-weight:600;color:var(--gra-800)"><?= dato_no($akt['dato']) ?></div>
+                    <?php if ($akt['starttid']): ?>
+                    <div style="color:var(--gra-600);font-size:0.9rem">kl. <?= h(substr($akt['starttid'], 0, 5)) ?><?php if ($akt['sted_navn']): ?> · <?= h($akt['sted_navn']) ?><?php endif; ?></div>
                     <?php endif; ?>
-                    <?php if (($siste_trening['type'] ?? '') === 'kamp' && $siste_trening['motstander']): ?>
-                        – mot <?= h($siste_trening['motstander']) ?>
+                    <?php if ($er_kamp && $akt['motstander']): ?>
+                    <div style="color:var(--gra-700);font-size:0.9rem;margin-top:0.15rem">vs. <?= h($akt['motstander']) ?></div>
                     <?php endif; ?>
-                </p>
-                <div class="knapp-rad">
-                    <a href="<?= url(($siste_trening['type'] ?? 'trening') === 'kamp' ? 'rekker/kamper' : 'rekker') ?>" class="knapp knapp--primaer">
-                        <?= ($siste_trening['type'] ?? 'trening') === 'kamp' ? 'Kamper' : 'Treningsoversikt' ?>
-                    </a>
+                    <div style="color:var(--gra-500);font-size:0.8rem;margin-top:0.25rem"><?= (int)$akt['antall_deltakere'] ?> <?= $er_neste ? 'påmeldt' : 'deltakere' ?></div>
+                    <div class="knapp-rad" style="margin-top:0.75rem">
+                        <?php if ($er_neste): ?>
+                            <?php if ($akt['har_rekker']): ?>
+                                <a href="<?= $rediger_url ?>" class="knapp knapp--sekunder knapp--liten">Rediger rekker</a>
+                            <?php else: ?>
+                                <a href="<?= $rediger_url ?>" class="knapp knapp--primaer knapp--liten">Sett opp rekker</a>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <?php if ($akt['har_rekker']): ?>
+                                <a href="<?= url('rekker/vis') . '?trening_id=' . $akt['id'] ?>" class="knapp knapp--sekunder knapp--liten">Vis rekker</a>
+                            <?php else: ?>
+                                <a href="<?= $akt_url ?>" class="knapp knapp--sekunder knapp--liten">Se oversikt</a>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
                 </div>
+                <?php endforeach; ?>
             </div>
             <?php endif; ?>
 
+            <!-- Hurtiglenker: Ny trening + Ny kamp på egen rad, resten under -->
             <div class="kort" style="margin-top:1.5rem">
                 <div class="kort__tittel">Hurtiglenker</div>
+                <div class="knapp-rad" style="margin-bottom:0.5rem">
+                    <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
+                    <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--kamp">+ Ny kamp</a>
+                </div>
                 <div class="knapp-rad">
-                    <a href="<?= url('rekker/ny') ?>" class="knapp knapp--sekunder">Ny trening</a>
-                    <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--sekunder">Ny kamp</a>
-                    <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder">Importer spillere</a>
                     <a href="<?= url('admin/spillere') ?>" class="knapp knapp--sekunder">Spillere</a>
+                    <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder">Importer spillere</a>
                     <?php if (!$er_ny): ?>
                     <a href="<?= url('admin/onboarding') ?>" class="knapp knapp--sekunder">Oppsettsveileder</a>
                     <?php endif; ?>
@@ -127,4 +168,21 @@ require __DIR__ . '/../../includes/header.php';
         </div>
     </div>
 </div>
+<style>
+.statistikk-kort--lenke {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: box-shadow 0.15s, transform 0.1s;
+}
+.statistikk-kort--lenke:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,.12);
+    transform: translateY(-1px);
+    text-decoration: none;
+}
+.statistikk-kort--lenke .statistikk-kort__tall { color: var(--farge-primaer); }
+</style>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

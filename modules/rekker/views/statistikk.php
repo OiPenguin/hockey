@@ -66,12 +66,12 @@ $siste_treninger = $siste_stmt->fetchAll();
 // Spillere per posisjon – lag og gjest separat
 $pos_labels = [
     'keeper'       => 'Keeper',
-    'venstre_wing' => 'V-ving',
-    'hoeyre_wing'  => 'H-ving',
+    'venstre_wing' => 'Venstre wing',
+    'hoeyre_wing'  => 'Høyre wing',
     'senter'       => 'Senter',
-    'venstre_back' => 'V-back',
-    'hoeyre_back'  => 'H-back',
-    ''             => 'Ukjent',
+    'venstre_back' => 'Venstre back',
+    'hoeyre_back'  => 'Høyre back',
+    ''             => '–',
 ];
 $pos_stmt = $pdo->prepare(
     "SELECT COALESCE(ls.posisjon1, '') AS posisjon, ls.spillerstatus, COUNT(*) AS antall
@@ -218,7 +218,7 @@ require __DIR__ . '/../../../includes/header.php';
                             <tr>
                                 <th>#</th>
                                 <th>Spiller</th>
-                                <th>Pos</th>
+                                <th>Posisjon</th>
                                 <th>Treninger</th>
                             </tr>
                         </thead>
@@ -227,7 +227,7 @@ require __DIR__ . '/../../../includes/header.php';
                             <tr>
                                 <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
                                 <td><strong><?= h($s['visningsnavn'] ?: $s['fornavn'] . ' ' . $s['etternavn']) ?></strong></td>
-                                <td style="color:var(--gra-500)"><?= h($s['posisjon1'] ?? '–') ?></td>
+                                <td style="color:var(--gra-500)"><?= h($pos_labels[$s['posisjon1'] ?? ''] ?? ($s['posisjon1'] ?? '–')) ?></td>
                                 <td><strong><?= $s['ant_treninger'] ?></strong></td>
                             </tr>
                             <?php endforeach; ?>

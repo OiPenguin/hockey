@@ -371,10 +371,6 @@ function admin_meny_lenker(): void {
     $lenke('rekker/kampstatistikk', 'Kampstatistikk');
     $seksjon('Spillere');
     $lenke('admin/spillere', 'Spillerliste');
-    $lenke('admin/import',   'Importer');
-    $seksjon('Spond');
-    $lenke('admin/spond-sync', 'Synkroniser');
-    $lenke('admin/spond',      'Konfigurasjon');
     $seksjon('Oppsett');
     $lenke('rekker/regler',    'Rekke-regler');
     $lenke('admin/steder',     'Treningssteder');
@@ -382,8 +378,11 @@ function admin_meny_lenker(): void {
     $lenke('admin/onboarding', 'Kom i gang');
     $seksjon('Konto');
     $lenke('min-profil', 'Min profil');
+    $seksjon('System');
+    $lenke('admin/import',      'Importer spillere');
+    $lenke('admin/spond-sync',  'Spond-synkronisering');
+    $lenke('admin/spond',       'Spond-konfigurasjon');
     if (har_rolle(3)) {
-        $seksjon('System');
         $lenke('admin/brukere',       'Adminbrukere');
         $lenke('admin/lag',           'Lag');
         $lenke('admin/innstillinger', 'Innstillinger');

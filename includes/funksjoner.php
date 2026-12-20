@@ -362,18 +362,17 @@ function admin_meny_lenker(): void {
         echo '<div class="admin-sidemeny__seksjon">' . h($tittel) . '</div>';
     };
 
-    $lenke('admin/spond-aktiviteter', 'Aktiviteter');
-    $seksjon('Treninger');
+    $seksjon('Aktiviteter');
+    $lenke('admin/spond-aktiviteter', 'Spond-aktiviteter');
     $lenke('rekker',            'Treningsliste');
+    $lenke('rekker/kamper',    'Kampliste');
     $lenke('rekker/statistikk', 'Statistikk');
-    $seksjon('Kamper');
-    $lenke('rekker/kamper',         'Kampliste');
-    $lenke('rekker/kampstatistikk', 'Kampstatistikk');
     $seksjon('Spillere');
     $lenke('admin/spillere', 'Spillerliste');
     $seksjon('Oppsett');
     $lenke('rekker/regler',    'Rekke-regler');
     $lenke('admin/steder',     'Treningssteder');
+    $lenke('admin/sesonger',   'Sesonger');
     $lenke('admin/del',        'Del med spillere');
     $seksjon('Konto');
     $lenke('min-profil', 'Min profil');
@@ -390,6 +389,29 @@ function admin_meny_lenker(): void {
         $lenke('admin/migrering',     'Migrering');
         $lenke('admin/hjelp',         'Hjelp / om');
     }
+}
+
+/** Returnerer aktiv sesong for gjeldende lag, eller null. */
+function aktiv_sesong(): ?array {
+    $lag_id = aktiv_lag_id();
+    if (!$lag_id) return null;
+    static $cache = [];
+    if (array_key_exists($lag_id, $cache)) return $cache[$lag_id];
+    try {
+        $stmt = db()->prepare('SELECT * FROM sesonger WHERE lag_id = ? AND aktiv = 1 LIMIT 1');
+        $stmt->execute([$lag_id]);
+        $cache[$lag_id] = $stmt->fetch() ?: null;
+    } catch (Exception $e) {
+        $cache[$lag_id] = null;
+    }
+    return $cache[$lag_id];
+}
+
+/** Returnerer dato-filter for SQL-spørringer basert på valgt sesong.
+ *  Returnerer ['AND t.dato BETWEEN ? AND ?', [$fra, $til]] eller ['', []] */
+function sesong_dato_filter(?array $sesong, string $alias = 't'): array {
+    if (!$sesong) return ['', []];
+    return ["AND {$alias}.dato BETWEEN ? AND ?", [$sesong['start_dato'], $sesong['slutt_dato']]];
 }
 
 function dato_tid_no(string $dato): string {

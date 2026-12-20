@@ -235,7 +235,7 @@ body.skuff-aapen { overflow: hidden; }
 .rekke-wrapper { grid-template-columns: 1fr; gap: var(--gap-l); }
 
 @media (max-width: 600px) {
-    .posisjon-rad { grid-template-columns: 1fr 1fr; }
+    .rekke-wrapper:not(.rekke-wrapper--vis) .posisjon-rad { grid-template-columns: 1fr 1fr; }
 }
 
 /* Hjelp: innholdsfortegnelsen skal ikke klebe seg fast over teksten */

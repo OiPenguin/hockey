@@ -110,11 +110,21 @@ $kjernruter = [
     'admin/migrering'  => __DIR__ . '/setup/migrering.php',
     'admin/hjelp'       => __DIR__ . '/views/admin/hjelp.php',
     'admin/onboarding'  => __DIR__ . '/views/admin/onboarding.php',
+    'admin/sesonger'    => __DIR__ . '/views/admin/sesonger.php',
     'min-profil'       => __DIR__ . '/views/min-profil.php',
     'hjelp'            => __DIR__ . '/views/hjelp/index.php',
 ];
 
 $alle_ruter = array_merge($kjernruter, $modulruter);
+
+// Logg sidevisning for innloggede brukere (hopper over støyruter)
+$_logg_skip = ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'manifest.json'];
+if (er_innlogget() && !in_array($rute, $_logg_skip, true) && isset($alle_ruter[$rute])) {
+    try {
+        db()->prepare('INSERT INTO sidevisninger (lag_id, bruker_id, rute) VALUES (?, ?, ?)')
+            ->execute([aktiv_lag_id() ?: null, ($_SESSION['bruker_id'] ?? null), $rute]);
+    } catch (Exception $_e) {}
+}
 
 if (isset($alle_ruter[$rute]) && file_exists($alle_ruter[$rute])) {
     require $alle_ruter[$rute];

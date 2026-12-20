@@ -154,6 +154,18 @@ Klassen `RekkeAlgoritme::generer(array $spillere, array $opsjoner)`:
 
 ---
 
+## Absolutt regel: ingen sideveis skrolling
+
+**Siden skal ALDRI scrolle sideveis — verken på mobil eller desktop.**
+
+- `body { overflow-x: clip; }` er alltid satt i `main.css`. Fjern det aldri.
+- Tabeller pakkes alltid i `.tabell-wrapper` (har `overflow-x: auto` og scroller innvendig).
+- Grid-barn og flex-barn trenger alltid `min-width: 0` for å kunne krympe.
+- Elementer med fast bredde (`min-width`, `width`) som er brede nok til å sprenge layouten, må unngås.
+- Test alltid at siden ikke har horisontal scrollbar etter endringer i layout.
+
+---
+
 ## PC og mobil (1.3.0)
 
 - Tre stilark lastes i `includes/header.php`: `main.css` (felles), `pc.css` og `mobil.css` (med `media`-attributt). Grensen er 768px. Legg mobilregler i `mobil.css`, ikke som `@media` i `main.css`.

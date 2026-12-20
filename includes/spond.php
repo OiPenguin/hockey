@@ -131,6 +131,8 @@ class SpondKlient
         if ($metode === 'POST') {
             curl_setopt($ch, CURLOPT_POST, true);
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+        } elseif ($metode === 'DELETE') {
+            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'DELETE');
         }
 
         $raa                 = curl_exec($ch);
@@ -150,6 +152,20 @@ class SpondKlient
             return null;
         }
         return $svar;
+    }
+
+    /** Poster en melding på en Spond-hendelse. Returnerer meldings-ID ved suksess. */
+    public function postMelding(string $hendelsesId, string $tekst): ?string
+    {
+        $svar = $this->kall('POST', "sponds/{$hendelsesId}/messages", ['text' => $tekst]);
+        return $svar['id'] ?? null;
+    }
+
+    /** Sletter en melding på en Spond-hendelse. */
+    public function slettMelding(string $hendelsesId, string $meldingsId): bool
+    {
+        $this->kall('DELETE', "sponds/{$hendelsesId}/messages/{$meldingsId}");
+        return $this->sisteHttpKode >= 200 && $this->sisteHttpKode < 300;
     }
 
     public function harToken(): bool    { return $this->token !== ''; }

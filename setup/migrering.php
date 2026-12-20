@@ -286,6 +286,55 @@ $migreringer = [
             try { $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_treninger_spond_event ON treninger(lag_id, spond_event_id) WHERE spond_event_id IS NOT NULL"); } catch (Exception $e) {}
         }
     ],
+    '1.5.0' => [
+        'Sesonger: sesong-tabell med start/slutt per lag, seed 2026/27',
+        function(HockeyDb $pdo): void {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS sesonger (
+                    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                    lag_id     INTEGER NOT NULL REFERENCES lag(id) ON DELETE CASCADE,
+                    navn       TEXT    NOT NULL,
+                    start_dato TEXT    NOT NULL,
+                    slutt_dato TEXT    NOT NULL,
+                    aktiv      INTEGER NOT NULL DEFAULT 0,
+                    opprettet  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+            ");
+            try { $pdo->exec("CREATE INDEX IF NOT EXISTS idx_sesonger_lag ON sesonger(lag_id)"); } catch (Exception $e) {}
+            // Seed 2026/27-sesong for alle eksisterende aktive lag
+            $lag_stmt = $pdo->prepare('SELECT id FROM lag WHERE aktiv = 1');
+            $lag_stmt->execute();
+            $ins = $pdo->prepare(
+                'INSERT OR IGNORE INTO sesonger (lag_id, navn, start_dato, slutt_dato, aktiv)
+                 VALUES (?, ?, ?, ?, 1)'
+            );
+            foreach ($lag_stmt->fetchAll() as $lag) {
+                $ins->execute([$lag['id'], '2026/27', '2026-08-01', '2027-05-31']);
+            }
+        }
+    ],
+    '1.5.1' => [
+        'Sidevisninger: logg-tabell for bruks- og besøksstatistikk',
+        function(HockeyDb $pdo): void {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS sidevisninger (
+                    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+                    lag_id    INTEGER,
+                    bruker_id INTEGER,
+                    rute      TEXT NOT NULL,
+                    tidspunkt TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+            ");
+            try { $pdo->exec("CREATE INDEX IF NOT EXISTS idx_sidevisninger_lag ON sidevisninger(lag_id, tidspunkt)"); } catch (Exception $e) {}
+            try { $pdo->exec("CREATE INDEX IF NOT EXISTS idx_sidevisninger_tid ON sidevisninger(tidspunkt)"); } catch (Exception $e) {}
+        }
+    ],
+    '1.5.2' => [
+        'Spond-rekker-deling: spond_rekker_message_id på treninger',
+        function(HockeyDb $pdo): void {
+            try { $pdo->exec("ALTER TABLE treninger ADD COLUMN spond_rekker_message_id TEXT DEFAULT NULL"); } catch (Exception $e) {}
+        }
+    ],
 ];
 
 $pdo        = db();

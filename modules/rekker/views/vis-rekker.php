@@ -5,22 +5,14 @@ $pdo        = db();
 $team_id    = aktiv_lag_id();
 $trening_id = (int)($_GET['trening_id'] ?? 0);
 
-// Tillat offentlig tilgang med gyldig token
-$offentlig = $trening_id
-    && isset($_GET['t'])
-    && hash_equals(offentlig_treningstoken($trening_id), (string)$_GET['t']);
-
-if (!$offentlig) {
-    krev_rolle(1);
-}
-
+// Offentlig side — ingen innlogging kreves
 if (!$trening_id) {
-    flash_sett('feil', 'Ingen trenings-ID oppgitt.');
-    redirect('rekker');
+    http_response_code(404);
+    die('Trenings-ID mangler.');
 }
 
 require_once __DIR__ . '/../includes/resultat.php';
-$kan_redigere = !$offentlig && har_rolle(2);
+$kan_redigere = har_rolle(2);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'resultat' && $kan_redigere) {
     csrf_verifiser();
@@ -123,17 +115,28 @@ require __DIR__ . '/../../../includes/header.php';
             <?php if ($kopi_tekst): ?>
                 <button class="knapp knapp--sekunder" data-kopier-knapp>📋 Kopier rekker</button>
             <?php endif; ?>
-            <?php if (er_innlogget()): ?>
-                <?php $del_url = url('rekker/vis') . '?trening_id=' . $trening_id . '&t=' . offentlig_treningstoken($trening_id); ?>
-                <button class="knapp knapp--sekunder" id="del-lenke-knapp"
-                        onclick="navigator.clipboard.writeText('<?= h($del_url) ?>');this.textContent='Lenke kopiert!'">
-                    Del lenke
-                </button>
-            <?php endif; ?>
-            <?php if (!$offentlig): ?>
+            <?php
+            $del_url = rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '/rekker/vis?trening_id=' . $trening_id;
+            ?>
+            <button class="knapp knapp--sekunder" id="del-lenke-knapp"
+                    onclick="navigator.clipboard.writeText(<?= json_encode($del_url) ?>).then(()=>{this.textContent='✓ Lenke kopiert!';setTimeout(()=>{this.textContent='Del lenke'},2000)})">
+                Del lenke
+            </button>
             <?php if ($kan_redigere): ?>
             <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--sekunder">Rediger</a>
+            <?php if ($result && $trening['spond_event_id'] && innstilling('spond_epost', '')): ?>
+            <form method="post" action="<?= url('rekker/spond-del') ?>" style="display:inline">
+                <?= csrf_felt() ?>
+                <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+                <button type="submit" class="knapp knapp--sekunder"
+                        onclick="return confirm('Send rekker-lenke som melding i Spond-hendelsen?')"
+                        <?= $trening['spond_rekker_message_id'] ? 'title="Erstatter tidligere sendt melding"' : '' ?>>
+                    📣 <?= $trening['spond_rekker_message_id'] ? 'Oppdater i Spond' : 'Del i Spond' ?>
+                </button>
+            </form>
             <?php endif; ?>
+            <?php endif; ?>
+            <?php if (er_innlogget()): ?>
             <button class="knapp knapp--sekunder" onclick="window.print()">🖨 Skriv ut</button>
             <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
             <?php endif; ?>
@@ -148,7 +151,7 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     <?php else: ?>
 
-    <div class="rekke-wrapper">
+    <div class="rekke-wrapper rekke-wrapper--vis">
         <?php foreach ($result['lag'] as $lag): ?>
         <div class="lag-kolonne">
             <div class="lag-header">

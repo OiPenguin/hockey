@@ -154,6 +154,17 @@ Klassen `RekkeAlgoritme::generer(array $spillere, array $opsjoner)`:
 
 ---
 
+## Absolutt designprinsipp: superadmin fasiliterer alt
+
+**Ordinære admin-brukere skal aldri trenge servertilgang, teknisk kompetanse eller manuell konfigurasjon for å bruke applikasjonen.**
+
+- Superadmin setter opp alt én gang — cron-jobber, Spond-integrasjon, tokens, nye lag — og det virker automatisk for alle lag, inkludert lag som legges til senere.
+- Cron-løsninger skal alltid gå på tvers av alle aktive lag (én URL, én token), ikke per-lag-URL som admin må sette opp manuelt.
+- Admin skal aldri behøve å gå til tredjeparts-tjenester (cron-job.org, server, SSH) for å ta i bruk funksjonalitet.
+- Ny funksjonalitet som krever oppsett, skal bygges slik at superadmin gjør det én gang og alle lag arver det automatisk.
+
+---
+
 ## Absolutt regel: ingen sideveis skrolling
 
 **Siden skal ALDRI scrolle sideveis — verken på mobil eller desktop.**

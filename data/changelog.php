@@ -9,6 +9,39 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.4.4 (20.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Hjelp: seksjonstittel alltid synlig i den faste navigasjonsmenyen når man scroller</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.4.3 (20.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Rekke-algoritme: beste keeper veksler nå mellom Lag A og Lag B basert på seed — eliminerer systematisk Lag A-bias i nivåbalansen</li>
+            <li>Rekke-algoritme test: viser keepernivå per lag og signed nivådifferanse med fargemerking</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.4.2 (20.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Rekker: lagnavn som var satt da rekken ble generert vises i stedet for gjeldende innstillinger (ikke-retroaktivt)</li>
+            <li>Superadmin: ny testside for rekke-algoritmen kjører 50 iterasjoner og rapporterer nivåbalanse, medspiller- og posisjonsdekning</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.4.1 (20.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Adminbrukere: tilgjengelig for alle admins (ikke bare superadmin). Lag-admin ser kun brukere i eget lag</li>
+            <li>Hjelp / om: tilgjengelig for alle admins (ikke bare superadmin)</li>
+            <li>Spond-meny: Spond-synkronisering fjernet som eget menyvalg. Spond-integrasjon samler konfigurasjonen</li>
+            <li>Min profil: passord-manager-ikoner (native og tredjepart) skjules på passordfeltet</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.4.0 (20.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Aktivitetslisten slår nå sammen treninger og kamper i én oversikt med typebadge</li>
@@ -453,38 +486,53 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <div class="kort" style="margin-bottom:1.5rem">
-        <div class="kort__tittel">v0.5.0</div>
+        <div class="kort__tittel">v0.5.0 (07.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
-            <li>Stabilisering og bugfikser</li>
+            <li>Stabilisering og bugfikser før multilag-arkitektur</li>
+            <li>PWA-støtte: app kan installeres på mobil som progressiv nettapp</li>
+            <li>«Del med spillere»-side for offentlig rekkelenke</li>
         </ul>
     </div>
 
     <div class="kort" style="margin-bottom:1.5rem">
-        <div class="kort__tittel">v0.4.0</div>
+        <div class="kort__tittel">v0.4.0 (06.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
-            <li>Spillerstatus utvidet: passiv, lagledelse</li>
-            <li>bruker_id-kobling mellom spiller og brukerkonto</li>
+            <li>Spillerstatus utvidet: passiv og lagledelse som egne statustyper</li>
+            <li>bruker_id-kobling mellom spiller og brukerkonto (koble profil til pålogging)</li>
         </ul>
     </div>
 
     <div class="kort" style="margin-bottom:1.5rem">
-        <div class="kort__tittel">v0.3.0</div>
+        <div class="kort__tittel">v0.3.2 (06.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
-            <li>SQLite (erstatter MySQL, blokkert av CageFS)</li>
+            <li>SQLite3-klassen erstatter PDO (pdo_sqlite ikke tilgjengelig på serveren)</li>
         </ul>
     </div>
 
     <div class="kort" style="margin-bottom:1.5rem">
-        <div class="kort__tittel">v0.2.0</div>
+        <div class="kort__tittel">v0.3.0 (05.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
-            <li>Auth: husk meg (90 dager), passord-reset, engangskode</li>
+            <li>Database byttet fra MySQL til SQLite — MySQL blokkert av CageFS-isolasjonen på serveren</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v0.2.0 (05.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>«Husk meg»: innlogget i 90 dager via sikker cookie</li>
+            <li>Passord-reset via e-post (token med 30 minutters gyldighet)</li>
+            <li>Engangskode (OTP): logg inn med 6-sifret kode sendt på e-post</li>
+            <li>Bruker-rollen (rolle=1): kan se treningsliste og rekker, men ikke redigere</li>
+            <li>Treningsstatistikk: oppmøteoversikt per spiller</li>
         </ul>
     </div>
 
     <div class="kort">
-        <div class="kort__tittel">v0.1.0</div>
+        <div class="kort__tittel">v0.1.0 (04.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
-            <li>Første versjon: spillere, treninger, rekker, rollesystem</li>
+            <li>Første versjon: spillere med nivå og posisjoner, treningsoversikt, rekke-generering, rollesystem</li>
+            <li>Rekke-algoritme: snake-draft med nivåbalansering mellom to lag</li>
+            <li>Superadmin og admin-roller, innstillinger per lag</li>
         </ul>
     </div>
 </div>

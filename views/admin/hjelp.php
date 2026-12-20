@@ -31,6 +31,7 @@ require __DIR__ . '/../../includes/header.php';
 
                 <!-- Hjelp-navigasjon -->
                 <nav style="position:sticky;top:5.5rem">
+                    <div style="font-weight:700;font-size:0.9rem;color:var(--gra-800);padding:0 0.75rem 0.5rem;margin-bottom:0.3rem;border-bottom:1px solid var(--gra-200)">Hjelp og om</div>
                     <?php foreach ($seksjoner as $slug => $navn): ?>
                         <a href="?rute=<?= urlencode(trim($_GET['rute'] ?? 'admin/hjelp', '/')) ?>&s=<?= $slug ?>"
                            style="display:block;padding:0.45rem 0.75rem;border-radius:4px;font-size:0.9rem;text-decoration:none;margin-bottom:0.2rem;<?= $seksjon === $slug ? 'background:var(--gra-100);font-weight:600;color:var(--farge-primaer)' : 'color:var(--gra-600)' ?>">
@@ -334,6 +335,22 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.4.4', '20.12.2026', [
+                            'Hjelp: seksjonstittel alltid synlig i den faste navigasjonsmenyen når man scroller',
+                        ]],
+                        ['v1.4.3', '20.12.2026', [
+                            'Rekke-algoritme: beste keeper veksler mellom Lag A og Lag B basert på seed — eliminerer systematisk Lag A-bias',
+                            'Rekke-algoritme test: viser keepernivå per lag og signed nivådifferanse',
+                        ]],
+                        ['v1.4.2', '20.12.2026', [
+                            'Rekker: viser lagnavn fra da rekken ble generert, ikke alltid gjeldende innstillinger',
+                            'Superadmin: testside for rekke-algoritmen (50 iterasjoner, balanse- og medspillermål)',
+                        ]],
+                        ['v1.4.1', '20.12.2026', [
+                            'Adminbrukere: tilgjengelig for alle admins. Lag-admin ser kun eget lag',
+                            'Spond-meny: samlet under Spond-integrasjon',
+                            'Min profil: passord-manager-ikoner skjules på passordfeltet',
+                        ]],
                         ['v1.4.0', '20.12.2026', [
                             'Aktivitetslisten slår nå sammen treninger og kamper i én oversikt med typebadge',
                             'Statistikk: spillere med 0 deltakelse vises ikke i oppmøtelister og grafer',

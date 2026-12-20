@@ -149,7 +149,7 @@ require __DIR__ . '/../../includes/header.php';
                             </td></tr>
                         <?php endif; ?>
                         <?php foreach ($spillere as $s): ?>
-                            <tr class="<?= !$s['aktiv'] ? 'rad--inaktiv' : '' ?>">
+                            <tr class="<?= !$s['aktiv'] ? 'rad--inaktiv' : '' ?>" data-navn="<?= h(mb_strtolower($s['etternavn'] . ' ' . $s['fornavn'])) ?>">
                                 <td style="min-width:160px;white-space:nowrap">
                                     <span class="spiller-navn">
                                         <strong><?= h($s['etternavn']) ?></strong>, <?= h($s['fornavn']) ?>
@@ -282,18 +282,27 @@ require __DIR__ . '/../../includes/header.php';
     vertical-align: middle;
 }
 .spiller-toggle-aktiv:hover { color: var(--gra-600); }
-.spiller-actions { display:flex; align-items:center; gap:0.5rem; margin-top:0.1rem; }
-.spiller-rediger-lenke { font-size:0.65rem; color:var(--farge-primaer); text-decoration:underline; }
-.spiller-rediger-lenke:hover { color:var(--farge-primaer-mork); text-decoration:none; }
+.spiller-actions { display:flex; align-items:center; gap:0.5rem; margin-top:0.2rem; }
+.spiller-rediger-lenke {
+    display:inline-block;
+    font-size:0.75rem;
+    padding:0.1rem 0.5rem;
+    border:1px solid var(--farge-primaer);
+    border-radius:var(--radius-s);
+    color:var(--farge-primaer);
+    text-decoration:none;
+    line-height:1.6;
+    white-space:nowrap;
+}
+.spiller-rediger-lenke:hover { background:var(--farge-primaer); color:#fff; text-decoration:none; }
 .rad--inaktiv td { opacity: 0.55; }
 .tabell td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
 </style>
 <script>
 document.getElementById('spiller-sok').addEventListener('input', function() {
     const q = this.value.toLowerCase().trim();
-    document.querySelectorAll('.tabell tbody tr').forEach(tr => {
-        const navn = tr.querySelector('td:first-child')?.textContent?.toLowerCase() || '';
-        tr.style.display = !q || navn.includes(q) ? '' : 'none';
+    document.querySelectorAll('.tabell tbody tr[data-navn]').forEach(tr => {
+        tr.style.display = !q || tr.dataset.navn.includes(q) ? '' : 'none';
     });
 });
 </script>

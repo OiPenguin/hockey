@@ -335,6 +335,23 @@ $migreringer = [
             try { $pdo->exec("ALTER TABLE treninger ADD COLUMN spond_rekker_message_id TEXT DEFAULT NULL"); } catch (Exception $e) {}
         }
     ],
+    '1.6.0' => [
+        'Lærende system: rekkers_historikk-tabell for lagrotasjon mellom treninger',
+        function(HockeyDb $pdo): void {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS rekkers_historikk (
+                    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                    lag_id     INTEGER NOT NULL,
+                    trening_id INTEGER NOT NULL,
+                    spiller_id INTEGER NOT NULL,
+                    team_nr    INTEGER NOT NULL,
+                    opprettet  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+                    UNIQUE(lag_id, trening_id, spiller_id)
+                )
+            ");
+            try { $pdo->exec("CREATE INDEX IF NOT EXISTS idx_rekk_hist_lag ON rekkers_historikk(lag_id, spiller_id)"); } catch (Exception $e) {}
+        }
+    ],
 ];
 
 $pdo        = db();

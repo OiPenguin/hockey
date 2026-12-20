@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.5.0 (20.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Lærende rekke-system: algoritmen roterer automatisk spillere mellom lagene basert på historikk fra tidligere treninger</li>
+            <li>Spond auto-import: cron-endepunkt for automatisk import av Spond-hendelser som treninger (uten manuell handling)</li>
+            <li>Automatisk rekke-generering: cron-endepunkt genererer rekker for treninger som starter innen et konfigurerbart tidsrom</li>
+            <li>Innstillinger: cron-token med kopierbare URL-er for oppsett i cron-job.org</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.4.4 (20.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Hjelp: seksjonstittel alltid synlig i den faste navigasjonsmenyen når man scroller</li>

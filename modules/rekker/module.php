@@ -28,5 +28,6 @@ return [
         'rekker/kamp-maal'       => $modulmappe . '/views/kamp-maal.php',
         'rekker/kampstatistikk'  => $modulmappe . '/views/kampstatistikk.php',
         'rekker/spond-del'       => $modulmappe . '/views/spond-del.php',
+        'api/rekker-cron'        => $modulmappe . '/views/rekker-cron.php',
     ],
 ];

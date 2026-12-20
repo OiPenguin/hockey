@@ -367,7 +367,8 @@ function admin_meny_lenker(): void {
     $lenke('rekker',            'Aktiviteter');
     $lenke('rekker/statistikk', 'Statistikk');
     $seksjon('Spillere');
-    $lenke('admin/spillere', 'Spillerliste');
+    $lenke('admin/spillere',              'Spillerliste');
+    $lenke('admin/spillere/auto-passiv', 'Sett inaktive passive');
     $seksjon('Oppsett');
     $lenke('rekker/regler',    'Rekke-regler');
     $lenke('admin/steder',     'Steder');
@@ -378,8 +379,9 @@ function admin_meny_lenker(): void {
     $seksjon('System');
     $lenke('admin/import',      'Importer spillere');
     $lenke('admin/spond',       'Spond-integrasjon');
-    $lenke('admin/brukere',     'Adminbrukere');
-    $lenke('admin/hjelp',       'Hjelp / om');
+    $lenke('admin/brukere',       'Adminbrukere');
+    $lenke('admin/bruksstatistikk', 'Bruksstatistikk');
+    $lenke('admin/hjelp',         'Hjelp / om');
     if (har_rolle(3)) {
         $lenke('admin/lag',           'Lag');
         $lenke('admin/innstillinger', 'Innstillinger');

@@ -62,4 +62,29 @@ for ($lag = 1; $lag <= 2; $lag++) {
     }
 }
 
+// Lagre historikk for lærende system
+try {
+    $lag_id_hist = aktiv_lag_id();
+    $pdo->prepare('DELETE FROM rekkers_historikk WHERE lag_id = ? AND trening_id = ?')
+        ->execute([$lag_id_hist, $trening_id]);
+
+    $hist_stmt = $pdo->prepare(
+        'INSERT OR IGNORE INTO rekkers_historikk (lag_id, trening_id, spiller_id, team_nr) VALUES (?, ?, ?, ?)'
+    );
+    $spillerpos_all = ['keeper', 'venstre_back', 'hoeyre_back', 'venstre_wing', 'senter', 'hoeyre_wing'];
+    for ($lag = 1; $lag <= 2; $lag++) {
+        $team_spillere = [];
+        for ($rekke = 1; $rekke <= 4; $rekke++) {
+            foreach ($spillerpos_all as $pos) {
+                $key = $pos === 'keeper' ? "lag{$lag}_keeper" : "lag{$lag}_rekke{$rekke}_{$pos}";
+                $sp_id = (int)($_POST[$key] ?? 0) ?: null;
+                if ($sp_id) $team_spillere[] = $sp_id;
+            }
+        }
+        foreach (array_unique($team_spillere) as $sp_id) {
+            $hist_stmt->execute([$lag_id_hist, $trening_id, $sp_id, $lag]);
+        }
+    }
+} catch (Exception $_e) {}
+
 redirect('rekker/rediger?trening_id=' . $trening_id);

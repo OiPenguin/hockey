@@ -275,11 +275,32 @@ if (!empty($lagrede_rekker)) {
         }
     }
 } elseif (!empty($deltakere) && !$vis_tom) {
+    // Last historikk for lærende system (siste 15 treninger)
+    $historikk = [];
+    try {
+        $hist_stmt = $pdo->prepare("
+            SELECT spiller_id,
+                   SUM(CASE WHEN team_nr = 1 THEN 1 ELSE 0 END) AS t1,
+                   SUM(CASE WHEN team_nr = 2 THEN 1 ELSE 0 END) AS t2
+            FROM rekkers_historikk
+            WHERE lag_id = ? AND trening_id IN (
+                SELECT DISTINCT trening_id FROM rekkers_historikk WHERE lag_id = ?
+                ORDER BY trening_id DESC LIMIT 15
+            )
+            GROUP BY spiller_id
+        ");
+        $hist_stmt->execute([$lag_id, $lag_id]);
+        foreach ($hist_stmt->fetchAll() as $h) {
+            $historikk[(int)$h['spiller_id']] = ['t1' => (int)$h['t1'], 't2' => (int)$h['t2']];
+        }
+    } catch (Exception $_e) {}
+
     // Generer automatisk fra deltakerlisten (med valgfri tilfeldig seed)
     $result = RekkeAlgoritme::generer($deltakere, [
         'lag_a_navn' => $lag_a_navn,
         'lag_b_navn' => $lag_b_navn,
         'seed'       => (int)($_GET['seed'] ?? 0),
+        'historikk'  => $historikk,
     ]);
 } else {
     $result = ['lag' => [

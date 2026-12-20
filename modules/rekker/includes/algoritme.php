@@ -27,6 +27,7 @@ class RekkeAlgoritme {
         $lag_a_navn = $opsjoner['lag_a_navn'] ?? 'Lag A';
         $lag_b_navn = $opsjoner['lag_b_navn'] ?? 'Lag B';
         $seed       = (int)($opsjoner['seed'] ?? 0);
+        $historikk  = $opsjoner['historikk'] ?? []; // spiller_id => ['t1' => n, 't2' => n]
 
         // ── Steg 1: Skille ut keepere ────────────────────────────────────────
         $keepere  = [];
@@ -70,6 +71,11 @@ class RekkeAlgoritme {
         // Fordel etter snaking (1→A, 2→B, 3→B, 4→A, 5→A, 6→B, ...)
         // Men: forsøk å respektere foretrukne medspillere
         [$lag_a_spillere, $lag_b_spillere] = self::fordel_spillere($felt, $slots_a['totalt'], $slots_b['totalt'], $opsjoner['start_lag'] ?? 'a');
+
+        // Lærende system: bytt spillere mellom lag for å rotere sammensetningen
+        if (!empty($historikk)) {
+            [$lag_a_spillere, $lag_b_spillere] = self::roter_lag($lag_a_spillere, $lag_b_spillere, $historikk);
+        }
 
         // ── Steg 4: Bygg rekkestruktur for hvert lag ─────────────────────────
         $rekker_a = self::bygg_rekker($lag_a_spillere, $slots_a, $keeper_a);
@@ -363,6 +369,42 @@ class RekkeAlgoritme {
 
         // Konverter til liste [1 => [...], 2 => [...]]
         return $rekker;
+    }
+
+    /**
+     * Lærende system: bytt spillere mellom lagene for å motvirke at samme spillere
+     * alltid ender på samme lag. Bytter kun spillere med likt nivå (±1).
+     * Terskel: minst 3 treninger i historikk og imbalanse > 40 % av totalt.
+     */
+    private static function roter_lag(array $lag_a, array $lag_b, array $historikk): array {
+        $terskel = 0.4;
+
+        for ($i = 0; $i < count($lag_a); $i++) {
+            $sa = $lag_a[$i];
+            $hist_a = $historikk[$sa['id']] ?? ['t1' => 0, 't2' => 0];
+            $tot_a  = $hist_a['t1'] + $hist_a['t2'];
+            if ($tot_a < 3) continue;
+            $imb_a = ($hist_a['t1'] - $hist_a['t2']) / $tot_a;
+            if ($imb_a < $terskel) continue; // ikke skjevt nok mot t1
+
+            for ($j = 0; $j < count($lag_b); $j++) {
+                $sb = $lag_b[$j];
+                if (abs(($sa['nivaa'] ?? 5) - ($sb['nivaa'] ?? 5)) > 1) continue;
+
+                $hist_b = $historikk[$sb['id']] ?? ['t1' => 0, 't2' => 0];
+                $tot_b  = $hist_b['t1'] + $hist_b['t2'];
+                if ($tot_b < 3) continue;
+                $imb_b = ($hist_b['t1'] - $hist_b['t2']) / $tot_b;
+                if ($imb_b > -$terskel) continue; // ikke skjevt nok mot t2
+
+                // Bytt
+                $lag_a[$i] = $sb;
+                $lag_b[$j] = $sa;
+                break;
+            }
+        }
+
+        return [$lag_a, $lag_b];
     }
 
     /**

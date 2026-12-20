@@ -1,6 +1,17 @@
 <?php
 declare(strict_types=1);
 
+// Logg sidevisning for innloggede brukere
+if (er_innlogget()) {
+    $bruker_obj = innlogget_bruker();
+    try {
+        $sv = db()->prepare(
+            "INSERT INTO sidevisninger (lag_id, bruker_id, rute) VALUES (?, ?, ?)"
+        );
+        $sv->execute([aktiv_lag_id() ?: null, $bruker_obj['id'] ?? null, aktiv_rute()]);
+    } catch (Exception $e) { /* tabell finnes ikke ennå – ignorer */ }
+}
+
 $_sitenavn = innstilling('sitenavn', 'Hockey-app');
 $_slogan   = innstilling('slogan', '');
 $_sidetittel = isset($sidetittel) ? h($sidetittel) . ' – ' . h($_sitenavn) : h($_sitenavn);

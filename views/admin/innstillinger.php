@@ -16,6 +16,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['handling'] ?? '', 
     redirect('admin/innstillinger');
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'generer_cron_token') {
+    csrf_verifiser();
+    $nytt_token = bin2hex(random_bytes(16));
+    innstilling_sett('cron_token', $nytt_token);
+    flash_sett('ok', 'Nytt cron-token generert. Oppdater eventuelle cron-job.org-oppgaver med den nye URL-en.');
+    redirect('admin/innstillinger');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'opcache') {
     csrf_verifiser();
     if (function_exists('opcache_reset')) {
@@ -165,6 +173,54 @@ require __DIR__ . '/../../includes/header.php';
                     <button type="submit" class="knapp knapp--primaer">Lagre innstillinger</button>
                 </div>
             </form>
+
+            <?php
+            $cron_token = innstilling('cron_token', '');
+            $lag_slug   = aktiv_lag()['slug'] ?? '';
+            $base_url   = rtrim(APP_URL, '/') . '/' . $lag_slug;
+            ?>
+            <div class="kort" style="margin-top:var(--gap-l)">
+                <h2 style="font-size:1rem;font-weight:600;margin-bottom:0.5rem">Automatisering (cron)</h2>
+                <p style="font-size:0.9rem;color:var(--gra-600);margin-bottom:1rem">
+                    Generer et token for å aktivere automatisk Spond-import og rekke-generering via cron-job.org.
+                </p>
+                <?php if ($cron_token): ?>
+                <div class="felt" style="margin-bottom:1rem">
+                    <label>Spond auto-import (Spond → treninger)</label>
+                    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+                        <input type="text" readonly
+                               value="<?= h("{$base_url}/api/spond-cron?token={$cron_token}") ?>"
+                               style="flex:1 1 320px;font-family:var(--font-mono);font-size:0.78rem;background:var(--gra-50)"
+                               onclick="this.select()">
+                        <button type="button" class="knapp knapp--sekunder knapp--liten"
+                                onclick="navigator.clipboard.writeText(this.previousElementSibling.value).then(()=>{this.textContent='✓ Kopiert';setTimeout(()=>{this.textContent='Kopier'},2000)})">Kopier</button>
+                    </div>
+                    <div class="hint">Kjøres daglig, f.eks. kl. 07:00. Importerer Spond-hendelser automatisk som treninger.</div>
+                </div>
+                <div class="felt" style="margin-bottom:1rem">
+                    <label>Automatisk rekke-generering</label>
+                    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+                        <input type="text" readonly
+                               value="<?= h("{$base_url}/api/rekker-cron?token={$cron_token}&timer_forut=1") ?>"
+                               style="flex:1 1 320px;font-family:var(--font-mono);font-size:0.78rem;background:var(--gra-50)"
+                               onclick="this.select()">
+                        <button type="button" class="knapp knapp--sekunder knapp--liten"
+                                onclick="navigator.clipboard.writeText(this.previousElementSibling.value).then(()=>{this.textContent='✓ Kopiert';setTimeout(()=>{this.textContent='Kopier'},2000)})">Kopier</button>
+                    </div>
+                    <div class="hint">Kjøres hvert minutt eller hvert kvarter. Genererer rekker for treninger som starter innen <code>timer_forut</code> timer (her: 1 time). Bruk f.eks. <code>timer_forut=24</code> for én dag i forveien.</div>
+                </div>
+                <?php else: ?>
+                <p style="color:var(--gra-500);font-size:0.875rem;margin-bottom:1rem">Ingen cron-token generert ennå.</p>
+                <?php endif; ?>
+                <form method="POST" style="display:inline">
+                    <?= csrf_felt() ?>
+                    <input type="hidden" name="handling" value="generer_cron_token">
+                    <button type="submit" class="knapp knapp--sekunder"
+                            onclick="return confirm('<?= $cron_token ? 'Generere nytt token? Eksisterende cron-job.org-oppgaver slutter å virke og må oppdateres.' : 'Generer cron-token?' ?>')">
+                        <?= $cron_token ? 'Rull token' : 'Generer token' ?>
+                    </button>
+                </form>
+            </div>
 
             <div class="kort" style="margin-top:var(--gap-l)">
                 <h2 style="font-size:1rem;font-weight:600;margin-bottom:0.5rem">Serverkasse</h2>

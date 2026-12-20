@@ -54,11 +54,13 @@ function beregn_kvalitet(array $result, array $spillere): array {
     $lag = $result['lag'] ?? [];
     $nivaa = [1 => 0, 2 => 0];
     $antall = [1 => 0, 2 => 0];
+    $keeper_niv = [1 => null, 2 => null];
     $plasserte = [];
 
     foreach ($lag as $l) {
         $lid = (int)$l['lag_id'];
         if ($l['keeper'] ?? null) {
+            $keeper_niv[$lid]  = (int)$l['keeper']['nivaa'];
             $nivaa[$lid]  += (int)$l['keeper']['nivaa'];
             $antall[$lid] += 1;
             $plasserte[]   = (int)$l['keeper']['id'];
@@ -74,10 +76,10 @@ function beregn_kvalitet(array $result, array $spillere): array {
         }
     }
 
-    // Nivåbalanse: differanse i gjennomsnittsnivå
+    // Nivåbalanse: differanse i gjennomsnittsnivå (signed: positiv = A sterkere)
     $snitt_a = $antall[1] > 0 ? $nivaa[1] / $antall[1] : 0;
     $snitt_b = $antall[2] > 0 ? $nivaa[2] / $antall[2] : 0;
-    $niv_diff = round(abs($snitt_a - $snitt_b), 3);
+    $niv_diff = round($snitt_a - $snitt_b, 3);
 
     // Medspilleroppfyllelse
     $krev_med = 0;
@@ -126,12 +128,14 @@ function beregn_kvalitet(array $result, array $spillere): array {
     $pos_pct = $pos_tot > 0 ? round(100 * $pos_ok / $pos_tot, 1) : 0;
 
     return [
-        'niv_diff'  => $niv_diff,
-        'niv_a'     => round($snitt_a, 2),
-        'niv_b'     => round($snitt_b, 2),
-        'med_pct'   => $med_pct,
-        'pos_pct'   => $pos_pct,
-        'ventesone' => count($result['ventesone'] ?? []),
+        'niv_diff'    => $niv_diff,
+        'niv_a'       => round($snitt_a, 2),
+        'niv_b'       => round($snitt_b, 2),
+        'keeper_a'    => $keeper_niv[1],
+        'keeper_b'    => $keeper_niv[2],
+        'med_pct'     => $med_pct,
+        'pos_pct'     => $pos_pct,
+        'ventesone'   => count($result['ventesone'] ?? []),
     ];
 }
 
@@ -194,8 +198,8 @@ require __DIR__ . '/../../includes/header.php';
                         </thead>
                         <tbody>
                             <tr>
-                                <td>Nivåbalanse (diff snitt A–B)</td>
-                                <td style="text-align:right"><strong><?= stat_avg($niv_diff_arr) ?></strong></td>
+                                <td>Nivåbalanse (snitt A – snitt B, signed)</td>
+                                <td style="text-align:right"><strong><?= stat_avg($niv_diff_arr) ?></strong> <span style="color:var(--gra-500);font-size:0.8rem">≈0 = bra</span></td>
                                 <td style="text-align:right"><?= stat_min($niv_diff_arr) ?></td>
                                 <td style="text-align:right"><?= stat_max($niv_diff_arr) ?></td>
                                 <td style="text-align:right"><?= stat_std($niv_diff_arr) ?></td>
@@ -243,9 +247,11 @@ require __DIR__ . '/../../includes/header.php';
                     <thead>
                         <tr>
                             <th>Seed</th>
+                            <th style="text-align:right">Keep.A</th>
+                            <th style="text-align:right">Keep.B</th>
                             <th style="text-align:right">Snitt A</th>
                             <th style="text-align:right">Snitt B</th>
-                            <th style="text-align:right">Diff</th>
+                            <th style="text-align:right">Diff (A–B)</th>
                             <th style="text-align:right">Medspiller %</th>
                             <th style="text-align:right">Posisjon %</th>
                             <th style="text-align:right">Ventesone</th>
@@ -253,12 +259,14 @@ require __DIR__ . '/../../includes/header.php';
                     </thead>
                     <tbody>
                         <?php foreach ($resultater as $seed => $r): ?>
-                        <?php $farge = $r['niv_diff'] < 0.3 ? 'var(--farge-ok-lys,#eafaf1)' : ($r['niv_diff'] < 0.6 ? '' : 'var(--farge-advarsel-lys,#fef9e7)'); ?>
+                        <?php $abs_diff = abs($r['niv_diff']); $farge = $abs_diff < 0.15 ? 'var(--farge-ok-lys,#eafaf1)' : ($abs_diff < 0.4 ? '' : 'var(--farge-advarsel-lys,#fef9e7)'); ?>
                         <tr<?= $farge ? ' style="background:' . $farge . '"' : '' ?>>
                             <td><?= $seed ?></td>
+                            <td style="text-align:right;font-weight:<?= ($r['keeper_a'] ?? 0) > ($r['keeper_b'] ?? 0) ? '700' : '400' ?>"><?= $r['keeper_a'] ?? '–' ?></td>
+                            <td style="text-align:right;font-weight:<?= ($r['keeper_b'] ?? 0) > ($r['keeper_a'] ?? 0) ? '700' : '400' ?>"><?= $r['keeper_b'] ?? '–' ?></td>
                             <td style="text-align:right"><?= $r['niv_a'] ?></td>
                             <td style="text-align:right"><?= $r['niv_b'] ?></td>
-                            <td style="text-align:right"><strong><?= $r['niv_diff'] ?></strong></td>
+                            <td style="text-align:right"><strong><?= $r['niv_diff'] > 0 ? '+' : '' ?><?= $r['niv_diff'] ?></strong></td>
                             <td style="text-align:right"><?= $r['med_pct'] ?>%</td>
                             <td style="text-align:right"><?= $r['pos_pct'] ?>%</td>
                             <td style="text-align:right"><?= $r['ventesone'] ?></td>

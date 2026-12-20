@@ -43,8 +43,14 @@ class RekkeAlgoritme {
         // Sorter keepere etter nivå (høyest først)
         usort($keepere, fn($a, $b) => $b['nivaa'] <=> $a['nivaa']);
 
-        $keeper_a      = $keepere[0] ?? null;
-        $keeper_b      = $keepere[1] ?? null;
+        // Veksle best keeper mellom lagene basert på seed for å unngå systematisk bias
+        if ($seed % 2 === 1 && count($keepere) >= 2) {
+            $keeper_a = $keepere[1];
+            $keeper_b = $keepere[0];
+        } else {
+            $keeper_a = $keepere[0] ?? null;
+            $keeper_b = $keepere[1] ?? null;
+        }
         $ekstra_keepere = array_slice($keepere, 2);
 
         // ── Steg 2: Regn ut rekkestruktur ────────────────────────────────────

@@ -137,11 +137,95 @@ $lagrede_rekker = $lagrede_rekker->fetchAll();
 // Generer rekker automatisk eller bruk lagrede
 $lag_a_navn = innstilling('lag_a_navn', 'Lag A');
 $lag_b_navn = innstilling('lag_b_navn', 'Lag B');
+$lag_navn_map = [1 => $lag_a_navn, 2 => $lag_b_navn];
 
-// Regenerer: slett lagrede rekker og kjør algoritmen på nytt med ny seed
-if (!empty($_GET['regenerer']) && !empty($lagrede_rekker)) {
+$har_lagrede = !empty($lagrede_rekker);
+
+// Regenerer (Reshuffle): slett lagrede rekker og kjør algoritmen på nytt med ny seed
+if (!empty($_GET['regenerer']) && $har_lagrede) {
     $pdo->prepare('DELETE FROM rekker WHERE trening_id = ?')->execute([$trening_id]);
     $lagrede_rekker = [];
+    $har_lagrede = false;
+}
+
+// Juster: behold eksisterende rekker, fjern fraværende spillere, plasser nye
+if (!empty($_GET['juster']) && $har_lagrede && !empty($deltakere)) {
+    $deltaker_ids = array_column($deltakere, null, 'id');
+    $alle_pos = ['keeper', 'venstre_back', 'hoeyre_back', 'venstre_wing', 'senter', 'hoeyre_wing'];
+
+    // Bygg slot-struktur fra lagrede rekker
+    $slots = [];
+    foreach ($lagrede_rekker as $r) {
+        $lnr = (int)$r['lag_id'];
+        $rnr = (int)$r['rekke_nr'];
+        foreach ($alle_pos as $pos) {
+            $slots[$lnr][$rnr][$pos] = (int)$r[$pos] ?: null;
+        }
+    }
+
+    // Fjern spillere som ikke er i deltakerlisten
+    foreach ($slots as $lnr => &$rekker) {
+        foreach ($rekker as $rnr => &$rekke) {
+            foreach ($rekke as $pos => &$sp_id) {
+                if ($sp_id !== null && !isset($deltaker_ids[$sp_id])) {
+                    $sp_id = null;
+                }
+            }
+        }
+    }
+    unset($rekker, $rekke, $sp_id);
+
+    // Finn spillere som ikke er plassert
+    $fordelt = [];
+    foreach ($slots as $lnr => $rekker) {
+        foreach ($rekker as $rnr => $rekke) {
+            foreach ($rekke as $sp_id) {
+                if ($sp_id !== null) $fordelt[$sp_id] = true;
+            }
+        }
+    }
+    $ufordelt = array_filter($deltakere, fn($d) => !isset($fordelt[(int)$d['id']]));
+    usort($ufordelt, fn($a, $b) => ($b['nivaa'] ?? 5) <=> ($a['nivaa'] ?? 5));
+
+    // Plasser ufordelte spillere i tomme slots etter posisjonsønske
+    foreach ($ufordelt as $sp) {
+        $prefs = array_filter([$sp['posisjon1'] ?? '', $sp['posisjon2'] ?? '', $sp['posisjon3'] ?? '']);
+        foreach ($prefs as $pref_pos) {
+            if (!in_array($pref_pos, $alle_pos, true)) continue;
+            $plassert = false;
+            foreach ($slots as $lnr => &$rekker) {
+                foreach ($rekker as $rnr => &$rekke) {
+                    if (isset($rekke[$pref_pos]) && $rekke[$pref_pos] === null) {
+                        $rekke[$pref_pos] = (int)$sp['id'];
+                        $plassert = true;
+                        break 3;
+                    }
+                }
+            }
+            unset($rekke, $rekker);
+            if ($plassert) break;
+        }
+    }
+
+    // Lagre justerte rekker til DB og omdiriger
+    $pdo->prepare('DELETE FROM rekker WHERE trening_id = ?')->execute([$trening_id]);
+    $ins = $pdo->prepare(
+        'INSERT INTO rekker (trening_id, lag_id, lag_navn, rekke_nr, keeper,
+         venstre_back, hoeyre_back, venstre_wing, senter, hoeyre_wing)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    foreach ($slots as $lnr => $rekker) {
+        foreach ($rekker as $rnr => $rekke) {
+            $ins->execute([
+                $trening_id, $lnr, $lag_navn_map[$lnr] ?? "Lag $lnr", $rnr,
+                $rnr === 1 ? $rekke['keeper'] : null,
+                $rekke['venstre_back'], $rekke['hoeyre_back'],
+                $rekke['venstre_wing'], $rekke['senter'], $rekke['hoeyre_wing'],
+            ]);
+        }
+    }
+    flash_sett('ok', 'Rekker justert basert på endringer i deltakerlisten.');
+    redirect('rekker/rediger?trening_id=' . $trening_id);
 }
 
 // Etter «Slett rekker»: tomt oppsett med alle i ventesonen, uten nytt automatisk forslag
@@ -243,11 +327,15 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
         <div class="knapp-rad" style="margin-top:0;flex-wrap:wrap">
             <?php if (!empty($deltakere)): ?>
-                <button class="knapp knapp--aksent"
-                    onclick="genererPaNytt()">
-                    <?= $vis_tom ? 'Generer rekker' : '↻ Regenerer' ?>
-                </button>
-                <?php if (!$vis_tom): ?>
+                <?php if ($har_lagrede): ?>
+                    <button class="knapp knapp--aksent" onclick="genererJuster()" title="Juster rekker basert på hvem som er påmeldt nå">⚡ Juster</button>
+                    <button class="knapp knapp--fare" onclick="genererPaNytt()">↻ Reshuffle</button>
+                <?php else: ?>
+                    <button class="knapp knapp--aksent" onclick="genererPaNytt()">
+                        <?= $vis_tom ? 'Generer rekker' : '↻ Regenerer' ?>
+                    </button>
+                <?php endif; ?>
+                <?php if (!$vis_tom && $har_lagrede): ?>
                 <form method="POST" action="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" style="display:inline">
                     <?= csrf_felt() ?>
                     <input type="hidden" name="handling" value="slett_rekker">
@@ -493,9 +581,13 @@ require __DIR__ . '/../../../includes/header.php';
 </div>
 
 <script>
+function genererJuster() {
+    window.location = '<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>&juster=1';
+}
+
 function genererPaNytt() {
     <?php if (!$vis_tom): ?>
-    if (!confirm('Regenerer rekker? Eksisterende oppsett slettes og et nytt forslag lages.')) return;
+    if (!confirm('Reshuffle rekker? Eksisterende oppsett slettes og et nytt forslag lages.')) return;
     <?php endif; ?>
     const seed = Math.floor(Math.random() * 100000);
     window.location = '<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>&regenerer=1&seed=' + seed;

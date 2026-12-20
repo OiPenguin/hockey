@@ -65,14 +65,22 @@ require __DIR__ . '/../includes/header.php';
     <div style="max-width:900px;margin:0 auto;padding:0 1rem 2rem">
 
         <?php if (!er_innlogget()): ?>
-        <!-- Funksjoner -->
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1.25rem;margin-bottom:3rem">
+        <!-- Funksjoner: 2×2 -->
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1.25rem;margin-bottom:3rem">
 
             <div class="kort" style="text-align:center">
                 <div style="font-size:2rem;margin-bottom:0.5rem">🏒</div>
                 <div style="font-weight:700;margin-bottom:0.4rem">Automatiske rekker</div>
                 <p style="font-size:0.9rem;color:var(--gra-600);margin:0">
-                    Lim inn navnelisten fra Spond – rekker genereres automatisk basert på nivå og foretrukket posisjon.
+                    Koble til Spond – rekker settes opp automatisk basert på nivå og foretrukket posisjon, og justeres når deltakerlisten endres.
+                </p>
+            </div>
+
+            <div class="kort" style="text-align:center">
+                <div style="font-size:2rem;margin-bottom:0.5rem">🔗</div>
+                <div style="font-weight:700;margin-bottom:0.4rem">Spond-integrasjon</div>
+                <p style="font-size:0.9rem;color:var(--gra-600);margin:0">
+                    Hent treninger og deltakere direkte fra Spond. Synkroniser spillerlisten og importer kamper uten manuelt arbeid.
                 </p>
             </div>
 
@@ -80,7 +88,7 @@ require __DIR__ . '/../includes/header.php';
                 <div style="font-size:2rem;margin-bottom:0.5rem">⚡</div>
                 <div style="font-weight:700;margin-bottom:0.4rem">Kampregistrering</div>
                 <p style="font-size:0.9rem;color:var(--gra-600);margin:0">
-                    Registrer kamper, motstander, resultat, målskårere og assists. Hold styr på kampdataene.
+                    Registrer motstander, resultat, målskårere og assists. Hold styr på kampdata sesong for sesong.
                 </p>
             </div>
 
@@ -88,15 +96,7 @@ require __DIR__ . '/../includes/header.php';
                 <div style="font-size:2rem;margin-bottom:0.5rem">📊</div>
                 <div style="font-weight:700;margin-bottom:0.4rem">Statistikk</div>
                 <p style="font-size:0.9rem;color:var(--gra-600);margin:0">
-                    Treningsfremmøte, kampstatistikk (mål, assist, poeng) og seier/tap per spiller.
-                </p>
-            </div>
-
-            <div class="kort" style="text-align:center">
-                <div style="font-size:2rem;margin-bottom:0.5rem">👥</div>
-                <div style="font-weight:700;margin-bottom:0.4rem">Spillerdatabase</div>
-                <p style="font-size:0.9rem;color:var(--gra-600);margin:0">
-                    Hold oversikt over spillere, nivå, posisjon og foretrukne medspillere.
+                    Treningsfremmøte, kampstatistikk (mål, assist, poeng) og seier/tap – per spiller og per sesong.
                 </p>
             </div>
 

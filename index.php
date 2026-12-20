@@ -52,13 +52,19 @@ if ($rute_deler[0] !== '') {
 
 // Ingen lag-kontekst: redirect til første aktive lag
 if (!aktiv_lag()) {
-    $foerste = db()->query('SELECT slug FROM lag WHERE aktiv = 1 ORDER BY id LIMIT 1')->fetch();
+    $foerste = db()->query('SELECT * FROM lag WHERE aktiv = 1 ORDER BY id LIMIT 1')->fetch();
     if ($foerste) {
-        header('Location: ' . rtrim(APP_URL, '/') . '/' . $foerste['slug'] . '/');
-        exit;
+        if ($rute !== '') {
+            // Dyplenke uten lag-slug: videresend til riktig lag-URL
+            header('Location: ' . rtrim(APP_URL, '/') . '/' . $foerste['slug'] . '/' . $rute);
+            exit;
+        }
+        // Rotadressen /hockey/: vis landingssiden med første lags kontekst (ingen omdiriging)
+        sett_aktiv_lag($foerste);
+    } else {
+        http_response_code(503);
+        die('Ingen lag registrert. <a href="/hockey/setup/">Kjør installasjonsveilederen</a>.');
     }
-    http_response_code(503);
-    die('Ingen lag registrert. <a href="/hockey/setup/">Kjør installasjonsveilederen</a>.');
 }
 
 // Vedlikeholdsmodus: blokkerer ikke-admins med 503

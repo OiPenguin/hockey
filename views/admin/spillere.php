@@ -49,9 +49,9 @@ $ids_param = implode(',', array_column($spillere, 'id'));
 
 $alle_spillernavn = [];
 $sn_stmt = $pdo->prepare(
-    'SELECT s.id, s.fornavn, s.etternavn FROM spillere s
+    "SELECT s.id, s.fornavn, s.etternavn FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
-     WHERE s.aktiv = 1'
+     WHERE s.aktiv = 1 AND ls.spillerstatus IN ('lag', 'gjest')"
 );
 $sn_stmt->execute([$lag_id]);
 foreach ($sn_stmt->fetchAll() as $sn) {

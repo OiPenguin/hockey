@@ -364,10 +364,10 @@ function admin_meny_lenker(): void {
 
     $lenke('admin/spond-aktiviteter', 'Aktiviteter');
     $seksjon('Treninger');
-    $lenke('rekker',            'Treningsoversikt');
+    $lenke('rekker',            'Treningsliste');
     $lenke('rekker/statistikk', 'Statistikk');
     $seksjon('Kamper');
-    $lenke('rekker/kamper',         'Kampoversikt');
+    $lenke('rekker/kamper',         'Kampliste');
     $lenke('rekker/kampstatistikk', 'Kampstatistikk');
     $seksjon('Spillere');
     $lenke('admin/spillere', 'Spillerliste');
@@ -375,7 +375,6 @@ function admin_meny_lenker(): void {
     $lenke('rekker/regler',    'Rekke-regler');
     $lenke('admin/steder',     'Treningssteder');
     $lenke('admin/del',        'Del med spillere');
-    $lenke('admin/onboarding', 'Kom i gang');
     $seksjon('Konto');
     $lenke('min-profil', 'Min profil');
     $seksjon('System');

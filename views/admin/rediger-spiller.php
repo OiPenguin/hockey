@@ -57,9 +57,10 @@ $posisjon_navn = [
     'hoeyre_wing'  => 'Høyre ving',
 ];
 $sp_stmt = $pdo->prepare(
-    'SELECT s.id, s.fornavn, s.etternavn FROM spillere s
+    "SELECT s.id, s.fornavn, s.etternavn FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
-     WHERE s.aktiv = 1 ORDER BY s.etternavn, s.fornavn'
+     WHERE s.aktiv = 1 AND ls.spillerstatus IN ('lag', 'gjest')
+     ORDER BY s.etternavn, s.fornavn"
 );
 $sp_stmt->execute([$lag_id]);
 $alle_spillere = $sp_stmt->fetchAll();

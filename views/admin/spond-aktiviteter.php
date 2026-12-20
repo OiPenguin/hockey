@@ -199,7 +199,20 @@ require __DIR__ . '/../../includes/header.php';
                             <td><?= $start->format('d.m.Y') ?></td>
                             <td style="color:var(--gra-600)"><?= $start->format('H:i') ?></td>
                             <td><strong><?= h($h['heading'] ?? '–') ?></strong></td>
-                            <td style="font-size:0.85rem;color:var(--gra-600)"><?= h($h['location']['feature'] ?? '–') ?></td>
+                            <?php
+                                $loc      = $h['location'] ?? [];
+                                $feature  = trim($loc['feature'] ?? '');
+                                $sted_vis = $feature ? trim(explode("\n", $feature)[0]) : '–';
+                                $lat      = $loc['latitude']  ?? null;
+                                $lng      = $loc['longitude'] ?? null;
+                                $maps_url = ($lat && $lng) ? 'https://maps.google.com/?q=' . $lat . ',' . $lng : ($feature ? 'https://maps.google.com/?q=' . urlencode($sted_vis) : null);
+                            ?>
+                            <td style="font-size:0.85rem;color:var(--gra-600);white-space:nowrap">
+                                <?= h($sted_vis) ?>
+                                <?php if ($maps_url && $feature): ?>
+                                    <a href="<?= h($maps_url) ?>" target="_blank" rel="noopener" title="Åpne i Google Maps" style="color:var(--gra-400);margin-left:0.3rem">🗺</a>
+                                <?php endif; ?>
+                            </td>
                             <td style="text-align:right;font-size:0.9rem">
                                 <?= $pameldt ?><?= $totalt ? ' / ' . $totalt : '' ?>
                             </td>

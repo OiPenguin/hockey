@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'sle
     if ($slett_id) {
         $pdo->prepare('DELETE FROM steder WHERE id = ? AND (lag_id = ? OR lag_id IS NULL)')
             ->execute([$slett_id, $lag_id]);
-        flash_sett('ok', 'Sted slettet. Treninger som brukte stedet har fått sted satt til –.');
+        flash_sett('ok', 'Sted slettet. Aktiviteter som brukte stedet har fått sted satt til –.');
     }
     redirect('admin/steder');
 }
@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'set
     $ny_std = (int)($_POST['sted_id'] ?? 0);
     if ($ny_std) {
         innstilling_sett('standard_sted_id', (string)$ny_std);
-        flash_sett('ok', 'Standard treningssted oppdatert.');
+        flash_sett('ok', 'Standard sted oppdatert.');
     }
     redirect('admin/steder');
 }
@@ -56,7 +56,7 @@ $st_stmt = $pdo->prepare(
 $st_stmt->execute([$lag_id, $lag_id]);
 $steder = $st_stmt->fetchAll();
 
-$sidetittel = 'Treningssteder';
+$sidetittel = 'Steder';
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="side-innhold side-innhold--bred">
@@ -64,7 +64,7 @@ require __DIR__ . '/../../includes/header.php';
         <?php require __DIR__ . '/sidemeny.php'; ?>
         <div>
             <div class="sidetopp">
-                <h1 class="sidetopp__tittel">Treningssteder</h1>
+                <h1 class="sidetopp__tittel">Steder</h1>
             </div>
 
             <?php if (empty($steder)): ?>
@@ -76,7 +76,7 @@ require __DIR__ . '/../../includes/header.php';
                         <tr>
                             <th>Navn</th>
                             <th>Adresse</th>
-                            <th style="text-align:center">Treninger</th>
+                            <th style="text-align:center">Aktiviteter</th>
                             <th style="text-align:center">Standard</th>
                             <th></th>
                         </tr>
@@ -133,7 +133,7 @@ require __DIR__ . '/../../includes/header.php';
                                     <input type="hidden" name="handling" value="slett">
                                     <input type="hidden" name="sted_id" value="<?= $st['id'] ?>">
                                     <button type="submit" class="knapp knapp--fare knapp--liten"
-                                            data-slett-bekreft="Slett «<?= h($st['navn']) ?>»?<?= (int)$st['antall_treninger'] > 0 ? ' ' . (int)$st['antall_treninger'] . ' trening(er) vil miste tilknyttet sted.' : '' ?>">
+                                            data-slett-bekreft="Slett «<?= h($st['navn']) ?>»?<?= (int)$st['antall_treninger'] > 0 ? ' ' . (int)$st['antall_treninger'] . ' aktivitet(er) vil miste tilknyttet sted.' : '' ?>">
                                         Slett
                                     </button>
                                 </form>

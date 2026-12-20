@@ -5,14 +5,14 @@ $kan_redigere = har_rolle(2);
 
 $pdo = db();
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'slett_trening' && $kan_redigere) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['handling'] ?? '', ['slett_trening', 'slett_kamp']) && $kan_redigere) {
     csrf_verifiser();
     $slett_id = (int)($_POST['trening_id'] ?? 0);
     if ($slett_id) {
         $pdo->prepare('DELETE FROM treninger WHERE id = ? AND lag_id = ?')
             ->execute([$slett_id, aktiv_lag_id()]);
     }
-    flash_sett('ok', 'Treningsøkt slettet.');
+    flash_sett('ok', 'Aktivitet slettet.');
     redirect('rekker');
 }
 
@@ -28,7 +28,7 @@ $sql_felles =
      LEFT JOIN deltakelse d ON d.trening_id = t.id
      LEFT JOIN rekker r ON r.trening_id = t.id
      LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
-     WHERE t.lag_id = ? AND t.type = 'trening' AND t.dato %s ?
+     WHERE t.lag_id = ? AND t.dato %s ?
      GROUP BY t.id";
 $i_dag = (new DateTimeImmutable('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d');
 
@@ -43,7 +43,7 @@ $tidligere = $stmt->fetchAll();
 
 $treninger = array_merge($kommende, $tidligere);
 
-$sidetittel = 'Rekker';
+$sidetittel = 'Aktiviteter';
 require __DIR__ . '/../../../includes/header.php';
 ?>
 <div class="side-innhold<?= $kan_redigere ? ' side-innhold--bred' : '' ?>">
@@ -53,7 +53,7 @@ require __DIR__ . '/../../../includes/header.php';
         <div>
     <?php endif; ?>
     <div class="sidetopp">
-        <h1 class="sidetopp__tittel">Treninger</h1>
+        <h1 class="sidetopp__tittel">Aktiviteter</h1>
         <div class="knapp-rad" style="margin-top:0">
             <?php if ($kan_redigere): ?>
                 <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
@@ -105,12 +105,21 @@ require __DIR__ . '/../../../includes/header.php';
                     <?php foreach ($liste as $t):
                         $n          = (int)$t['antall_deltakere'];
                         $har_rekker = (bool)$t['har_rekker'];
+                        $er_kamp    = $t['type'] === 'kamp';
+                        $rediger_url = $er_kamp
+                            ? url('rekker/kamp-maal') . '?trening_id=' . $t['id']
+                            : url('rekker/rediger')   . '?trening_id=' . $t['id'];
                     ?>
                     <tr>
                         <td>
-                            <strong><?= h(dato_no($t['dato'])) ?></strong>
+                            <strong><?= h(dato_no($t['dato'])) ?></strong><br>
+                            <?php if ($er_kamp): ?>
+                                <span class="merke merke--aksent" style="font-size:0.7rem">Kamp</span>
+                            <?php else: ?>
+                                <span class="merke merke--gra" style="font-size:0.7rem">Trening</span>
+                            <?php endif; ?>
                             <?php if (!empty($t['spond_event_id'])): ?>
-                                <span class="merke merke--gra" style="font-size:0.7rem;margin-left:0.3rem" title="Importert fra Spond">Spond</span>
+                                <span class="merke merke--gra" style="font-size:0.7rem" title="Importert fra Spond">Spond</span>
                             <?php endif; ?>
                         </td>
                         <td><?= $t['starttid'] ? h(substr($t['starttid'], 0, 5)) : '–' ?></td>
@@ -126,19 +135,14 @@ require __DIR__ . '/../../../includes/header.php';
                                 <span style="color:var(--gra-400)">–</span>
                             <?php endif; ?>
                         </td>
-                        <td>
-                            <?= $n ?>
-                            <?php if ($n > 0): ?>
-                                <span style="color:var(--gra-400);font-size:0.8rem">(<?= $n >= 20 ? '✔ fullt' : ($n . '/20') ?>)</span>
-                            <?php endif; ?>
-                        </td>
+                        <td><?= $n ?></td>
                         <td>
                             <?php if ($har_rekker): ?>
                                 <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="merke merke--ok" style="text-decoration:none">Rekker satt</a>
-                            <?php elseif ($n > 0): ?>
+                            <?php elseif (!$er_kamp && $n > 0): ?>
                                 <span class="merke merke--adv">Ingen rekker</span>
                             <?php else: ?>
-                                <span class="merke merke--gra">Ikke satt opp</span>
+                                <span style="color:var(--gra-400)">–</span>
                             <?php endif; ?>
                         </td>
                         <td style="white-space:nowrap">
@@ -146,32 +150,27 @@ require __DIR__ . '/../../../includes/header.php';
                                 <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>#resultat" title="Se resultat"
                                    style="font-weight:700;text-decoration:none"><?= (int)$t['lag_a_maal'] ?> – <?= (int)$t['lag_b_maal'] ?></a>
                             <?php elseif ($kan_redigere && aktivitet_startet($t['dato'], $t['starttid'])): ?>
-                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>#resultat" style="font-size:0.85rem">Registrer</a>
+                                <a href="<?= $er_kamp ? url('rekker/kamp-maal').'?trening_id='.$t['id'] : url('rekker/vis').'?trening_id='.$t['id'].'#resultat' ?>" style="font-size:0.85rem">Registrer</a>
                             <?php else: ?>
                                 <span style="color:var(--gra-400)">–</span>
                             <?php endif; ?>
                         </td>
                         <td style="white-space:nowrap">
                             <?php if ($kan_redigere): ?>
-                                <?php if ($har_rekker): ?>
-                                    <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">Vis rekker</a>
-                                <?php endif; ?>
-                                <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--primaer knapp--liten" style="margin-left:<?= $har_rekker ? '0.35rem' : '0' ?>">
-                                    <?= $har_rekker ? 'Rediger' : 'Sett opp' ?>
+                                <a href="<?= $rediger_url ?>" class="knapp knapp--primaer knapp--liten">
+                                    <?= $er_kamp ? 'Mål' : ($har_rekker ? 'Rekker' : 'Sett opp') ?>
                                 </a>
                                 <form method="POST" style="display:inline;margin-left:0.35rem">
                                     <?= csrf_felt() ?>
-                                    <input type="hidden" name="handling" value="slett_trening">
+                                    <input type="hidden" name="handling" value="<?= $er_kamp ? 'slett_kamp' : 'slett_trening' ?>">
                                     <input type="hidden" name="trening_id" value="<?= $t['id'] ?>">
                                     <button type="submit" class="knapp knapp--fare knapp--liten"
-                                            data-slett-bekreft="Slett treningsøkt <?= h(dato_no($t['dato'])) ?>? Deltakere og rekker slettes også.">
+                                            data-slett-bekreft="Slett <?= $er_kamp ? 'kamp' : 'treningsøkt' ?> <?= h(dato_no($t['dato'])) ?>? Deltakere og rekker slettes også.">
                                         Slett
                                     </button>
                                 </form>
                             <?php elseif ($har_rekker): ?>
-                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">
-                                    Se rekker
-                                </a>
+                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">Se rekker</a>
                             <?php endif; ?>
                         </td>
                     </tr>

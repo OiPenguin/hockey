@@ -9,6 +9,35 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.4.0 (20.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Aktivitetslisten slår nå sammen treninger og kamper i én oversikt med typebadge</li>
+            <li>Statistikk: spillere med 0 deltakelse vises ikke i oppmøtelister og grafer</li>
+            <li>Statistikk: grafer fyller tilgjengelig bredde uten sideveis scrolling</li>
+            <li>Statistikk: fanefelt skjuler pilknapper for scrollbar</li>
+            <li>Spond-aktiviteter: viser kun stedsnavn (første linje), med lenke til Google Maps</li>
+            <li>Menyen: Kampliste fjernet (inngår i Aktiviteter), Treningsliste omdøpt til Aktiviteter, Treningssteder omdøpt til Steder</li>
+            <li>Spond-rekker-deling: rekkelenke kan sendes som melding i Spond-hendelsen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.3.9 (19.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Bugfix: Spond-del viste CSRF-feil ved GET-forespørsel</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.3.8 (19.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond: rekker kan deles som melding i Spond-hendelsen (migrering 1.5.2)</li>
+            <li>Kampstatistikk: videresender til felles statistikkside</li>
+            <li>Mobil: vis-rekker bruker full bredde, ikke to kolonner</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.3.4 (18.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Sikkerhet: fjernet et gammelt installasjonsskript som var åpent uten innlogging</li>

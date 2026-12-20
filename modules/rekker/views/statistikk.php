@@ -69,7 +69,9 @@ $opp_stmt = $pdo->prepare(
      ORDER BY ant_deltatt DESC, s.etternavn, s.fornavn"
 );
 $opp_stmt->execute([$lag_id, $lag_id, $fra, $til]);
-$oppmoete = $opp_stmt->fetchAll();
+$oppmoete_alle = $opp_stmt->fetchAll();
+// Rosterdata for snittberegning (alle), displaylist uten 0-deltakere
+$oppmoete = array_values(array_filter($oppmoete_alle, fn($sp) => (int)$sp['ant_deltatt'] > 0));
 
 // Fremmøte per måned
 $mnd_stmt = $pdo->prepare(
@@ -281,10 +283,10 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     if (!$data) return '<p style="color:var(--gra-500);font-size:0.9rem">Ingen data.</p>';
     $maks = max(array_column($data, $key_val)) ?: 1;
     $n    = count($data);
-    $w    = max(600, $n * 36);
+    $w    = max(400, $n * 36);
     $pad  = 40;
-    $bar_w = max(20, min(40, (int)(($w - $pad * 2) / $n) - 4));
-    $out  = "<div style='overflow-x:auto'><svg viewBox='0 0 {$w} " . ($h + $pad + 20) . "' style='width:100%;min-width:{$w}px;height:" . ($h + $pad + 20) . "px;display:block'>";
+    $bar_w = max(16, min(40, (int)(($w - $pad * 2) / $n) - 4));
+    $out  = "<svg viewBox='0 0 {$w} " . ($h + $pad + 20) . "' style='width:100%;height:auto;display:block'>";
     foreach ($data as $i => $r) {
         $val    = (float)$r[$key_val];
         $bar_h  = $maks > 0 ? (int)(($val / $maks) * $h) : 0;
@@ -302,7 +304,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         $lx = $x + (int)($bar_w / 2);
         $out .= "<text x='{$lx}' y='" . ($h + $pad - 2) . "' text-anchor='end' font-size='10' fill='var(--gra-500)' transform='rotate(-35,{$lx}," . ($h + $pad - 2) . ")'>{$label}</text>";
     }
-    $out .= '</svg></div>';
+    $out .= '</svg>';
     return $out;
 }
 ?>
@@ -336,7 +338,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 </div>
 
 <!-- Fanemeny -->
-<div class="fane-nav" style="display:flex;gap:0;border-bottom:2px solid var(--gra-200);margin-bottom:1.5rem;overflow-x:auto">
+<div class="fane-nav" style="display:flex;gap:0;border-bottom:2px solid var(--gra-200);margin-bottom:1.5rem;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none">
     <?php
     $faner = ['oppmoete' => 'Oppmøte', 'trening' => 'Trening', 'kamp' => 'Kamp'];
     if ($er_admin)      $faner['besok'] = 'Besøk';
@@ -357,12 +359,12 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
             <span class="statistikk-kort__etikett">Treninger i sesongen</span>
         </div>
         <div class="statistikk-kort">
-            <span class="statistikk-kort__tall"><?= count($oppmoete) ?></span>
+            <span class="statistikk-kort__tall"><?= count($oppmoete_alle) ?></span>
             <span class="statistikk-kort__etikett">Aktive spillere</span>
         </div>
         <?php
-        $snitt_oppm = $tot_treninger > 0 && count($oppmoete) > 0
-            ? round(array_sum(array_column($oppmoete, 'ant_deltatt')) / count($oppmoete), 1) : 0;
+        $snitt_oppm = $tot_treninger > 0 && count($oppmoete_alle) > 0
+            ? round(array_sum(array_column($oppmoete_alle, 'ant_deltatt')) / count($oppmoete_alle), 1) : 0;
         ?>
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= number_format($snitt_oppm, 1, ',', '') ?></span>
@@ -370,8 +372,8 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         </div>
     </div>
 
-    <div class="to-kol" style="margin-bottom:1.5rem">
-        <!-- Fremmøte per spiller -->
+    <!-- Fremmøte per spiller -->
+    <div style="margin-bottom:1.5rem">
         <div class="kort">
             <div class="kort__tittel">Fremmøte per spiller</div>
             <?php if (empty($oppmoete)): ?>
@@ -396,7 +398,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         </div>
 
         <!-- Fremmøte per måned -->
-        <div class="kort">
+        <div class="kort" style="margin-top:1.5rem">
             <div class="kort__tittel">Deltakere per måned</div>
             <?php if (empty($mnd_data)): ?>
                 <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">Ingen data.</p>
@@ -432,7 +434,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 
     <div class="to-kol" style="margin-bottom:1.5rem">
         <!-- Treninger per måned -->
-        <div class="kort">
+        <div class="kort" style="max-width:100%">
             <div class="kort__tittel">Treninger per måned</div>
             <?php if (empty($mnd_data)): ?>
                 <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">Ingen data.</p>
@@ -662,8 +664,8 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     <?php if (empty($besok_data)): ?>
         <div class="kort"><p style="color:var(--gra-500)">Ingen besøksdata ennå. Logging startet fra og med denne versjonen.</p></div>
     <?php else: ?>
-    <div class="to-kol" style="margin-bottom:1.5rem">
-        <div class="kort">
+    <div style="margin-bottom:1.5rem">
+        <div class="kort" style="margin-bottom:1.5rem">
             <div class="kort__tittel">Sidevisninger per dag (siste 30 dager)</div>
             <?php
             $besok_chart = array_map(fn($r) => ['label' => date('d.m', strtotime($r['dag'])), 'val' => $r['ant']], $besok_data);
@@ -702,6 +704,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     <?php endif; ?>
 </div>
 <?php endif; ?>
+
 
 <?php if ($er_superadmin): ?>
 <!-- ══ FANE: BRUK (superadmin) ═══════════════════════════════════════════════ -->
@@ -760,6 +763,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 }
 .fane-knapp:hover { color: var(--svart); }
 .fane-knapp--aktiv { color: var(--farge-primaer); border-bottom-color: var(--farge-primaer); font-weight: 600; }
+.fane-nav::-webkit-scrollbar { display: none; }
 </style>
 
 <script>

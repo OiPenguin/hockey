@@ -535,12 +535,6 @@ p + p { margin-top: var(--gap-m); }
 .bunn a { color: var(--gra-400); }
 .bunn a:hover { color: var(--hvit); }
 .bunn__sep { color: var(--gra-600); }
-.bunn__kredit {
-    max-width: var(--maks-bredde);
-    margin: 0.35rem auto 0;
-    color: var(--gra-600);
-    font-size: 0.72rem;
-}
 
 /* ─── Adminpanel ──────────────────────────────────────────────────────── */
 

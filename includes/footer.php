@@ -8,8 +8,9 @@ declare(strict_types=1);
         <span><?= h(innstilling('sitenavn', 'Hockey-app')) ?> v<?= h(APP_VERSION) ?></span>
         <span class="bunn__sep">·</span>
         <span>Åpen kildekode (MIT) – <a href="https://github.com/OiPenguin/hockey" target="_blank" rel="noopener">GitHub</a></span>
+        <span class="bunn__sep">·</span>
+        <span>Lars Arnesen Termonukleære Industrier</span>
     </div>
-    <div class="bunn__kredit">Lars Arnesen Termonukleære Industrier</div>
 </footer>
 
 <script src="<?= asset_url('public/js/main.js') ?>?v=<?= APP_VERSION ?>"></script>

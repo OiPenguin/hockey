@@ -7,9 +7,9 @@ declare(strict_types=1);
     <div class="bunn__indre">
         <span><?= h(innstilling('sitenavn', 'Hockey-app')) ?> v<?= h(APP_VERSION) ?></span>
         <span class="bunn__sep">·</span>
-        <span>Åpen kildekode (MIT) – <a href="https://github.com/OiPenguin/hockey" target="_blank" rel="noopener">GitHub</a></span>
+        <span>© <?= date('Y') ?> Lars Arnesen Termonukleære Industrier</span>
         <span class="bunn__sep">·</span>
-        <span>Lars Arnesen Termonukleære Industrier</span>
+        <span><a href="https://github.com/OiPenguin/hockey/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a> – <a href="https://github.com/OiPenguin/hockey" target="_blank" rel="noopener">GitHub</a></span>
     </div>
 </footer>
 

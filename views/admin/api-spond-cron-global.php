@@ -17,9 +17,10 @@ require_once __DIR__ . '/../../includes/spond.php';
 $pdo = db();
 $lag_liste = $pdo->query('SELECT * FROM lag WHERE aktiv = 1 ORDER BY id')->fetchAll();
 
-$total_importert = 0;
-$alle_feil       = [];
-$lag_resultat    = [];
+$total_importert    = 0;
+$total_synkronisert = 0;
+$alle_feil          = [];
+$lag_resultat       = [];
 
 foreach ($lag_liste as $lag_rad) {
     sett_aktiv_lag($lag_rad);
@@ -108,10 +109,46 @@ foreach ($lag_liste as $lag_rad) {
         }
     }
 
+    // Synkroniser deltakerlister for kommende treninger (neste 7 dager)
+    $synkronisert = 0;
+    $sync_stmt = $pdo->prepare(
+        'SELECT id, spond_event_id FROM treninger
+         WHERE lag_id = ? AND spond_event_id IS NOT NULL AND dato >= ? AND dato <= ?
+         ORDER BY dato ASC'
+    );
+    $sync_stmt->execute([$lag_id, date('Y-m-d'), date('Y-m-d', strtotime('+7 days'))]);
+    foreach ($sync_stmt->fetchAll() as $tr) {
+        $full = $klient->hentHendelse($tr['spond_event_id']);
+        if (!$full) continue;
+        $pameldte = spond_finn_pameldte($klient, $full, $gruppe_id, $lag_id);
+        if ($pameldte === null) continue;
+
+        $pameldte_ids = array_map('intval', array_keys($pameldte['spillere']));
+
+        $gjeld_stmt = $pdo->prepare('SELECT spiller_id FROM deltakelse WHERE trening_id = ?');
+        $gjeld_stmt->execute([$tr['id']]);
+        $gjeld_ids = array_map('intval', array_column($gjeld_stmt->fetchAll(), 'spiller_id'));
+
+        $ins_d = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
+        foreach ($pameldte_ids as $sid) {
+            $ins_d->execute([$tr['id'], $sid]);
+            if ($ins_d->rowCount() > 0) $synkronisert++;
+        }
+
+        $fjern_ids = array_values(array_diff($gjeld_ids, $pameldte_ids));
+        if ($fjern_ids) {
+            $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ? AND spiller_id IN (' . implode(',', array_fill(0, count($fjern_ids), '?')) . ')')
+                ->execute(array_merge([$tr['id']], $fjern_ids));
+            $synkronisert += count($fjern_ids);
+        }
+    }
+    $total_synkronisert += $synkronisert;
+
     $lag_resultat[] = array_filter([
-        'lag'      => $lag_rad['navn'],
-        'importert' => $importert,
-        'feil'     => $feil_liste ?: null,
+        'lag'          => $lag_rad['navn'],
+        'importert'    => $importert,
+        'synkronisert' => $synkronisert ?: null,
+        'feil'         => $feil_liste ?: null,
     ]);
     $alle_feil = array_merge($alle_feil, $feil_liste);
 }
@@ -119,8 +156,9 @@ foreach ($lag_liste as $lag_rad) {
 sett_aktiv_lag(null);
 
 echo json_encode([
-    'importert' => $total_importert,
-    'lag'       => $lag_resultat,
-    'feil'      => $alle_feil ?: null,
-    'tidspunkt' => date('Y-m-d H:i:s'),
+    'importert'    => $total_importert,
+    'synkronisert' => $total_synkronisert,
+    'lag'          => $lag_resultat,
+    'feil'         => $alle_feil ?: null,
+    'tidspunkt'    => date('Y-m-d H:i:s'),
 ]);

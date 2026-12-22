@@ -9,6 +9,14 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.6.1 (22.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond-cron synkroniserer nå deltakerlister for kommende treninger (neste 7 dager) automatisk — fanger opp av- og påmeldinger</li>
+            <li>Hjelp: ny seksjon om automatisk synkroniseringsplan med tidstabell og manuell trigger</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.6.0 (22.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Global cron: én URL dekker alle lag automatisk — superadmin setter opp én gang, nye lag inkluderes uten ny konfigurasjon</li>

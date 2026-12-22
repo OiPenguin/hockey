@@ -272,6 +272,29 @@ require __DIR__ . '/../../includes/header.php';
                     </div>
 
                     <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Automatisk synkronisering</div>
+                        <p style="font-size:0.9rem;margin-bottom:0.75rem">Appen synkroniserer automatisk med Spond via planlagte jobber satt opp av superadmin:</p>
+                        <table class="tabell tabell--kompakt">
+                            <thead><tr><th>Tidspunkt</th><th>Hva skjer</th></tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td style="white-space:nowrap">Daglig kl. 07:00</td>
+                                    <td>Nye Spond-aktiviteter (neste 30 dager) importeres automatisk med deltakerliste</td>
+                                </tr>
+                                <tr>
+                                    <td style="white-space:nowrap">Hvert 15. min kl. 18–22</td>
+                                    <td>Deltakerlister for kommende treninger (neste 7 dager) synkroniseres — fanger opp av- og påmeldinger</td>
+                                </tr>
+                                <tr>
+                                    <td style="white-space:nowrap">Hvert 15. min</td>
+                                    <td>Rekker genereres automatisk for treninger som starter innen 1 time (og ikke allerede har rekker)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p style="font-size:0.9rem;margin-top:0.75rem">Du kan også trigge manuelt: gå til <a href="<?= url('admin/spond-aktiviteter') ?>">Spond-aktiviteter</a> og trykk «Synkroniser» på den aktuelle treningen.</p>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
                         <div class="kort__tittel">Viktig å vite</div>
                         <ul style="margin:0.5rem 0 0 1.5rem;line-height:2;font-size:0.9rem;color:var(--gra-700)">
                             <li>Spond har ikke et offisielt API – integrasjonen kan slutte å virke uten varsel ved Spond-oppdateringer</li>
@@ -339,6 +362,24 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.6.1', '22.12.2026', [
+                            'Spond-cron: synkroniserer deltakerlister for kommende treninger (neste 7 dager) automatisk — fanger opp av- og påmeldinger mellom 18 og 22',
+                            'Hjelp: ny seksjon om automatisk synkroniseringsplan og manuell trigger',
+                        ]],
+                        ['v1.6.0', '22.12.2026', [
+                            'Global cron: én URL dekker alle lag automatisk — superadmin setter opp én gang, nye lag inkluderes uten ny konfigurasjon',
+                            'Superadmin-ruting: /hockey/admin/migrering fungerer uten lag-slug i URL',
+                            'Spond-aktiviteter: stedkolonne avkortes med ellipsis slik at tabellen ikke sprenger layouten',
+                        ]],
+                        ['v1.5.1', '21.12.2026', [
+                            'Bruksstatistikk vises i adminmenyen',
+                            'Lars Arnesen Termonukleære Industrier-kredit lagt til i footer',
+                        ]],
+                        ['v1.5.0', '20.12.2026', [
+                            'Lærende rekke-system: algoritmen roterer automatisk spillere mellom lagene basert på historikk fra tidligere treninger',
+                            'Spond auto-import og rekke-cron: endepunkter for automatisk import og generering',
+                            'Innstillinger: cron-token med kopierbare URL-er',
+                        ]],
                         ['v1.4.4', '20.12.2026', [
                             'Hjelp: seksjonstittel alltid synlig i den faste navigasjonsmenyen når man scroller',
                         ]],

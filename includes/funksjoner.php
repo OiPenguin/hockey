@@ -451,6 +451,28 @@ function innstilling_sett(string $nokkel, string $verdi): void {
     unset($GLOBALS['_innst_cache'][$lag_id]);
 }
 
+// lag_id=0 = globale innstillinger (gjelder alle lag, ikke bundet til én lag-kontekst)
+function innstilling_global(string $nokkel, string $standard = ''): string {
+    if (!isset($GLOBALS['_innst_cache'][0])) {
+        try {
+            $stmt = db()->prepare('SELECT nokkel, verdi FROM innstillinger WHERE lag_id = 0');
+            $stmt->execute();
+            $GLOBALS['_innst_cache'][0] = array_column($stmt->fetchAll(), 'verdi', 'nokkel');
+        } catch (Exception $e) {
+            $GLOBALS['_innst_cache'][0] = [];
+        }
+    }
+    return $GLOBALS['_innst_cache'][0][$nokkel] ?? $standard;
+}
+
+function innstilling_global_sett(string $nokkel, string $verdi): void {
+    db()->prepare(
+        'INSERT INTO innstillinger (lag_id, nokkel, verdi) VALUES (0, ?, ?)
+         ON CONFLICT(lag_id, nokkel) DO UPDATE SET verdi = excluded.verdi'
+    )->execute([$nokkel, $verdi]);
+    unset($GLOBALS['_innst_cache'][0][$nokkel]);
+}
+
 // ─── Modul-system ────────────────────────────────────────────────────────────
 
 function last_moduler(): array {

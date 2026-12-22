@@ -9,6 +9,23 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.6.0 (22.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Global cron: én URL dekker alle lag automatisk — superadmin setter opp én gang, nye lag inkluderes uten ny konfigurasjon</li>
+            <li>Superadmin-ruting: <code>/hockey/admin/migrering</code> fungerer uten lag-slug i URL</li>
+            <li>Spond-aktiviteter: stedkolonne avkortes med ellipsis slik at tabellen ikke sprenger layouten</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.5.1 (21.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Bruksstatistikk vises i adminmenyen (forutsetter migrasjon v1.5.1)</li>
+            <li>Lars Arnesen Termonukleære Industrier-kredit lagt til i footer</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.5.0 (20.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Lærende rekke-system: algoritmen roterer automatisk spillere mellom lagene basert på historikk fra tidligere treninger</li>

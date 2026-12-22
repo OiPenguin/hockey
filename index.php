@@ -50,8 +50,20 @@ if ($rute_deler[0] !== '') {
     }
 }
 
-// Ingen lag-kontekst: redirect til første aktive lag
+// Ingen lag-kontekst: sjekk globale ruter før redirect
 if (!aktiv_lag()) {
+    // API-ruter og superadmin-sider som ikke trenger lag-slug i URL
+    $_globale_ruter = [
+        'api/spond-cron'  => __DIR__ . '/views/admin/api-spond-cron-global.php',
+        'api/rekker-cron' => __DIR__ . '/views/admin/api-rekker-cron-global.php',
+        'admin/migrering' => __DIR__ . '/setup/migrering.php',
+    ];
+    if (isset($_globale_ruter[$rute]) && file_exists($_globale_ruter[$rute])) {
+        require $_globale_ruter[$rute];
+        exit;
+    }
+    unset($_globale_ruter);
+
     $foerste = db()->query('SELECT * FROM lag WHERE aktiv = 1 ORDER BY id LIMIT 1')->fetch();
     if ($foerste) {
         if ($rute !== '') {

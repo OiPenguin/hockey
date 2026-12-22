@@ -210,7 +210,7 @@ require __DIR__ . '/../../includes/header.php';
                                 $lng      = $loc['longitude'] ?? null;
                                 $maps_url = ($lat && $lng) ? 'https://maps.google.com/?q=' . $lat . ',' . $lng : ($feature ? 'https://maps.google.com/?q=' . urlencode($sted_vis) : null);
                             ?>
-                            <td style="font-size:0.85rem;color:var(--gra-600);white-space:nowrap">
+                            <td style="font-size:0.85rem;color:var(--gra-600);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                                 <?= h($sted_vis) ?>
                                 <?php if ($maps_url && $feature): ?>
                                     <a href="<?= h($maps_url) ?>" target="_blank" rel="noopener" title="Åpne i Google Maps" style="color:var(--gra-400);margin-left:0.3rem">🗺</a>

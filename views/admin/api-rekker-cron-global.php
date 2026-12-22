@@ -13,6 +13,7 @@ if (!$expected || !$token || !hash_equals($expected, $token)) {
 }
 
 require_once __DIR__ . '/../../modules/rekker/includes/algoritme.php';
+require_once __DIR__ . '/../../includes/spond.php';
 
 $pdo         = db();
 $timer_forut = max(1, min(48, (int)($_GET['timer_forut'] ?? 1)));
@@ -22,14 +23,61 @@ $grense      = $naa->modify("+{$timer_forut} hours");
 
 $lag_liste = $pdo->query('SELECT * FROM lag WHERE aktiv = 1 ORDER BY id')->fetchAll();
 
-$total_generert = 0;
-$alle_feil      = [];
-$lag_resultat   = [];
+$total_generert     = 0;
+$total_synkronisert = 0;
+$alle_feil          = [];
+$lag_resultat       = [];
 
 foreach ($lag_liste as $lag_rad) {
     sett_aktiv_lag($lag_rad);
-    $lag_id = (int)$lag_rad['id'];
+    $lag_id    = (int)$lag_rad['id'];
+    $gruppe_id = innstilling('spond_gruppe_id', '');
 
+    // Synkroniser Spond-deltakerlister for treninger innen grensen
+    $synkronisert = 0;
+    if ($gruppe_id) {
+        $klient = spond_klient_innlogget();
+        if ($klient) {
+            $sync_stmt = $pdo->prepare("
+                SELECT id, spond_event_id FROM treninger
+                WHERE lag_id = ?
+                  AND spond_event_id IS NOT NULL
+                  AND dato >= ?
+                  AND datetime(dato || CASE WHEN starttid IS NOT NULL THEN ' ' || starttid ELSE ' 00:00' END) <= ?
+                ORDER BY dato ASC
+            ");
+            $sync_stmt->execute([$lag_id, $naa->format('Y-m-d'), $grense->format('Y-m-d H:i:s')]);
+
+            foreach ($sync_stmt->fetchAll() as $tr) {
+                $full = $klient->hentHendelse($tr['spond_event_id']);
+                if (!$full) continue;
+                $pameldte = spond_finn_pameldte($klient, $full, $gruppe_id, $lag_id);
+                if ($pameldte === null) continue;
+
+                $pameldte_ids = array_map('intval', array_keys($pameldte['spillere']));
+
+                $gjeld_stmt = $pdo->prepare('SELECT spiller_id FROM deltakelse WHERE trening_id = ?');
+                $gjeld_stmt->execute([$tr['id']]);
+                $gjeld_ids = array_map('intval', array_column($gjeld_stmt->fetchAll(), 'spiller_id'));
+
+                $ins_d = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
+                foreach ($pameldte_ids as $sid) {
+                    $ins_d->execute([$tr['id'], $sid]);
+                    if ($ins_d->rowCount() > 0) $synkronisert++;
+                }
+
+                $fjern_ids = array_values(array_diff($gjeld_ids, $pameldte_ids));
+                if ($fjern_ids) {
+                    $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ? AND spiller_id IN (' . implode(',', array_fill(0, count($fjern_ids), '?')) . ')')
+                        ->execute(array_merge([$tr['id']], $fjern_ids));
+                    $synkronisert += count($fjern_ids);
+                }
+            }
+        }
+    }
+    $total_synkronisert += $synkronisert;
+
+    // Hent treninger som trenger rekker (etter sync for ferske deltakerlister)
     $stmt = $pdo->prepare("
         SELECT t.id, t.dato, t.starttid
         FROM treninger t
@@ -44,7 +92,11 @@ foreach ($lag_liste as $lag_rad) {
     $treninger = $stmt->fetchAll();
 
     if (empty($treninger)) {
-        $lag_resultat[] = ['lag' => $lag_rad['navn'], 'generert' => 0];
+        $lag_resultat[] = array_filter([
+            'lag'          => $lag_rad['navn'],
+            'generert'     => 0,
+            'synkronisert' => $synkronisert ?: null,
+        ]);
         continue;
     }
 
@@ -149,9 +201,10 @@ foreach ($lag_liste as $lag_rad) {
     }
 
     $lag_resultat[] = array_filter([
-        'lag'     => $lag_rad['navn'],
-        'generert' => $generert,
-        'feil'    => $feil_liste ?: null,
+        'lag'          => $lag_rad['navn'],
+        'synkronisert' => $synkronisert ?: null,
+        'generert'     => $generert,
+        'feil'         => $feil_liste ?: null,
     ]);
     $alle_feil = array_merge($alle_feil, $feil_liste);
 }
@@ -159,8 +212,9 @@ foreach ($lag_liste as $lag_rad) {
 sett_aktiv_lag(null);
 
 echo json_encode([
-    'generert'  => $total_generert,
-    'lag'       => $lag_resultat,
-    'feil'      => $alle_feil ?: null,
-    'tidspunkt' => date('Y-m-d H:i:s'),
+    'generert'     => $total_generert,
+    'synkronisert' => $total_synkronisert,
+    'lag'          => $lag_resultat,
+    'feil'         => $alle_feil ?: null,
+    'tidspunkt'    => date('Y-m-d H:i:s'),
 ]);

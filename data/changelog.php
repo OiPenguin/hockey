@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.6.3 (22.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Rekker: «Del lenke»-knapp fungerer igjen (HTML-escaping av URL fikset)</li>
+            <li>Spond-aktiviteter: «Skjul avlyste»-knapp skjuler/viser avlyste aktiviteter</li>
+            <li>Spond-aktiviteter: importer-knappene stables vertikalt — tabellen er smalere</li>
+            <li>Spillerliste: sortering på Posisjon og Status, piler viser aktiv sortering</li>
+            <li>Auto-passiv: fremmøte-grense velges (0 = aldri møtt, ≤1, ≤2) — faktisk fremmøte vises per spiller</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.6.2 (22.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Rekker-cron synkroniserer nå Spond-deltakerlister for de aktuelle treningene før rekker genereres — rekker baseres alltid på fersk påmeldingsstatus</li>

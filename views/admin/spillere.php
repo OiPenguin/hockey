@@ -14,7 +14,7 @@ $pos_labels = [
     'hoeyre_back'  => 'H-back',
 ];
 
-$sorter_felt = in_array($_GET['sorter'] ?? '', ['etternavn', 'fornavn', 'nivaa', 'spillerstatus'])
+$sorter_felt = in_array($_GET['sorter'] ?? '', ['etternavn', 'fornavn', 'nivaa', 'spillerstatus', 'posisjon1'])
     ? $_GET['sorter'] : 'etternavn';
 $sorter_ret  = ($_GET['ret'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
 
@@ -132,12 +132,17 @@ require __DIR__ . '/../../includes/header.php';
                 <table class="tabell">
                     <thead>
                         <tr>
-                            <th><a href="<?= filter_url(['sorter'=>'etternavn','ret'=>$sorter_felt==='etternavn'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Navn</a></th>
+                            <?php
+                            function sort_pil(string $felt, string $akt_felt, string $akt_ret): string {
+                                return $akt_felt === $felt ? ($akt_ret === 'asc' ? ' ▲' : ' ▼') : '';
+                            }
+                            ?>
+                            <th><a href="<?= filter_url(['sorter'=>'etternavn','ret'=>$sorter_felt==='etternavn'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Navn<?= sort_pil('etternavn',$sorter_felt,$sorter_ret) ?></a></th>
                             <th>Visningsnavn</th>
-                            <th>Posisjon</th>
-                            <th><a href="<?= filter_url(['sorter'=>'nivaa','ret'=>$sorter_felt==='nivaa'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Nivå</a></th>
-                            <th>Status</th>
-                            <th style="max-width:140px">Medspiller 1</th>
+                            <th><a href="<?= filter_url(['sorter'=>'posisjon1','ret'=>$sorter_felt==='posisjon1'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Posisjon<?= sort_pil('posisjon1',$sorter_felt,$sorter_ret) ?></a></th>
+                            <th><a href="<?= filter_url(['sorter'=>'nivaa','ret'=>$sorter_felt==='nivaa'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Nivå<?= sort_pil('nivaa',$sorter_felt,$sorter_ret) ?></a></th>
+                            <th><a href="<?= filter_url(['sorter'=>'spillerstatus','ret'=>$sorter_felt==='spillerstatus'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Status<?= sort_pil('spillerstatus',$sorter_felt,$sorter_ret) ?></a></th>
+                            <th>Medspiller 1</th>
                         </tr>
                     </thead>
                     <tbody>

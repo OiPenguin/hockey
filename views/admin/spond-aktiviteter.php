@@ -160,6 +160,13 @@ require __DIR__ . '/../../includes/header.php';
 
             <?php if (!$feil): ?>
 
+            <div style="margin-bottom:var(--gap-m)">
+                <button type="button" id="skjul-avlyste-knapp" class="knapp knapp--sekunder knapp--liten"
+                        onclick="document.querySelectorAll('.rad-avlyst').forEach(r=>r.classList.toggle('skjult'));this.textContent=this.textContent.trim()==='Skjul avlyste'?'Vis avlyste':'Skjul avlyste'">
+                    Skjul avlyste
+                </button>
+            </div>
+
             <?php foreach ([
                 ['I dag og to uker fram', $kommende,  'Ingen aktiviteter i dag eller de neste to ukene.', false],
                 ['Siste to uker',         $tidligere, 'Ingen aktiviteter de siste to ukene.', true],
@@ -198,7 +205,7 @@ require __DIR__ . '/../../includes/header.php';
                             $totalt  = $pameldt + count($h['responses']['declinedIds'] ?? []) + count($h['responses']['unansweredIds'] ?? []);
                         ?>
                         <?php $avlyst = !empty($h['_avlyst']); ?>
-                        <tr<?= $avlyst ? ' style="opacity:0.5"' : '' ?>>
+                        <tr<?= $avlyst ? ' class="rad-avlyst" style="opacity:0.5"' : '' ?>>
                             <td><?= $start->format('d.m.Y') ?></td>
                             <td style="color:var(--gra-600)"><?= $start->format('H:i') ?></td>
                             <td><strong><?= h($h['heading'] ?? '–') ?></strong><?= $avlyst ? ' <span class="merke merke--gra" style="font-size:0.75rem;vertical-align:middle">Avlyst</span>' : '' ?></td>
@@ -228,34 +235,38 @@ require __DIR__ . '/../../includes/header.php';
                                     <span style="color:var(--gra-400)">–</span>
                                 <?php endif; ?>
                             </td>
-                            <td style="text-align:right;white-space:nowrap">
+                            <td style="text-align:right">
                                 <?php if ($imp_id && $historisk): ?>
                                     <a href="<?= h($vis_url) ?>" class="merke merke--ok" style="text-decoration:none">Importert</a>
                                 <?php elseif ($historisk): ?>
                                     <span class="merke merke--gra">Ikke importert</span>
                                 <?php elseif ($imp_id): ?>
-                                    <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $imp_id ?>" class="merke merke--ok" style="text-decoration:none">Importert</a>
-                                    <form method="POST" style="display:inline;margin-left:0.35rem">
-                                        <?= csrf_felt() ?>
-                                        <input type="hidden" name="handling" value="spond_sync">
-                                        <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
-                                        <input type="hidden" name="trening_id" value="<?= $imp_id ?>">
-                                        <button type="submit" class="knapp knapp--sekunder knapp--liten" title="Hent nye påmeldte fra Spond">↻ Synkroniser</button>
-                                    </form>
+                                    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.25rem">
+                                        <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $imp_id ?>" class="merke merke--ok" style="text-decoration:none">Importert</a>
+                                        <form method="POST">
+                                            <?= csrf_felt() ?>
+                                            <input type="hidden" name="handling" value="spond_sync">
+                                            <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
+                                            <input type="hidden" name="trening_id" value="<?= $imp_id ?>">
+                                            <button type="submit" class="knapp knapp--sekunder knapp--liten" title="Hent nye påmeldte fra Spond">↻ Synkroniser</button>
+                                        </form>
+                                    </div>
                                 <?php elseif ($avlyst): ?>
                                     <span class="merke merke--gra">Avlyst</span>
                                 <?php else: ?>
-                                    <form method="POST" style="display:inline">
-                                        <?= csrf_felt() ?>
-                                        <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
-                                        <button type="submit" class="knapp knapp--primaer knapp--liten">Importer trening</button>
-                                    </form>
-                                    <form method="POST" style="display:inline;margin-left:0.25rem">
-                                        <?= csrf_felt() ?>
-                                        <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
-                                        <input type="hidden" name="type" value="kamp">
-                                        <button type="submit" class="knapp knapp--sekunder knapp--liten">Importer kamp</button>
-                                    </form>
+                                    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.25rem">
+                                        <form method="POST">
+                                            <?= csrf_felt() ?>
+                                            <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
+                                            <button type="submit" class="knapp knapp--primaer knapp--liten">Importer trening</button>
+                                        </form>
+                                        <form method="POST">
+                                            <?= csrf_felt() ?>
+                                            <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
+                                            <input type="hidden" name="type" value="kamp">
+                                            <button type="submit" class="knapp knapp--sekunder knapp--liten">Importer kamp</button>
+                                        </form>
+                                    </div>
                                 <?php endif; ?>
                             </td>
                         </tr>

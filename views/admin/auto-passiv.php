@@ -4,7 +4,8 @@ krev_rolle(2);
 
 $pdo    = db();
 $lag_id = aktiv_lag_id();
-$antall_treninger = max(1, min(20, (int)($_GET['n'] ?? 5)));
+$antall_treninger  = max(1, min(20, (int)($_GET['n'] ?? 5)));
+$maks_fremmote     = max(0, min(5,  (int)($_GET['m'] ?? 0)));
 
 // Siste N treninger for dette laget
 $siste_stmt = $pdo->prepare(
@@ -25,10 +26,10 @@ if ($siste_ids) {
          LEFT JOIN deltakelse d ON d.spiller_id = ls.spiller_id AND d.trening_id IN ($in)
          WHERE ls.lag_id = ? AND ls.spillerstatus IN ('lag','gjest') AND ls.aktiv = 1 AND s.aktiv = 1
          GROUP BY ls.spiller_id
-         HAVING COUNT(d.id) = 0
+         HAVING COUNT(d.id) <= ?
          ORDER BY s.etternavn, s.fornavn"
     );
-    $stmt->execute([...$siste_ids, $lag_id]);
+    $stmt->execute([...$siste_ids, $lag_id, $maks_fremmote]);
     $kandidater = $stmt->fetchAll();
 }
 
@@ -57,14 +58,14 @@ require __DIR__ . '/../../includes/header.php';
             </div>
 
             <p style="color:var(--gra-600);margin-bottom:var(--gap-m)">
-                Spillere med status <strong>Lag</strong> eller <strong>Gjest</strong> som ikke har møtt opp
-                på noen av de siste treningene. Merk av og sett til <strong>Passiv</strong> i ett steg.
+                Spillere med status <strong>Lag</strong> eller <strong>Gjest</strong> som har møtt opp
+                færre ganger enn grensen de siste treningene. Merk av og sett til <strong>Passiv</strong> i ett steg.
             </p>
 
-            <div style="margin-bottom:var(--gap-m);display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+            <div style="margin-bottom:var(--gap-s);display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
                 <span style="font-size:0.9rem">Sjekk siste</span>
                 <?php foreach ([3, 5, 10] as $n): ?>
-                    <a href="<?= url('admin/spillere/auto-passiv') ?>?n=<?= $n ?>"
+                    <a href="<?= url('admin/spillere/auto-passiv') ?>?n=<?= $n ?>&m=<?= $maks_fremmote ?>"
                        class="knapp knapp--liten <?= $antall_treninger === $n ? 'knapp--primaer' : 'knapp--sekunder' ?>">
                         <?= $n ?> treninger
                     </a>
@@ -73,12 +74,21 @@ require __DIR__ . '/../../includes/header.php';
                     (<?= count($siste_treninger) ?> treninger funnet)
                 </span>
             </div>
+            <div style="margin-bottom:var(--gap-m);display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+                <span style="font-size:0.9rem">Maks fremmøte</span>
+                <?php foreach ([0 => '0 (aldri møtt)', 1 => '≤ 1', 2 => '≤ 2'] as $m => $lbl): ?>
+                    <a href="<?= url('admin/spillere/auto-passiv') ?>?n=<?= $antall_treninger ?>&m=<?= $m ?>"
+                       class="knapp knapp--liten <?= $maks_fremmote === $m ? 'knapp--primaer' : 'knapp--sekunder' ?>">
+                        <?= $lbl ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
 
             <?php if (empty($siste_treninger)): ?>
                 <div class="melding melding--info">Ingen treninger registrert ennå.</div>
             <?php elseif (empty($kandidater)): ?>
                 <div class="melding melding--ok">
-                    Ingen spillere uten fremmøte de siste <?= $antall_treninger ?> treningene. Bra!
+                    Ingen spillere med ≤<?= $maks_fremmote ?> fremmøte de siste <?= $antall_treninger ?> treningene. Bra!
                 </div>
             <?php else: ?>
                 <form method="POST">
@@ -109,7 +119,7 @@ require __DIR__ . '/../../includes/header.php';
                                         </a>
                                     </td>
                                     <td><span class="merke"><?= h($k['spillerstatus']) ?></span></td>
-                                    <td style="color:var(--gra-500)">0 / <?= $antall_treninger ?></td>
+                                    <td style="color:var(--gra-500)"><?= (int)$k['oppmote'] ?> / <?= $antall_treninger ?></td>
                                 </tr>
                                 <?php endforeach; ?>
                             </tbody>

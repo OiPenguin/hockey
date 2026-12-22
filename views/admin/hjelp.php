@@ -362,6 +362,12 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.6.3', '22.12.2026', [
+                            'Rekker: «Del lenke»-knapp fungerer igjen (HTML-escaping av URL fikset)',
+                            'Spond-aktiviteter: «Skjul avlyste»-knapp og smalere aksjonskolonne',
+                            'Spillerliste: sortering på Posisjon og Status',
+                            'Auto-passiv: fremmøte-grense velges (0/≤1/≤2), faktisk fremmøte vises per rad',
+                        ]],
                         ['v1.6.2', '22.12.2026', [
                             'Rekker-cron synkroniserer nå Spond-deltakerlister for de aktuelle treningene før rekker genereres — rekker baseres alltid på fersk påmeldingsstatus',
                         ]],

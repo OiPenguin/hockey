@@ -123,7 +123,7 @@ require __DIR__ . '/../../../includes/header.php';
             $del_url = rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '/rekker/vis?trening_id=' . $trening_id;
             ?>
             <button class="knapp knapp--sekunder" id="del-lenke-knapp"
-                    onclick="navigator.clipboard.writeText(<?= json_encode($del_url) ?>).then(()=>{this.textContent='✓ Lenke kopiert!';setTimeout(()=>{this.textContent='Del lenke'},2000)})">
+                    onclick="navigator.clipboard.writeText(<?= h(json_encode($del_url)) ?>).then(()=>{this.textContent='✓ Lenke kopiert!';setTimeout(()=>{this.textContent='Del lenke'},2000)})">
                 Del lenke
             </button>
             <?php if ($kan_redigere): ?>

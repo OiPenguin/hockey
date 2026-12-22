@@ -1078,6 +1078,8 @@ p + p { margin-top: var(--gap-m); }
     user-select: none;
 }
 
+.skjult { display: none !important; }
+
 .sjekkinn-kort[hidden],
 .sjekkinn-grid[hidden],
 .sjekkinn-seksjon-tittel[hidden] { display: none; }

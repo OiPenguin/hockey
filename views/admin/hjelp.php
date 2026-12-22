@@ -362,6 +362,9 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.6.2', '22.12.2026', [
+                            'Rekker-cron synkroniserer nå Spond-deltakerlister for de aktuelle treningene før rekker genereres — rekker baseres alltid på fersk påmeldingsstatus',
+                        ]],
                         ['v1.6.1', '22.12.2026', [
                             'Spond-cron: synkroniserer deltakerlister for kommende treninger (neste 7 dager) automatisk — fanger opp av- og påmeldinger mellom 18 og 22',
                             'Hjelp: ny seksjon om automatisk synkroniseringsplan og manuell trigger',

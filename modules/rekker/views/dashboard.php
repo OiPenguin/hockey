@@ -61,6 +61,9 @@ require __DIR__ . '/../../../includes/header.php';
                 <a href="<?= url('rekker/sjekkinn') ?>" class="knapp knapp--sekunder">Sjekkinn</a>
             <?php endif; ?>
             <a href="<?= url('rekker/statistikk') ?>" class="knapp knapp--sekunder">Statistikk</a>
+            <?php if ($kan_redigere && modul_aktiv('kampsekretariat')): ?>
+                <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">Kampsekretariat</a>
+            <?php endif; ?>
         </div>
     </div>
 

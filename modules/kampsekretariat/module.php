@@ -15,9 +15,10 @@ return [
         'toppmeny' => false,
     ],
     'ruter' => [
-        'kampsekretariat'       => $modulmappe . '/views/index.php',
-        'kampsekretariat/ny'    => $modulmappe . '/views/ny-kamp.php',
-        'kampsekretariat/live'  => $modulmappe . '/views/live.php',
-        'api/ks-live'           => $modulmappe . '/views/api-live.php',
+        'kampsekretariat'            => $modulmappe . '/views/index.php',
+        'kampsekretariat/ny'         => $modulmappe . '/views/ny-kamp.php',
+        'kampsekretariat/live'       => $modulmappe . '/views/live.php',
+        'kampsekretariat/statistikk' => $modulmappe . '/views/statistikk.php',
+        'api/ks-live'                => $modulmappe . '/views/api-live.php',
     ],
 ];

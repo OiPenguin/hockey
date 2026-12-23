@@ -26,7 +26,11 @@ require __DIR__ . '/../../../includes/header.php';
         <div>
             <div class="sidetopp">
                 <h1 class="sidetopp__tittel"><?= h(t('ks_tittel')) ?></h1>
-                <a href="<?= url('kampsekretariat/ny') ?>" class="knapp knapp--primaer"><?= h(t('ks_ny_kamp')) ?></a>
+                <div class="knapp-rad" style="margin-top:0">
+                    <a href="<?= url('kampsekretariat/ny') ?>" class="knapp knapp--primaer"><?= h(t('ks_ny_kamp')) ?></a>
+                    <a href="<?= url('kampsekretariat/statistikk') ?>" class="knapp knapp--sekunder">Statistikk</a>
+                    <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Aktiviteter</a>
+                </div>
             </div>
 
             <?php if (empty($kamper)): ?>

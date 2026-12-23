@@ -6,7 +6,7 @@ $modulmappe = __DIR__;
 return [
     'id'          => 'kampsekretariat',
     'navn'        => 'Kampsekretariat',
-    'versjon'     => '1.0.0',
+    'versjon'     => '0.1.0',
     'beskrivelse' => 'Live kampregistrering med tid, mål og assistpoeng. Til bruk under kamp.',
     'krev_rolle'  => 2,
     'nav'         => [

@@ -64,8 +64,8 @@ $spillerliste = $spillere_stmt->fetchAll();
 
 $er_avsluttet = $kamp['status'] === 'avsluttet';
 $lag_navn     = innstilling('sitenavn', 'Hjemmelaget');
-$hjemme_navn  = $kamp['hjemme'] ? $lag_navn : h($kamp['motstander']);
-$borte_navn   = $kamp['hjemme'] ? h($kamp['motstander']) : $lag_navn;
+$hjemme_navn  = $kamp['hjemme'] ? $lag_navn : $kamp['motstander'];
+$borte_navn   = $kamp['hjemme'] ? $kamp['motstander'] : $lag_navn;
 
 $sidetittel = t('ks_tittel') . ' — ' . $kamp['motstander'];
 require __DIR__ . '/../../../includes/header.php';

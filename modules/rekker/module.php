@@ -6,7 +6,7 @@ $modulmappe = __DIR__;
 return [
     'id'          => 'rekker',
     'navn'        => 'Rekker',
-    'versjon'     => '0.1.0',
+    'versjon'     => '0.3.0',
     'beskrivelse' => 'Automatisk generering og redigering av lag og rekker til treningsøkter.',
     'krev_rolle'  => 1,
     'nav'         => [

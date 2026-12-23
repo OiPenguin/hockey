@@ -41,7 +41,8 @@ $stmt = $pdo->prepare(
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
      WHERE {$where_sql}
-     ORDER BY {$sorter_felt} {$sorter_ret}, s.fornavn ASC"
+     ORDER BY CASE WHEN {$sorter_felt} IS NULL THEN 1 ELSE 0 END,
+              {$sorter_felt} {$sorter_ret}, s.fornavn ASC"
 );
 $stmt->execute($params);
 $spillere = $stmt->fetchAll();

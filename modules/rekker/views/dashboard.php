@@ -163,6 +163,10 @@ require __DIR__ . '/../../../includes/header.php';
                                 <a href="<?= $rediger_url ?>" class="knapp knapp--primaer knapp--liten">
                                     <?= $er_kamp ? 'Mål' : ($har_rekker ? 'Rekker' : 'Sett opp') ?>
                                 </a>
+                                <?php if (modul_aktiv('kampsekretariat')): ?>
+                                <a href="<?= url('kampsekretariat/ny') ?>?trening_id=<?= $t['id'] ?>"
+                                   class="knapp knapp--sekunder knapp--liten" title="Kampsekretariat for denne aktiviteten">🏒</a>
+                                <?php endif; ?>
                                 <form method="POST" style="display:inline;margin-left:0.35rem">
                                     <?= csrf_felt() ?>
                                     <input type="hidden" name="handling" value="<?= $er_kamp ? 'slett_kamp' : 'slett_trening' ?>">

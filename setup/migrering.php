@@ -409,6 +409,14 @@ $migreringer = [
             } catch (Exception $e) {}
         }
     ],
+    '1.7.1' => [
+        'Kampsekretariat: trening_id-kobling for kampregistrering under trening',
+        function(HockeyDb $pdo): void {
+            try {
+                $pdo->exec('ALTER TABLE kampsekretariat_kamper ADD COLUMN trening_id INTEGER DEFAULT NULL REFERENCES treninger(id) ON DELETE SET NULL');
+            } catch (Exception $e) {}
+        }
+    ],
 ];
 
 $pdo = db();

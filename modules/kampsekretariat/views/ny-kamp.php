@@ -6,28 +6,51 @@ $pdo    = db();
 $lag_id = aktiv_lag_id();
 $feil   = [];
 
+$trening_id  = (int)($_GET['trening_id'] ?? 0) ?: null;
+$trening     = null;
+
+if ($trening_id) {
+    $ts = $pdo->prepare('SELECT * FROM treninger WHERE id = ? AND lag_id = ?');
+    $ts->execute([$trening_id, $lag_id]);
+    $trening = $ts->fetch() ?: null;
+    if (!$trening) $trening_id = null;
+
+    // Redirect to existing kamp if one already exists for this trening
+    if ($trening) {
+        $eks = $pdo->prepare('SELECT id FROM kampsekretariat_kamper WHERE trening_id = ? AND lag_id = ?');
+        $eks->execute([$trening_id, $lag_id]);
+        $eksisterende = $eks->fetch();
+        if ($eksisterende) {
+            redirect('kampsekretariat/live?kamp_id=' . $eksisterende['id']);
+        }
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
-    $motstander  = trim($_POST['motstander'] ?? '');
+    $motstander  = trim($_POST['motstander'] ?? '') ?: 'Intern';
     $dato        = trim($_POST['dato'] ?? '');
     $starttid    = trim($_POST['starttid'] ?? '') ?: null;
     $hjemme      = ($_POST['hjemme'] ?? '1') === '1' ? 1 : 0;
     $periode_ant = max(1, min(5, (int)($_POST['periode_ant'] ?? 2)));
     $periode_min = max(5, min(60, (int)($_POST['periode_min'] ?? 20)));
+    $post_trening_id = (int)($_POST['trening_id'] ?? 0) ?: null;
 
-    if (!$motstander) $feil[] = 'Motstander er påkrevd.';
-    if (!$dato)       $feil[] = 'Dato er påkrevd.';
+    if (!$dato) $feil[] = 'Dato er påkrevd.';
 
     if (empty($feil)) {
         $pdo->prepare(
-            'INSERT INTO kampsekretariat_kamper (lag_id, motstander, hjemme, dato, starttid, periode_ant, periode_min)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
-        )->execute([$lag_id, $motstander, $hjemme, $dato, $starttid, $periode_ant, $periode_min]);
+            'INSERT INTO kampsekretariat_kamper (lag_id, motstander, hjemme, dato, starttid, periode_ant, periode_min, trening_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$lag_id, $motstander, $hjemme, $dato, $starttid, $periode_ant, $periode_min, $post_trening_id]);
         $kamp_id = (int)$pdo->lastInsertId();
         flash_sett('ok', 'Kamp opprettet.');
         redirect('kampsekretariat/live?kamp_id=' . $kamp_id);
     }
 }
+
+$dato_default    = $trening ? $trening['dato']     : date('Y-m-d');
+$starttid_default = $trening ? ($trening['starttid'] ?? '') : '';
 
 $sidetittel = t('ks_ny_kamp');
 require __DIR__ . '/../../../includes/header.php';
@@ -41,6 +64,13 @@ require __DIR__ . '/../../../includes/header.php';
                 <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">← <?= h(t('ks_tittel')) ?></a>
             </div>
 
+            <?php if ($trening): ?>
+            <div class="melding melding--info" style="margin-bottom:1rem">
+                Kampen knyttes til treningsøkten <?= h(dato_no($trening['dato'])) ?>
+                <?= $trening['starttid'] ? ' kl. ' . h(substr($trening['starttid'], 0, 5)) : '' ?>.
+            </div>
+            <?php endif; ?>
+
             <?php if ($feil): ?>
                 <div class="melding melding--feil">
                     <?php foreach ($feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
@@ -49,24 +79,30 @@ require __DIR__ . '/../../../includes/header.php';
 
             <form method="POST" class="kort">
                 <?= csrf_felt() ?>
+                <?php if ($trening_id): ?>
+                    <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+                <?php endif; ?>
 
                 <div class="felt">
-                    <label for="motstander"><?= h(t('ks_motstander')) ?> *</label>
+                    <label for="motstander"><?= h(t('ks_motstander')) ?></label>
                     <input type="text" id="motstander" name="motstander"
-                           value="<?= h($_POST['motstander'] ?? '') ?>" required autofocus>
+                           value="<?= h($_POST['motstander'] ?? '') ?>" autofocus
+                           placeholder="Motstander — la stå blank for intern treningskamp">
+                    <div class="hint">La stå blank hvis det er en intern kamp under trening</div>
                 </div>
 
                 <div class="felt-rad">
                     <div class="felt">
                         <label for="dato"><?= h(t('dato')) ?> *</label>
                         <input type="date" id="dato" name="dato"
-                               value="<?= h($_POST['dato'] ?? date('Y-m-d')) ?>" required>
+                               value="<?= h($_POST['dato'] ?? $dato_default) ?>" required>
                     </div>
                     <div class="felt">
                         <label for="starttid"><?= h(t('starttid')) ?></label>
                         <input type="time" id="starttid" name="starttid"
-                               value="<?= h($_POST['starttid'] ?? '') ?>">
+                               value="<?= h($_POST['starttid'] ?? $starttid_default) ?>">
                     </div>
+                    <?php if (!$trening_id): ?>
                     <div class="felt">
                         <label for="hjemme"><?= h(t('ks_hjemme')) ?> / <?= h(t('ks_borte')) ?></label>
                         <select id="hjemme" name="hjemme">
@@ -74,6 +110,9 @@ require __DIR__ . '/../../../includes/header.php';
                             <option value="0" <?= ($_POST['hjemme'] ?? '1') === '0' ? 'selected' : '' ?>>Bortekamp</option>
                         </select>
                     </div>
+                    <?php else: ?>
+                        <input type="hidden" name="hjemme" value="1">
+                    <?php endif; ?>
                 </div>
 
                 <div class="felt-rad">

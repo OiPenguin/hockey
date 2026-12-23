@@ -382,7 +382,7 @@ require __DIR__ . '/../../../includes/header.php';
                 <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Treningsliste</a>
             <?php endif; ?>
             <?php if (modul_aktiv('kampsekretariat')): ?>
-                <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">Kampsekretariat</a>
+                <a href="<?= url('kampsekretariat/ny') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--sekunder">🏒 Kampsekretariat</a>
             <?php endif; ?>
         </div>
     </div>

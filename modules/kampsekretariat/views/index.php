@@ -8,8 +8,10 @@ $lag_id = aktiv_lag_id();
 $kamper = $pdo->prepare(
     "SELECT k.*,
             (SELECT COUNT(*) FROM kampsekretariat_maal WHERE kamp_id = k.id AND lag = 'hjemme') AS maal_hjemme,
-            (SELECT COUNT(*) FROM kampsekretariat_maal WHERE kamp_id = k.id AND lag = 'borte')  AS maal_borte
+            (SELECT COUNT(*) FROM kampsekretariat_maal WHERE kamp_id = k.id AND lag = 'borte')  AS maal_borte,
+            t.dato AS trening_dato, t.starttid AS trening_starttid
      FROM kampsekretariat_kamper k
+     LEFT JOIN treninger t ON t.id = k.trening_id
      WHERE k.lag_id = ?
      ORDER BY k.dato DESC, k.opprettet DESC
      LIMIT 50"
@@ -51,8 +53,13 @@ require __DIR__ . '/../../../includes/header.php';
                     <tbody>
                         <?php foreach ($kamper as $k): ?>
                         <tr>
-                            <td><?= h(dato_no($k['dato'])) ?><?= $k['starttid'] ? ' ' . substr($k['starttid'], 0, 5) : '' ?></td>
-                            <td><?= h($k['motstander']) ?></td>
+                            <td>
+                                <?= h(dato_no($k['dato'])) ?><?= $k['starttid'] ? ' ' . substr($k['starttid'], 0, 5) : '' ?>
+                                <?php if ($k['trening_id']): ?>
+                                    <br><span class="merke merke--gra" style="font-size:0.7rem">Trening</span>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= h($k['motstander'] ?: 'Intern') ?></td>
                             <td><span class="merke"><?= $k['hjemme'] ? h(t('ks_hjemme')) : h(t('ks_borte')) ?></span></td>
                             <td style="font-weight:600;font-size:1.05rem">
                                 <?php if ($k['status'] !== 'planlagt'): ?>

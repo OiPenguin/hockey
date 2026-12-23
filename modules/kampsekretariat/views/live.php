@@ -64,10 +64,11 @@ $spillerliste = $spillere_stmt->fetchAll();
 
 $er_avsluttet = $kamp['status'] === 'avsluttet';
 $lag_navn     = innstilling('sitenavn', 'Hjemmelaget');
-$hjemme_navn  = $kamp['hjemme'] ? $lag_navn : $kamp['motstander'];
-$borte_navn   = $kamp['hjemme'] ? $kamp['motstander'] : $lag_navn;
+$motstander   = $kamp['motstander'] ?: 'Intern';
+$hjemme_navn  = $kamp['hjemme'] ? $lag_navn : $motstander;
+$borte_navn   = $kamp['hjemme'] ? $motstander : $lag_navn;
 
-$sidetittel = t('ks_tittel') . ' — ' . $kamp['motstander'];
+$sidetittel = t('ks_tittel') . ' — ' . $motstander;
 require __DIR__ . '/../../../includes/header.php';
 ?>
 <style>

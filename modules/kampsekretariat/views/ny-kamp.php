@@ -99,8 +99,10 @@ require __DIR__ . '/../../../includes/header.php';
                     </div>
                     <div class="felt">
                         <label for="starttid"><?= h(t('starttid')) ?></label>
-                        <input type="time" id="starttid" name="starttid"
-                               value="<?= h($_POST['starttid'] ?? $starttid_default) ?>">
+                        <input type="text" id="starttid" name="starttid"
+                               value="<?= h(substr($_POST['starttid'] ?? $starttid_default, 0, 5)) ?>"
+                               placeholder="12:15" pattern="^([01]?[0-9]|2[0-3]):[0-5][0-9]$"
+                               title="Format: TT:MM (f.eks. 14:30)" style="width:90px">
                     </div>
                     <?php if (!$trening_id): ?>
                     <div class="felt">

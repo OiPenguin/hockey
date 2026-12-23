@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'farge_bakgrunn' => trim($_POST['farge_bakgrunn'] ?? '#f4f6f8'),
         'lag_a_navn'     => trim($_POST['lag_a_navn']     ?? 'Lag A'),
         'lag_b_navn'     => trim($_POST['lag_b_navn']     ?? 'Lag B'),
+        'lag_spraak'     => in_array($_POST['lag_spraak'] ?? '', ['nb','en']) ? $_POST['lag_spraak'] : 'nb',
     ];
 
     if (!$felter['sitenavn']) $feil[] = 'Sitenavn er påkrevd.';
@@ -141,6 +142,15 @@ require __DIR__ . '/../../includes/header.php';
                         <label for="lag_b_navn">Lag B – navn</label>
                         <input type="text" id="lag_b_navn" name="lag_b_navn"
                                value="<?= h($_POST['lag_b_navn'] ?? innstilling('lag_b_navn', 'Lag B')) ?>">
+                    </div>
+                    <div class="felt">
+                        <label for="lag_spraak">Standardspråk</label>
+                        <select id="lag_spraak" name="lag_spraak">
+                            <?php $cur = $_POST['lag_spraak'] ?? innstilling('lag_spraak', 'nb'); ?>
+                            <option value="nb" <?= $cur === 'nb' ? 'selected' : '' ?>>Norsk bokmål</option>
+                            <option value="en" <?= $cur === 'en' ? 'selected' : '' ?>>English</option>
+                        </select>
+                        <div class="hint">Brukes for nye brukere som ikke har valgt språk selv.</div>
                     </div>
                 </div>
 

@@ -53,7 +53,7 @@ $forloept_sek  = $periode_aktiv ? max(0, (int)(($server_tid_ms - $start_tid_ms) 
 
 // Spillerliste for scorervalg
 $spillere_stmt = $pdo->prepare(
-    "SELECT s.id, s.visningsnavn, ls.draktnummer
+    "SELECT s.id, s.visningsnavn, s.fornavn, s.etternavn, ls.draktnummer
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
      WHERE s.aktiv = 1 AND ls.spillerstatus IN ('lag', 'gjest')
@@ -62,13 +62,49 @@ $spillere_stmt = $pdo->prepare(
 $spillere_stmt->execute([$lag_id]);
 $spillerliste = $spillere_stmt->fetchAll();
 
+// Rekker-kobling for intern treningskamp
+$er_intern        = false;
+$spillere_hjemme  = $spillerliste;
+$spillere_borte   = [];
+
 $er_avsluttet = $kamp['status'] === 'avsluttet';
 $lag_navn     = innstilling('sitenavn', 'Hjemmelaget');
 $motstander   = $kamp['motstander'] ?: 'Intern';
 $hjemme_navn  = $kamp['hjemme'] ? $lag_navn : $motstander;
 $borte_navn   = $kamp['hjemme'] ? $motstander : $lag_navn;
 
-$sidetittel = t('ks_tittel') . ' — ' . $motstander;
+if ($kamp['trening_id']) {
+    $rr = $pdo->prepare('SELECT * FROM rekker WHERE trening_id = ?');
+    $rr->execute([$kamp['trening_id']]);
+    $rekker_rader = $rr->fetchAll();
+
+    if ($rekker_rader) {
+        $lag_navn_map    = [];
+        $lag_id_spillere = [1 => [], 2 => []];
+        $posisjonskol    = ['keeper','venstre_back','hoeyre_back','venstre_wing','senter','hoeyre_wing'];
+
+        foreach ($rekker_rader as $rekke) {
+            $lid = (int)$rekke['lag_id'];
+            if (!isset($lag_navn_map[$lid]) && $rekke['lag_navn']) {
+                $lag_navn_map[$lid] = $rekke['lag_navn'];
+            }
+            foreach ($posisjonskol as $kol) {
+                if ($rekke[$kol]) $lag_id_spillere[$lid][(int)$rekke[$kol]] = true;
+            }
+        }
+
+        $hjemme_ids      = array_keys($lag_id_spillere[1]);
+        $borte_ids       = array_keys($lag_id_spillere[2]);
+        $spillere_hjemme = array_values(array_filter($spillerliste, fn($s) => in_array((int)$s['id'], $hjemme_ids)));
+        $spillere_borte  = array_values(array_filter($spillerliste, fn($s) => in_array((int)$s['id'], $borte_ids)));
+
+        if (isset($lag_navn_map[1])) $hjemme_navn = $lag_navn_map[1];
+        if (isset($lag_navn_map[2])) $borte_navn  = $lag_navn_map[2];
+        $er_intern = !empty($hjemme_ids);
+    }
+}
+
+$sidetittel = t('ks_tittel') . ' — ' . ($er_intern ? "$hjemme_navn vs $borte_navn" : $motstander);
 require __DIR__ . '/../../../includes/header.php';
 ?>
 <style>
@@ -228,11 +264,13 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                 <span class="ks-score" id="ks-score"><?= $maal_hjemme ?> – <?= $maal_borte ?></span>
                 <span class="ks-scoreboard__navn ks-scoreboard__navn--borte"><?= h($borte_navn) ?></span>
             </div>
-            <div class="ks-timer" id="ks-timer">
-                <?php if ($periode_aktiv): ?>
-                    <?= str_pad((string)intdiv($forloept_sek, 60), 2, '0', STR_PAD_LEFT) ?>:<?= str_pad((string)($forloept_sek % 60), 2, '0', STR_PAD_LEFT) ?>
-                <?php else: ?>
-                    00:00
+            <div style="display:flex;align-items:center;justify-content:center;gap:0.5rem;margin-top:0.25rem">
+                <div class="ks-timer" id="ks-timer">00:00</div>
+                <?php if (!$er_avsluttet): ?>
+                <button id="klokke-toggle" onclick="toggleNedtelling()"
+                        style="font-size:0.65rem;background:rgba(255,255,255,0.18);border:none;color:#fff;border-radius:4px;padding:0.2rem 0.5rem;cursor:pointer;line-height:1.4">
+                    ⬆ Opp
+                </button>
                 <?php endif; ?>
             </div>
             <div class="ks-scoreboard__meta" id="ks-meta">
@@ -253,7 +291,8 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                 <?= h(t('ks_maal_hjemme')) ?>
             </button>
             <button class="ks-maal-knapp ks-maal-knapp--borte"
-                    onclick="registrerMaalBorte()" id="knapp-maal-borte">
+                    onclick="<?= $er_intern ? "aapneMaalModal('borte')" : 'registrerMaalBorte()' ?>"
+                    id="knapp-maal-borte">
                 <?= h(t('ks_maal_borte')) ?>
             </button>
         </div>
@@ -368,20 +407,28 @@ const KAMP_ID     = <?= (int)$kamp_id ?>;
 const KS_URL      = <?= h(json_encode(url('api/ks-live'))) ?>;
 const CSRF        = <?= h(json_encode(csrf_generer())) ?>;
 const PERIODE_ANT = <?= (int)$kamp['periode_ant'] ?>;
+const PERIODE_MIN = <?= (int)$kamp['periode_min'] ?>;
 const ER_AKTIV    = <?= $periode_aktiv ? 'true' : 'false' ?>;
+const ER_INTERN   = <?= $er_intern ? 'true' : 'false' ?>;
 
-// Spillerliste for modal
-const SPILLERE = <?= json_encode(array_values(array_map(fn($sp) => [
+// Spillerlister
+<?php
+$mapSp = fn($sp) => [
     'id'   => (int)$sp['id'],
-    'navn' => $sp['visningsnavn'] ?: ($sp['visningsnavn'] ?? ''),
+    'navn' => $sp['visningsnavn'] ?: ($sp['fornavn'] . ' ' . $sp['etternavn']),
     'nr'   => $sp['draktnummer'] ? '#' . $sp['draktnummer'] : '',
-], $spillerliste))) ?>;
+];
+?>
+const SPILLERE        = <?= json_encode(array_values(array_map($mapSp, $spillerliste))) ?>;
+const SPILLERE_HJEMME = <?= json_encode(array_values(array_map($mapSp, $spillere_hjemme))) ?>;
+const SPILLERE_BORTE  = <?= json_encode(array_values(array_map($mapSp, $spillere_borte))) ?>;
 
 // ─── Timer ───────────────────────────────────────────────────
 let timerInterval = null;
 let startMs       = <?= $start_tid_ms ?>;
 let timerAktiv    = ER_AKTIV;
 let forloeptSek   = <?= $forloept_sek ?>;
+let nedtelling    = localStorage.getItem('ks_nedtelling') === '1';
 
 function formatTid(sek) {
     const m = Math.floor(sek / 60);
@@ -389,12 +436,26 @@ function formatTid(sek) {
     return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
 }
 
+function visTid() {
+    const vis = nedtelling
+        ? formatTid(Math.max(0, PERIODE_MIN * 60 - forloeptSek))
+        : formatTid(forloeptSek);
+    document.getElementById('ks-timer').textContent = vis;
+    const btn = document.getElementById('klokke-toggle');
+    if (btn) btn.textContent = nedtelling ? '⬇ Ned' : '⬆ Opp';
+}
+
+function toggleNedtelling() {
+    nedtelling = !nedtelling;
+    localStorage.setItem('ks_nedtelling', nedtelling ? '1' : '0');
+    visTid();
+}
+
 function startTimer() {
     if (timerInterval) return;
     timerInterval = setInterval(() => {
-        const naa = Date.now();
-        forloeptSek = Math.floor((naa - startMs) / 1000);
-        document.getElementById('ks-timer').textContent = formatTid(forloeptSek);
+        forloeptSek = Math.floor((Date.now() - startMs) / 1000);
+        visTid();
     }, 500);
 }
 
@@ -403,6 +464,7 @@ function stoppTimer() {
     timerInterval = null;
 }
 
+visTid();
 if (timerAktiv) startTimer();
 
 // ─── Wake Lock ───────────────────────────────────────────────
@@ -445,14 +507,20 @@ async function avsluttKamp() {
 }
 
 // ─── Mål-modal ──────────────────────────────────────────────
-let valgtScorer  = null;
-let valgtAssist1 = null;
-let aktivtLag    = null;
+let valgtScorer   = null;
+let valgtAssist1  = null;
+let aktivtLag     = null;
+let aktivSpillere = SPILLERE;
 
-function byggSpillerGrid(containerId, klikk, unntatt = []) {
+function spillerlisteForLag(lag) {
+    if (!ER_INTERN) return SPILLERE;
+    return lag === 'hjemme' ? SPILLERE_HJEMME : SPILLERE_BORTE;
+}
+
+function byggSpillerGrid(containerId, spillere, klikk, unntatt = []) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
-    SPILLERE.forEach(sp => {
+    spillere.forEach(sp => {
         if (unntatt.includes(sp.id)) return;
         const btn = document.createElement('button');
         btn.className = 'ks-spiller-btn';
@@ -464,13 +532,14 @@ function byggSpillerGrid(containerId, klikk, unntatt = []) {
 }
 
 function aapneMaalModal(lag) {
-    aktivtLag = lag;
-    valgtScorer = null;
-    valgtAssist1 = null;
+    aktivtLag     = lag;
+    valgtScorer   = null;
+    valgtAssist1  = null;
+    aktivSpillere = spillerlisteForLag(lag);
     document.getElementById('modal-steg-scorer').style.display = '';
     document.getElementById('modal-steg-assist').style.display = 'none';
     document.getElementById('modal-steg-assist2').style.display = 'none';
-    byggSpillerGrid('scorer-grid', velgScorer);
+    byggSpillerGrid('scorer-grid', aktivSpillere, velgScorer);
     document.getElementById('maal-modal').showModal();
 }
 
@@ -482,13 +551,14 @@ function velgScorer(id) {
     valgtScorer = id;
     document.getElementById('modal-steg-scorer').style.display = 'none';
     document.getElementById('modal-steg-assist').style.display = '';
-    byggSpillerGrid('assist1-grid', velgAssist1, id ? [id] : []);
+    byggSpillerGrid('assist1-grid', aktivSpillere, velgAssist1, id ? [id] : []);
 }
 
 function tilbakeScorer() {
     valgtScorer = null;
     document.getElementById('modal-steg-assist').style.display = 'none';
     document.getElementById('modal-steg-scorer').style.display = '';
+    byggSpillerGrid('scorer-grid', aktivSpillere, velgScorer);
 }
 
 function velgAssist1(id) {
@@ -496,7 +566,7 @@ function velgAssist1(id) {
     if (!id) { bekreftMaal(null); return; }
     document.getElementById('modal-steg-assist').style.display = 'none';
     document.getElementById('modal-steg-assist2').style.display = '';
-    byggSpillerGrid('assist2-grid', bekreftMaal, [valgtScorer, id].filter(Boolean));
+    byggSpillerGrid('assist2-grid', aktivSpillere, bekreftMaal, [valgtScorer, id].filter(Boolean));
 }
 
 function tilbakeAssist1() {

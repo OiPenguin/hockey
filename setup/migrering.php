@@ -417,6 +417,14 @@ $migreringer = [
             } catch (Exception $e) {}
         }
     ],
+    '1.7.2' => [
+        'Standardspråk per lag (spraak_tilpasset-flagg)',
+        function(HockeyDb $pdo): void {
+            try {
+                $pdo->exec("ALTER TABLE brukere ADD COLUMN spraak_tilpasset INTEGER NOT NULL DEFAULT 0");
+            } catch (Exception $e) {}
+        }
+    ],
 ];
 
 $pdo = db();

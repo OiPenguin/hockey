@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } elseif ($handling === 'spraak') {
         $ny_spraak = in_array($_POST['spraak'] ?? '', ['nb', 'en']) ? $_POST['spraak'] : 'nb';
-        db()->prepare('UPDATE brukere SET spraak = ? WHERE id = ?')
+        db()->prepare('UPDATE brukere SET spraak = ?, spraak_tilpasset = 1 WHERE id = ?')
             ->execute([$ny_spraak, $bruker['id']]);
         $_SESSION['bruker']['spraak'] = $ny_spraak;
         flash_sett('ok', 'Språk oppdatert.');

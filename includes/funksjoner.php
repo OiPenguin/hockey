@@ -182,16 +182,24 @@ function krev_rolle(int $krev): void {
 
 function logg_inn_bruker(array $bruker): void {
     session_regenerate_id(true);
+    $lag_id = (int)($bruker['lag_id'] ?? 0);
     $_SESSION['bruker_id']     = (int)$bruker['id'];
     $_SESSION['bruker_rolle']  = (int)$bruker['rolle'];
-    $_SESSION['bruker_lag_id'] = (int)($bruker['lag_id'] ?? 0);
+    $_SESSION['bruker_lag_id'] = $lag_id;
+
+    // Bruk lagets standardspråk hvis brukeren ikke har valgt selv
+    $spraak = $bruker['spraak'] ?? 'nb';
+    if (!($bruker['spraak_tilpasset'] ?? 0) && $lag_id) {
+        $spraak = innstilling('lag_spraak', 'nb');
+    }
+
     $_SESSION['bruker']        = [
         'id'     => (int)$bruker['id'],
         'navn'   => $bruker['navn'],
         'epost'  => $bruker['epost'],
         'rolle'  => (int)$bruker['rolle'],
-        'lag_id' => (int)($bruker['lag_id'] ?? 0),
-        'spraak' => $bruker['spraak'] ?? 'nb',
+        'lag_id' => $lag_id,
+        'spraak' => $spraak,
     ];
     $_SESSION['innlogget_tid']   = time();
     $_SESSION['siste_aktivitet'] = time();

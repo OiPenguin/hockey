@@ -485,14 +485,14 @@ function last_moduler(): array {
     if ($cache !== null) return $cache;
 
     $cache = [];
-    $modulmappe = __DIR__ . '/../modules';
-    if (!is_dir($modulmappe)) return $cache;
+    $_mbase = __DIR__ . '/../modules';
+    if (!is_dir($_mbase)) return $cache;
 
-    foreach (scandir($modulmappe) as $navn) {
-        if ($navn[0] === '.') continue;
-        $manifest = $modulmappe . '/' . $navn . '/module.php';
-        if (!file_exists($manifest)) continue;
-        $modul = require $manifest;
+    foreach (scandir($_mbase) as $_mdir) {
+        if ($_mdir[0] === '.') continue;
+        $_mmanifest = $_mbase . '/' . $_mdir . '/module.php';
+        if (!file_exists($_mmanifest)) continue;
+        $modul = require $_mmanifest;
         if (!isset($modul['id'])) continue;
         $cache[$modul['id']] = $modul;
     }

@@ -362,6 +362,12 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.7.0', '23.12.2026', [
+                            'Draktnummer: valgfritt felt per spiller per lag, synlig for alle',
+                            'Menyforenkling: Spond i System, Superadmin som egen seksjon',
+                            'Språkvalg: norsk / English per bruker (Min side)',
+                            'Kampsekretariat: ny modul for live kampregistrering med tidtaker, mål og assistpoeng',
+                        ]],
                         ['v1.6.3', '22.12.2026', [
                             'Rekker: «Del lenke»-knapp fungerer igjen (HTML-escaping av URL fikset)',
                             'Spond-aktiviteter: «Skjul avlyste»-knapp og smalere aksjonskolonne',

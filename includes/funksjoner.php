@@ -191,6 +191,7 @@ function logg_inn_bruker(array $bruker): void {
         'epost'  => $bruker['epost'],
         'rolle'  => (int)$bruker['rolle'],
         'lag_id' => (int)($bruker['lag_id'] ?? 0),
+        'spraak' => $bruker['spraak'] ?? 'nb',
     ];
     $_SESSION['innlogget_tid']   = time();
     $_SESSION['siste_aktivitet'] = time();
@@ -312,7 +313,7 @@ function redirect(string $sti): void {
 function t(string $nokkel, array $data = []): string {
     static $strenger = null;
     if ($strenger === null) {
-        $lang = defined('APP_LANG') ? APP_LANG : 'nb';
+        $lang = $_SESSION['bruker']['spraak'] ?? (defined('APP_LANG') ? APP_LANG : 'nb');
         $fil  = __DIR__ . '/../lang/' . $lang . '.php';
         $strenger = file_exists($fil) ? (require $fil) : [];
     }
@@ -363,32 +364,36 @@ function admin_meny_lenker(): void {
     };
 
     $seksjon('Aktiviteter');
-    $lenke('admin/spond-aktiviteter', 'Spond-aktiviteter');
-    $lenke('rekker',            'Aktiviteter');
+    $lenke('rekker',            'Treningsliste');
     $lenke('rekker/statistikk', 'Statistikk');
+    if (modul_aktiv('kampsekretariat')) {
+        $lenke('kampsekretariat', 'Kampsekretariat');
+    }
     $seksjon('Spillere');
-    $lenke('admin/spillere',              'Spillerliste');
+    $lenke('admin/spillere',             'Spillerliste');
     $lenke('admin/spillere/auto-passiv', 'Sett inaktive passive');
     $seksjon('Oppsett');
-    $lenke('rekker/regler',    'Rekke-regler');
-    $lenke('admin/steder',     'Steder');
-    $lenke('admin/sesonger',   'Sesonger');
-    $lenke('admin/del',        'Del med spillere');
+    $lenke('rekker/regler',  'Rekke-regler');
+    $lenke('admin/steder',   'Steder');
+    $lenke('admin/sesonger', 'Sesonger');
+    $lenke('admin/del',      'Del med spillere');
     $seksjon('Konto');
     $lenke('min-profil', 'Min profil');
     $seksjon('System');
-    $lenke('admin/import',      'Importer spillere');
-    $lenke('admin/spond',       'Spond-integrasjon');
-    $lenke('admin/brukere',       'Adminbrukere');
-    $lenke('admin/bruksstatistikk', 'Bruksstatistikk');
-    $lenke('admin/hjelp',         'Hjelp / om');
+    $lenke('admin/import',           'Importer spillere');
+    $lenke('admin/spond',            'Spond-integrasjon');
+    $lenke('admin/spond-aktiviteter','Spond-aktiviteter');
+    $lenke('admin/brukere',          'Adminbrukere');
+    $lenke('admin/hjelp',            'Hjelp / om');
     if (har_rolle(3)) {
-        $lenke('admin/lag',           'Lag');
-        $lenke('admin/innstillinger', 'Innstillinger');
-        $lenke('admin/logo',          'Logo');
-        $lenke('admin/moduler',       'Moduler');
-        $lenke('admin/migrering',     'Migrering');
-        $lenke('admin/rekker-test',   'Rekke-algoritme test');
+        $seksjon('Superadmin');
+        $lenke('admin/bruksstatistikk', 'Bruksstatistikk');
+        $lenke('admin/lag',             'Lag');
+        $lenke('admin/innstillinger',   'Innstillinger');
+        $lenke('admin/logo',            'Logo');
+        $lenke('admin/moduler',         'Moduler');
+        $lenke('admin/migrering',       'Migrering');
+        $lenke('admin/rekker-test',     'Rekke-algoritme test');
     }
 }
 

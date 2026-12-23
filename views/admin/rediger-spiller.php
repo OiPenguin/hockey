@@ -8,7 +8,7 @@ $lag_id = aktiv_lag_id();
 $spiller = null;
 if ($id) {
     $s_stmt = $pdo->prepare(
-        'SELECT s.*, ls.nivaa, ls.posisjon1, ls.posisjon2, ls.posisjon3,
+        'SELECT s.*, ls.nivaa, ls.draktnummer, ls.posisjon1, ls.posisjon2, ls.posisjon3,
                 ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2,
                 ls.bruker_id, ls.aktiv AS lag_aktiv
          FROM spillere s
@@ -83,6 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'foretrukket_medspiller1' => (int)($_POST['medspiller1'] ?? 0) ?: null,
         'foretrukket_medspiller2' => (int)($_POST['medspiller2'] ?? 0) ?: null,
         'spillerstatus' => in_array($_POST['spillerstatus'] ?? '', ['lag','gjest','passiv','lagledelse']) ? $_POST['spillerstatus'] : 'lag',
+        'draktnummer' => ((int)($_POST['draktnummer'] ?? 0)) > 0 ? (int)$_POST['draktnummer'] : null,
         'bruker_id'  => (int)($_POST['bruker_id'] ?? 0) ?: null,
         'notat'      => trim($_POST['notat'] ?? '') ?: null,
         'aktiv'      => isset($_POST['aktiv']) ? 1 : 0,
@@ -123,6 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'posisjon2'               => $data['posisjon2'],
             'posisjon3'               => $data['posisjon3'],
             'nivaa'                   => $data['nivaa'],
+            'draktnummer'             => $data['draktnummer'],
             'foretrukket_medspiller1' => $data['foretrukket_medspiller1'],
             'foretrukket_medspiller2' => $data['foretrukket_medspiller2'],
             'spillerstatus'           => $data['spillerstatus'],
@@ -138,8 +140,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ny_id = $pdo->lastInsertId();
             $pdo->prepare(
                 'INSERT INTO lag_spillere (lag_id, spiller_id, posisjon1, posisjon2, posisjon3, nivaa,
-                 foretrukket_medspiller1, foretrukket_medspiller2, spillerstatus, bruker_id, aktiv)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                 draktnummer, foretrukket_medspiller1, foretrukket_medspiller2, spillerstatus, bruker_id, aktiv)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute(array_merge([$lag_id, $ny_id], array_values($lag_sp)));
             flash_sett('ok', 'Spiller lagt til.');
         } else {
@@ -149,7 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             )->execute([...array_values($global), $id]);
             $pdo->prepare(
                 'UPDATE lag_spillere SET posisjon1=?, posisjon2=?, posisjon3=?, nivaa=?,
-                 foretrukket_medspiller1=?, foretrukket_medspiller2=?, spillerstatus=?, bruker_id=?, aktiv=?
+                 draktnummer=?, foretrukket_medspiller1=?, foretrukket_medspiller2=?, spillerstatus=?, bruker_id=?, aktiv=?
                  WHERE spiller_id=? AND lag_id=?'
             )->execute([...array_values($lag_sp), $id, $lag_id]);
             $navigate_to = (int)($_POST['navigate_to'] ?? 0);
@@ -189,7 +191,7 @@ require __DIR__ . '/../../includes/header.php';
                     <form method="POST" style="display:inline">
                         <?= csrf_felt() ?>
                         <input type="hidden" name="aktiv" value="0">
-                        <?php foreach (['fornavn','etternavn','visningsnavn','epost','telefon','posisjon1','posisjon2','posisjon3','nivaa','medspiller1','medspiller2','spillerstatus','bruker_id','notat'] as $felt): ?>
+                        <?php foreach (['fornavn','etternavn','visningsnavn','epost','telefon','posisjon1','posisjon2','posisjon3','nivaa','draktnummer','medspiller1','medspiller2','spillerstatus','bruker_id','notat'] as $felt): ?>
                             <input type="hidden" name="<?= $felt ?>" value="<?= h((string)($s[$felt] ?? $spiller[$felt] ?? '')) ?>">
                         <?php endforeach; ?>
                         <button type="submit" class="knapp knapp--fare knapp--liten"
@@ -284,14 +286,23 @@ require __DIR__ . '/../../includes/header.php';
                     <?php endforeach; ?>
                 </div>
 
-                <div class="felt">
-                    <label for="nivaa">Nivå (1–10)</label>
-                    <input type="range" id="nivaa" name="nivaa" min="1" max="10"
-                           value="<?= (int)($s['nivaa'] ?? 5) ?>"
-                           oninput="document.getElementById('nivaa-vis').textContent = this.value"
-                           style="width:200px">
-                    <span id="nivaa-vis" style="margin-left:0.5rem;font-weight:600"><?= (int)($s['nivaa'] ?? 5) ?></span>
-                    <div class="hint">1 = lavest, 10 = høyest</div>
+                <div class="felt-rad">
+                    <div class="felt">
+                        <label for="nivaa">Nivå (1–10)</label>
+                        <input type="range" id="nivaa" name="nivaa" min="1" max="10"
+                               value="<?= (int)($s['nivaa'] ?? 5) ?>"
+                               oninput="document.getElementById('nivaa-vis').textContent = this.value"
+                               style="width:200px">
+                        <span id="nivaa-vis" style="margin-left:0.5rem;font-weight:600"><?= (int)($s['nivaa'] ?? 5) ?></span>
+                        <div class="hint">1 = lavest, 10 = høyest</div>
+                    </div>
+                    <div class="felt">
+                        <label for="draktnummer">Draktnummer</label>
+                        <input type="number" id="draktnummer" name="draktnummer" min="1" max="99"
+                               value="<?= (int)($s['draktnummer'] ?? 0) ?: '' ?>"
+                               placeholder="–" style="width:80px">
+                        <div class="hint">Valgfritt</div>
+                    </div>
                 </div>
 
                 <div class="felt-rad">

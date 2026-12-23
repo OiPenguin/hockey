@@ -352,6 +352,63 @@ $migreringer = [
             try { $pdo->exec("CREATE INDEX IF NOT EXISTS idx_rekk_hist_lag ON rekkers_historikk(lag_id, spiller_id)"); } catch (Exception $e) {}
         }
     ],
+    '1.7.0' => [
+        'Draktnummer, brukerspråk og Kampsekretariat-modul',
+        function(HockeyDb $pdo): void {
+            // Draktnummer per lag per spiller
+            try { $pdo->exec('ALTER TABLE lag_spillere ADD COLUMN draktnummer INTEGER DEFAULT NULL'); } catch (Exception $e) {}
+            // Brukerspråk
+            try { $pdo->exec("ALTER TABLE brukere ADD COLUMN spraak TEXT NOT NULL DEFAULT 'nb'"); } catch (Exception $e) {}
+            // Kampsekretariat-tabeller
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS kampsekretariat_kamper (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    lag_id      INTEGER NOT NULL REFERENCES lag(id) ON DELETE CASCADE,
+                    motstander  TEXT    NOT NULL,
+                    hjemme      INTEGER NOT NULL DEFAULT 1,
+                    dato        TEXT    NOT NULL,
+                    starttid    TEXT    DEFAULT NULL,
+                    periode_ant INTEGER NOT NULL DEFAULT 2,
+                    periode_min INTEGER NOT NULL DEFAULT 20,
+                    status      TEXT    NOT NULL DEFAULT 'planlagt'
+                                CHECK(status IN ('planlagt','aktiv','avsluttet')),
+                    opprettet   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+            ");
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS kampsekretariat_maal (
+                    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                    kamp_id    INTEGER NOT NULL REFERENCES kampsekretariat_kamper(id) ON DELETE CASCADE,
+                    lag        TEXT    NOT NULL CHECK(lag IN ('hjemme','borte')),
+                    periode    INTEGER NOT NULL DEFAULT 1,
+                    tid_sek    INTEGER NOT NULL DEFAULT 0,
+                    scorer_id  INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+                    assist1_id INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+                    assist2_id INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
+                    opprettet  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+            ");
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS kampsekretariat_perioder (
+                    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+                    kamp_id   INTEGER NOT NULL REFERENCES kampsekretariat_kamper(id) ON DELETE CASCADE,
+                    periode   INTEGER NOT NULL,
+                    startet   TEXT    DEFAULT NULL,
+                    avsluttet TEXT    DEFAULT NULL,
+                    UNIQUE(kamp_id, periode)
+                )
+            ");
+            // Aktiver kampsekretariat-modul for alle lag
+            try {
+                $lag_stmt = $pdo->prepare("SELECT id FROM lag WHERE aktiv = 1");
+                $lag_stmt->execute();
+                $ins = $pdo->prepare("INSERT OR IGNORE INTO innstillinger (lag_id, nokkel, verdi) VALUES (?, 'modul_kampsekretariat', '0')");
+                while ($lag = $lag_stmt->fetch()) {
+                    $ins->execute([$lag['id']]);
+                }
+            } catch (Exception $e) {}
+        }
+    ],
 ];
 
 $pdo = db();

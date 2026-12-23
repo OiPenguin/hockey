@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.7.0 (23.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Draktnummer: valgfritt felt per spiller per lag, synlig for alle — redigeres i spillerlisten, spillerredigering og Min side</li>
+            <li>Menyforenkling: Spond-aktiviteter flyttet til System, ny Superadmin-seksjon skilt ut, Treningsliste som nytt navn</li>
+            <li>Språkvalg: brukere kan velge norsk bokmål eller English på Min side</li>
+            <li>Kampsekretariat (ny modul, aktiveres av superadmin): live kampregistrering med tidtaker, mål og assistpoeng — touch-optimalisert, wake lock</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.6.3 (22.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Rekker: «Del lenke»-knapp fungerer igjen (HTML-escaping av URL fikset)</li>

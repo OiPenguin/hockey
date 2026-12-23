@@ -1,0 +1,99 @@
+<?php
+declare(strict_types=1);
+
+header('Content-Type: application/json');
+
+if (!har_rolle(2)) {
+    echo json_encode(['ok' => false, 'feil' => 'Ingen tilgang.']);
+    exit;
+}
+if (!csrf_valider()) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'feil' => 'Ugyldig forespørsel.']);
+    exit;
+}
+
+$pdo     = db();
+$lag_id  = aktiv_lag_id();
+$kamp_id = (int)($_POST['kamp_id'] ?? 0);
+$handling = $_POST['handling'] ?? '';
+
+function ks_feil(string $melding): never {
+    echo json_encode(['ok' => false, 'feil' => $melding]);
+    exit;
+}
+
+function ks_ok(array $ekstra = []): never {
+    echo json_encode(['ok' => true, ...$ekstra]);
+    exit;
+}
+
+// Hent og verifiser kamp
+$ks = $pdo->prepare('SELECT * FROM kampsekretariat_kamper WHERE id = ? AND lag_id = ?');
+$ks->execute([$kamp_id, $lag_id]);
+$kamp = $ks->fetch();
+if (!$kamp) ks_feil('Kamp ikke funnet.');
+
+$aktiv_per_stmt = $pdo->prepare(
+    'SELECT * FROM kampsekretariat_perioder WHERE kamp_id = ? ORDER BY periode DESC LIMIT 1'
+);
+$aktiv_per_stmt->execute([$kamp_id]);
+$aktiv_periode = $aktiv_per_stmt->fetch();
+$periode_nr    = (int)($aktiv_periode['periode'] ?? 0);
+$periode_aktiv = $aktiv_periode && $aktiv_periode['startet'] && !$aktiv_periode['avsluttet'];
+
+switch ($handling) {
+    case 'periode_start':
+        if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
+        if ($periode_aktiv) ks_feil('Periode allerede aktiv.');
+        if ($periode_nr >= (int)$kamp['periode_ant']) ks_feil('Alle perioder er spilt.');
+        $ny_periode = $periode_nr + 1;
+        $pdo->prepare(
+            "INSERT INTO kampsekretariat_perioder (kamp_id, periode, startet) VALUES (?, ?, datetime('now', 'localtime'))"
+        )->execute([$kamp_id, $ny_periode]);
+        $pdo->prepare(
+            "UPDATE kampsekretariat_kamper SET status = 'aktiv' WHERE id = ?"
+        )->execute([$kamp_id]);
+        ks_ok();
+
+    case 'periode_slutt':
+        if (!$periode_aktiv) ks_feil('Ingen aktiv periode.');
+        $pdo->prepare(
+            "UPDATE kampsekretariat_perioder SET avsluttet = datetime('now', 'localtime')
+             WHERE kamp_id = ? AND periode = ?"
+        )->execute([$kamp_id, $periode_nr]);
+        ks_ok();
+
+    case 'kamp_slutt':
+        if ($periode_aktiv) ks_feil('Avslutt perioden først.');
+        if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er allerede avsluttet.');
+        $pdo->prepare(
+            "UPDATE kampsekretariat_kamper SET status = 'avsluttet' WHERE id = ?"
+        )->execute([$kamp_id]);
+        ks_ok();
+
+    case 'maal':
+        if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
+        $lag = ($_POST['lag'] ?? '') === 'borte' ? 'borte' : 'hjemme';
+        $tid_sek    = max(0, (int)($_POST['tid_sek'] ?? 0));
+        $scorer_id  = (int)($_POST['scorer_id']  ?? 0) ?: null;
+        $assist1_id = (int)($_POST['assist1_id'] ?? 0) ?: null;
+        $assist2_id = (int)($_POST['assist2_id'] ?? 0) ?: null;
+        $pdo->prepare(
+            'INSERT INTO kampsekretariat_maal (kamp_id, lag, periode, tid_sek, scorer_id, assist1_id, assist2_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$kamp_id, $lag, max(1, $periode_nr), $tid_sek, $scorer_id, $assist1_id, $assist2_id]);
+        ks_ok(['maal_id' => (int)$pdo->lastInsertId()]);
+
+    case 'maal_slett':
+        $maal_id = (int)($_POST['maal_id'] ?? 0);
+        if (!$maal_id) ks_feil('Ugyldig mål-ID.');
+        $m = $pdo->prepare('SELECT id FROM kampsekretariat_maal WHERE id = ? AND kamp_id = ?');
+        $m->execute([$maal_id, $kamp_id]);
+        if (!$m->fetch()) ks_feil('Mål ikke funnet.');
+        $pdo->prepare('DELETE FROM kampsekretariat_maal WHERE id = ?')->execute([$maal_id]);
+        ks_ok();
+
+    default:
+        ks_feil('Ukjent handling.');
+}

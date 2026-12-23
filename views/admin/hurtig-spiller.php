@@ -11,7 +11,7 @@ parse_str($_POST['tilbake_qs'] ?? '', $tilbake_params);
 $safe_qs = array_filter(array_intersect_key($tilbake_params, array_flip(['sorter', 'ret', 'inaktive', 'status', 'pos'])));
 $tilbake = 'admin/spillere' . ($safe_qs ? '?' . http_build_query($safe_qs) : '');
 
-$tillattefelt_lag      = ['spillerstatus', 'nivaa', 'posisjon1', 'foretrukket_medspiller1', 'foretrukket_medspiller2', 'aktiv'];
+$tillattefelt_lag      = ['spillerstatus', 'nivaa', 'posisjon1', 'foretrukket_medspiller1', 'foretrukket_medspiller2', 'draktnummer', 'aktiv'];
 $tillattefelt_spiller  = ['visningsnavn'];
 
 if (!$id || (!in_array($felt, $tillattefelt_lag, true) && !in_array($felt, $tillattefelt_spiller, true))) {
@@ -26,6 +26,11 @@ if ($felt === 'spillerstatus' && !in_array($verdi, ['lag', 'gjest', 'lagledelse'
 
 if ($felt === 'nivaa') {
     $verdi = (string)max(1, min(10, (int)$verdi));
+}
+
+if ($felt === 'draktnummer') {
+    $n = (int)$verdi;
+    $verdi = $n >= 1 && $n <= 99 ? (string)$n : null;
 }
 
 if ($felt === 'posisjon1' && !in_array($verdi, ['', 'keeper', 'venstre_wing', 'senter', 'hoeyre_wing', 'venstre_back', 'hoeyre_back'], true)) {

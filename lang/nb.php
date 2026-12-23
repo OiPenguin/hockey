@@ -101,6 +101,9 @@ return [
     'registrert'         => 'Registrert',
     'ny_bruker'          => '+ Ny bruker',
 
+    // Spillere (utvidet)
+    'draktnummer'        => 'Draktnummer',
+
     // Rekker
     'rekker_tittel'      => 'Rekker',
     'generer_rekker'     => 'Generer rekker',
@@ -109,4 +112,28 @@ return [
     'ventesone'          => 'Ventesone',
     'lag_a'              => 'Lag A',
     'lag_b'              => 'Lag B',
+
+    // Kampsekretariat
+    'ks_tittel'          => 'Kampsekretariat',
+    'ks_ny_kamp'         => '+ Ny kamp',
+    'ks_motstander'      => 'Motstander',
+    'ks_hjemme'          => 'Hjemme',
+    'ks_borte'           => 'Borte',
+    'ks_periode'         => 'Periode',
+    'ks_maal_hjemme'     => 'Mål — hjemme',
+    'ks_maal_borte'      => 'Mål — borte',
+    'ks_scorer'          => 'Målscorer',
+    'ks_assist1'         => '1. assist',
+    'ks_assist2'         => '2. assist',
+    'ks_ingen_assist'    => 'Ingen assist',
+    'ks_start_periode'   => 'Start periode',
+    'ks_avslutt_periode' => 'Avslutt periode',
+    'ks_avslutt_kamp'    => 'Avslutt kamp',
+    'ks_planlagt'        => 'Planlagt',
+    'ks_aktiv'           => 'Aktiv',
+    'ks_avsluttet'       => 'Avsluttet',
+    'ks_tid'             => 'Tid',
+    'ks_resultat'        => 'Resultat',
+    'ks_ingen_kamper'    => 'Ingen kamper registrert ennå.',
+    'ks_slett_maal'      => 'Fjern mål',
 ];

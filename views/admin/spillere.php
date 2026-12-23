@@ -14,7 +14,7 @@ $pos_labels = [
     'hoeyre_back'  => 'H-back',
 ];
 
-$sorter_felt = in_array($_GET['sorter'] ?? '', ['etternavn', 'fornavn', 'nivaa', 'spillerstatus', 'posisjon1'])
+$sorter_felt = in_array($_GET['sorter'] ?? '', ['etternavn', 'fornavn', 'nivaa', 'spillerstatus', 'posisjon1', 'draktnummer'])
     ? $_GET['sorter'] : 'etternavn';
 $sorter_ret  = ($_GET['ret'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
 
@@ -35,7 +35,7 @@ $where_sql = implode(' AND ', $where);
 
 $stmt = $pdo->prepare(
     "SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.epost, s.telefon,
-            ls.nivaa, ls.posisjon1, ls.spillerstatus,
+            ls.nivaa, ls.draktnummer, ls.posisjon1, ls.spillerstatus,
             ls.foretrukket_medspiller1, ls.foretrukket_medspiller2,
             ls.aktiv, ls.bruker_id
      FROM spillere s
@@ -139,6 +139,7 @@ require __DIR__ . '/../../includes/header.php';
                             ?>
                             <th><a href="<?= filter_url(['sorter'=>'etternavn','ret'=>$sorter_felt==='etternavn'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Navn<?= sort_pil('etternavn',$sorter_felt,$sorter_ret) ?></a></th>
                             <th>Visningsnavn</th>
+                            <th><a href="<?= filter_url(['sorter'=>'draktnummer','ret'=>$sorter_felt==='draktnummer'&&$sorter_ret==='asc'?'desc':'asc']) ?>">#<?= sort_pil('draktnummer',$sorter_felt,$sorter_ret) ?></a></th>
                             <th><a href="<?= filter_url(['sorter'=>'posisjon1','ret'=>$sorter_felt==='posisjon1'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Posisjon<?= sort_pil('posisjon1',$sorter_felt,$sorter_ret) ?></a></th>
                             <th><a href="<?= filter_url(['sorter'=>'nivaa','ret'=>$sorter_felt==='nivaa'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Nivå<?= sort_pil('nivaa',$sorter_felt,$sorter_ret) ?></a></th>
                             <th><a href="<?= filter_url(['sorter'=>'spillerstatus','ret'=>$sorter_felt==='spillerstatus'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Status<?= sort_pil('spillerstatus',$sorter_felt,$sorter_ret) ?></a></th>
@@ -147,7 +148,7 @@ require __DIR__ . '/../../includes/header.php';
                     </thead>
                     <tbody>
                         <?php if (empty($spillere)): ?>
-                            <tr><td colspan="6" style="color:var(--gra-400);text-align:center;padding:2rem">
+                            <tr><td colspan="7" style="color:var(--gra-400);text-align:center;padding:2rem">
                                 Ingen spillere registrert ennå.
                                 <a href="<?= url('admin/import') ?>">Importer spillere</a> eller
                                 <a href="<?= url('admin/spillere/rediger') ?>">legg til manuelt</a>.
@@ -189,6 +190,20 @@ require __DIR__ . '/../../includes/header.php';
                                                placeholder="–"
                                                class="hurtig-tekst"
                                                style="width:85px"
+                                               onblur="if(this.value !== this.defaultValue) this.form.submit()"
+                                               onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}">
+                                    </form>
+                                </td>
+                                <td>
+                                    <form method="POST" action="<?= $hurtig_url ?>">
+                                        <?= csrf_felt() ?>
+                                        <input type="hidden" name="id" value="<?= $s['id'] ?>">
+                                        <input type="hidden" name="felt" value="draktnummer">
+                                        <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
+                                        <input type="number" name="verdi" value="<?= (int)($s['draktnummer'] ?? 0) ?: '' ?>"
+                                               min="1" max="99" placeholder="–"
+                                               class="hurtig-tekst"
+                                               style="width:48px;text-align:center"
                                                onblur="if(this.value !== this.defaultValue) this.form.submit()"
                                                onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}">
                                     </form>

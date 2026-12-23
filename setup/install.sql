@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS lag_spillere (
     posisjon3               TEXT    DEFAULT NULL,
     spillerstatus           TEXT    NOT NULL DEFAULT 'lag'
                             CHECK(spillerstatus IN ('lag','gjest','passiv','lagledelse')),
+    draktnummer             INTEGER DEFAULT NULL,
     foretrukket_medspiller1 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
     foretrukket_medspiller2 INTEGER DEFAULT NULL REFERENCES spillere(id) ON DELETE SET NULL,
     aktiv                   INTEGER NOT NULL DEFAULT 1,

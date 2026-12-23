@@ -7,7 +7,7 @@ $feil   = [];
 
 $lag_id = aktiv_lag_id();
 $spiller_stmt = db()->prepare(
-    'SELECT s.*, ls.posisjon1, ls.posisjon2, ls.posisjon3,
+    'SELECT s.*, ls.posisjon1, ls.posisjon2, ls.posisjon3, ls.draktnummer,
             ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.bruker_id = ?
@@ -71,6 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
     } elseif ($handling === 'spiller' && $spiller) {
+        $dn = (int)($_POST['draktnummer'] ?? 0);
         $data = [
             'epost'   => strtolower(trim($_POST['epost'] ?? '')) ?: null,
             'telefon' => trim($_POST['telefon'] ?? '') ?: null,
@@ -78,21 +79,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'posisjon1' => $_POST['posisjon1'] ?? null ?: null,
             'posisjon2' => $_POST['posisjon2'] ?? null ?: null,
             'posisjon3' => $_POST['posisjon3'] ?? null ?: null,
+            'draktnummer' => $dn >= 1 && $dn <= 99 ? $dn : null,
             'foretrukket_medspiller1' => (int)($_POST['medspiller1'] ?? 0) ?: null,
             'foretrukket_medspiller2' => (int)($_POST['medspiller2'] ?? 0) ?: null,
         ];
         db()->prepare(
-            'UPDATE lag_spillere SET posisjon1=?, posisjon2=?, posisjon3=?,
+            'UPDATE lag_spillere SET posisjon1=?, posisjon2=?, posisjon3=?, draktnummer=?,
              foretrukket_medspiller1=?, foretrukket_medspiller2=?
              WHERE spiller_id=? AND lag_id=?'
         )->execute([
-            $data['posisjon1'], $data['posisjon2'], $data['posisjon3'],
+            $data['posisjon1'], $data['posisjon2'], $data['posisjon3'], $data['draktnummer'],
             $data['foretrukket_medspiller1'], $data['foretrukket_medspiller2'],
             $spiller['id'], $lag_id
         ]);
         db()->prepare('UPDATE spillere SET epost=?, telefon=?, adresse=? WHERE id=?')
             ->execute([$data['epost'], $data['telefon'], $data['adresse'], $spiller['id']]);
         flash_sett('ok', 'Spillerprofil oppdatert.');
+        redirect('min-profil');
+
+    } elseif ($handling === 'spraak') {
+        $ny_spraak = in_array($_POST['spraak'] ?? '', ['nb', 'en']) ? $_POST['spraak'] : 'nb';
+        db()->prepare('UPDATE brukere SET spraak = ? WHERE id = ?')
+            ->execute([$ny_spraak, $bruker['id']]);
+        $_SESSION['bruker']['spraak'] = $ny_spraak;
+        flash_sett('ok', 'Språk oppdatert.');
         redirect('min-profil');
     }
 }
@@ -169,6 +179,23 @@ require __DIR__ . '/../includes/header.php';
 
     </div>
 
+    <!-- Språkvalg -->
+    <div class="kort" style="margin-bottom:var(--gap-m)">
+        <div class="kort__tittel">Språk / Language</div>
+        <form method="POST" style="display:flex;gap:0.5rem;align-items:flex-end;flex-wrap:wrap">
+            <?= csrf_felt() ?>
+            <input type="hidden" name="handling" value="spraak">
+            <div class="felt" style="margin:0;flex:1;min-width:140px">
+                <label for="spraak">Visningsspråk</label>
+                <select id="spraak" name="spraak">
+                    <option value="nb" <?= ($bruker['spraak'] ?? 'nb') === 'nb' ? 'selected' : '' ?>>Norsk bokmål</option>
+                    <option value="en" <?= ($bruker['spraak'] ?? 'nb') === 'en' ? 'selected' : '' ?>>English</option>
+                </select>
+            </div>
+            <button class="knapp knapp--sekunder" type="submit" style="white-space:nowrap">Lagre</button>
+        </form>
+    </div>
+
     <?php if ($spiller): ?>
     <!-- Rad 2: Spillerprofil (kontakt + posisjoner + medspillere) -->
     <form method="POST" class="kort" style="margin-bottom:var(--gap-m)">
@@ -190,6 +217,12 @@ require __DIR__ . '/../includes/header.php';
             <div class="felt" style="margin:0">
                 <label for="adresse">Adresse</label>
                 <input type="text" id="adresse" name="adresse" value="<?= h($spiller['adresse'] ?? '') ?>" placeholder="Gateadresse, poststed" autocomplete="street-address">
+            </div>
+            <div class="felt" style="margin:0">
+                <label for="draktnummer">Draktnummer</label>
+                <input type="number" id="draktnummer" name="draktnummer" min="1" max="99"
+                       value="<?= (int)($spiller['draktnummer'] ?? 0) ?: '' ?>"
+                       placeholder="–" style="width:80px">
             </div>
         </div>
 

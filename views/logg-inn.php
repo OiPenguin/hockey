@@ -14,7 +14,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $passord  = $_POST['passord'] ?? '';
     $husk_meg = !empty($_POST['husk_meg']);
 
-    if (!$epost || !$passord) {
+    // Rate limiting: maks 5 mislykkede forsøk per 15 min per IP
+    $rl_nokkel = 'innlogging_rl_' . md5($_SERVER['REMOTE_ADDR'] ?? '');
+    $rl        = $_SESSION[$rl_nokkel] ?? ['ant' => 0, 'siden' => time()];
+    if (time() - $rl['siden'] > 900) $rl = ['ant' => 0, 'siden' => time()];
+
+    if ($rl['ant'] >= 5) {
+        $feil[] = 'For mange innloggingsforsøk. Vent 15 minutter eller bruk engangskode.';
+    } elseif (!$epost || !$passord) {
         $feil[] = 'Fyll inn e-postadresse og passord.';
     } else {
         $stmt = db()->prepare('SELECT * FROM brukere WHERE epost = ? AND aktiv = 1 LIMIT 1');
@@ -22,6 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bruker = $stmt->fetch();
 
         if ($bruker && password_verify($passord, $bruker['passord_hash'])) {
+            unset($_SESSION[$rl_nokkel]);
             logg_inn_bruker($bruker);
             if ($husk_meg) {
                 husket_innlogging_sett((int)$bruker['id']);
@@ -34,6 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             exit;
         } else {
+            $rl['ant']++;
+            $_SESSION[$rl_nokkel] = $rl;
             $feil[] = 'Feil e-postadresse eller passord.';
         }
     }

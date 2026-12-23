@@ -371,8 +371,8 @@ function admin_meny_lenker(): void {
         echo '<div class="admin-sidemeny__seksjon">' . h($tittel) . '</div>';
     };
 
-    $seksjon('Aktiviteter');
-    $lenke('rekker',            'Treningsliste');
+    $seksjon('Program');
+    $lenke('rekker',            'Aktiviteter');
     $lenke('rekker/statistikk', 'Statistikk');
     if (modul_aktiv('kampsekretariat')) {
         $lenke('kampsekretariat', 'Kampsekretariat');
@@ -390,7 +390,6 @@ function admin_meny_lenker(): void {
     $seksjon('System');
     $lenke('admin/import',           'Importer spillere');
     $lenke('admin/spond',            'Spond-integrasjon');
-    $lenke('admin/spond-aktiviteter','Spond-aktiviteter');
     $lenke('admin/brukere',          'Adminbrukere');
     $lenke('admin/hjelp',            'Hjelp / om');
     if (har_rolle(3)) {

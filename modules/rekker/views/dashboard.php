@@ -43,7 +43,7 @@ $tidligere = $stmt->fetchAll();
 
 $treninger = array_merge($kommende, $tidligere);
 
-$sidetittel = 'Aktiviteter';
+$sidetittel = 'Program';
 require __DIR__ . '/../../../includes/header.php';
 ?>
 <div class="side-innhold<?= $kan_redigere ? ' side-innhold--bred' : '' ?>">
@@ -53,7 +53,7 @@ require __DIR__ . '/../../../includes/header.php';
         <div>
     <?php endif; ?>
     <div class="sidetopp">
-        <h1 class="sidetopp__tittel">Aktiviteter</h1>
+        <h1 class="sidetopp__tittel">Program</h1>
         <div class="knapp-rad" style="margin-top:0">
             <?php if ($kan_redigere): ?>
                 <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
@@ -160,6 +160,7 @@ require __DIR__ . '/../../../includes/header.php';
                         </td>
                         <td style="white-space:nowrap">
                             <?php if ($kan_redigere): ?>
+                                <div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:nowrap">
                                 <a href="<?= $rediger_url ?>" class="knapp knapp--primaer knapp--liten">
                                     <?= $er_kamp ? 'Mål' : ($har_rekker ? 'Rekker' : 'Sett opp') ?>
                                 </a>
@@ -167,7 +168,7 @@ require __DIR__ . '/../../../includes/header.php';
                                 <a href="<?= url('kampsekretariat/ny') ?>?trening_id=<?= $t['id'] ?>"
                                    class="knapp knapp--sekunder knapp--liten" title="Kampsekretariat for denne aktiviteten">🏒</a>
                                 <?php endif; ?>
-                                <form method="POST" style="display:inline;margin-left:0.35rem">
+                                <form method="POST" style="display:contents">
                                     <?= csrf_felt() ?>
                                     <input type="hidden" name="handling" value="<?= $er_kamp ? 'slett_kamp' : 'slett_trening' ?>">
                                     <input type="hidden" name="trening_id" value="<?= $t['id'] ?>">
@@ -176,6 +177,7 @@ require __DIR__ . '/../../../includes/header.php';
                                         Slett
                                     </button>
                                 </form>
+                                </div>
                             <?php elseif ($har_rekker): ?>
                                 <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">Se rekker</a>
                             <?php endif; ?>

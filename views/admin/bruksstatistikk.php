@@ -99,17 +99,17 @@ require __DIR__ . '/../../includes/header.php';
 
             <?php if ($lag_id): ?>
             <!-- Nøkkeltall -->
-            <div class="to-kol" style="margin-bottom:1.5rem">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem">
                 <?php foreach ([
                     ['Siste 7 dager', (int)$lag_totalt['siste_7'],  'sidevisninger'],
                     ['Siste 30 dager',(int)$lag_totalt['siste_30'], 'sidevisninger'],
                     ['Totalt',        (int)$lag_totalt['total'],     'sidevisninger'],
                     ['Aktive brukere',(int)$lag_totalt['unike_brukere'], 'noen gang'],
                 ] as [$etikett, $verdi, $enhet]): ?>
-                <div class="nokkelinfo" style="background:var(--hvit);border-radius:var(--radius-m);padding:1rem 1.25rem;border:1px solid var(--gra-200)">
-                    <div class="nokkelinfo__etikett"><?= h($etikett) ?></div>
-                    <div class="nokkelinfo__verdi"><?= $verdi ?></div>
-                    <div style="color:var(--gra-500);font-size:0.8rem"><?= h($enhet) ?></div>
+                <div style="background:var(--hvit);border-radius:var(--radius-m);padding:1rem 1.25rem;border:1px solid var(--gra-200)">
+                    <div style="font-size:0.8rem;color:var(--gra-500);margin-bottom:0.3rem"><?= h($etikett) ?></div>
+                    <div style="font-size:1.75rem;font-weight:700;line-height:1.1;color:var(--svart)"><?= $verdi ?></div>
+                    <div style="font-size:0.8rem;color:var(--gra-500);margin-top:0.2rem"><?= h($enhet) ?></div>
                 </div>
                 <?php endforeach; ?>
             </div>
@@ -140,46 +140,44 @@ require __DIR__ . '/../../includes/header.php';
             </div>
             <?php endif; ?>
 
-            <div class="to-kol" style="align-items:start;margin-bottom:1.5rem">
-                <!-- Topp sider -->
-                <div class="kort">
-                    <div class="kort__tittel">Mest besøkte sider</div>
-                    <table class="tabell tabell--kompakt" style="margin-top:0.75rem">
-                        <thead><tr><th>Side</th><th style="text-align:right">Besøk</th><th style="text-align:right">Brukere</th></tr></thead>
-                        <tbody>
-                            <?php foreach ($topp_sider as $r): ?>
-                            <tr>
-                                <td style="font-family:var(--font-mono);font-size:0.8rem"><?= h($r['rute'] ?: '(forside)') ?></td>
-                                <td style="text-align:right"><?= (int)$r['ant'] ?></td>
-                                <td style="text-align:right;color:var(--gra-500)"><?= (int)$r['unike'] ?></td>
-                            </tr>
-                            <?php endforeach; ?>
-                            <?php if (empty($topp_sider)): ?>
-                            <tr><td colspan="3" style="color:var(--gra-500)">Ingen data ennå.</td></tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
+            <!-- Topp sider -->
+            <div class="kort" style="margin-bottom:1.5rem">
+                <div class="kort__tittel">Mest besøkte sider</div>
+                <table class="tabell tabell--kompakt" style="margin-top:0.75rem">
+                    <thead><tr><th>Side</th><th style="text-align:right">Besøk</th><th style="text-align:right">Brukere</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($topp_sider as $r): ?>
+                        <tr>
+                            <td style="font-family:var(--font-mono);font-size:0.8rem"><?= h($r['rute'] ?: '(forside)') ?></td>
+                            <td style="text-align:right"><?= (int)$r['ant'] ?></td>
+                            <td style="text-align:right;color:var(--gra-500)"><?= (int)$r['unike'] ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                        <?php if (empty($topp_sider)): ?>
+                        <tr><td colspan="3" style="color:var(--gra-500)">Ingen data ennå.</td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
 
-                <!-- Aktive brukere -->
-                <div class="kort">
-                    <div class="kort__tittel">Aktive brukere – siste 30 dager</div>
-                    <table class="tabell tabell--kompakt" style="margin-top:0.75rem">
-                        <thead><tr><th>Bruker</th><th style="text-align:right">Besøk</th><th>Sist sett</th></tr></thead>
-                        <tbody>
-                            <?php foreach ($aktive_brukere as $r): ?>
-                            <tr>
-                                <td><?= h($r['navn']) ?></td>
-                                <td style="text-align:right"><?= (int)$r['ant'] ?></td>
-                                <td style="color:var(--gra-500);font-size:0.85rem"><?= dato_no(substr($r['sist'], 0, 10)) ?></td>
-                            </tr>
-                            <?php endforeach; ?>
-                            <?php if (empty($aktive_brukere)): ?>
-                            <tr><td colspan="3" style="color:var(--gra-500)">Ingen data ennå.</td></tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
+            <!-- Aktive brukere -->
+            <div class="kort" style="margin-bottom:1.5rem">
+                <div class="kort__tittel">Aktive brukere – siste 30 dager</div>
+                <table class="tabell tabell--kompakt" style="margin-top:0.75rem">
+                    <thead><tr><th>Bruker</th><th style="text-align:right">Besøk</th><th>Sist sett</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($aktive_brukere as $r): ?>
+                        <tr>
+                            <td><?= h($r['navn']) ?></td>
+                            <td style="text-align:right"><?= (int)$r['ant'] ?></td>
+                            <td style="color:var(--gra-500);font-size:0.85rem"><?= dato_no(substr($r['sist'], 0, 10)) ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                        <?php if (empty($aktive_brukere)): ?>
+                        <tr><td colspan="3" style="color:var(--gra-500)">Ingen data ennå.</td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
             </div>
             <?php endif; ?>
 

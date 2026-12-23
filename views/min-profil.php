@@ -128,76 +128,56 @@ require __DIR__ . '/../includes/header.php';
         </div>
     <?php endif; ?>
 
-    <!-- Rad 1: Brukerkonto -->
-    <div class="to-kol" style="margin-bottom:var(--gap-m);align-items:start">
-
-        <div class="kort">
-            <div class="kort__tittel">Visningsnavn</div>
-            <form method="POST" style="display:flex;gap:0.5rem;align-items:flex-end">
-                <?= csrf_felt() ?>
-                <input type="hidden" name="handling" value="brukernavn">
-                <div class="felt" style="margin:0;flex:1">
-                    <label for="navn">Navn i appen</label>
-                    <input type="text" id="navn" name="navn" value="<?= h($bruker['navn']) ?>" required>
-                </div>
-                <button class="knapp knapp--primaer" type="submit" style="white-space:nowrap">Lagre</button>
-            </form>
-            <p style="font-size:0.8rem;color:var(--gra-500);margin-top:0.5rem;margin-bottom:0">Innlogging: <?= h($bruker['epost']) ?></p>
-        </div>
-
-        <div class="kort">
-            <div class="kort__tittel">Endre passord</div>
-            <form method="POST">
-                <?= csrf_felt() ?>
-                <input type="hidden" name="handling" value="passord">
-                <div class="felt" style="margin-bottom:0.5rem">
-                    <label for="gammelt_passord">Nåværende</label>
-                    <div class="passord-wrapper">
-                        <input type="password" id="gammelt_passord" name="gammelt_passord" autocomplete="current-password">
-                        <?= passord_toggle_knapp('gammelt_passord') ?>
-                    </div>
-                </div>
-                <div class="felt-rad" style="margin-bottom:0.75rem">
-                    <div class="felt" style="margin:0">
-                        <label for="nytt_passord">Nytt passord <span class="hint">(minst 10 tegn)</span></label>
-                        <div class="passord-wrapper">
-                            <input type="password" id="nytt_passord" name="nytt_passord" autocomplete="new-password" data-1p-ignore data-lpignore="true">
-                            <?= passord_toggle_knapp('nytt_passord') ?>
-                        </div>
-                    </div>
-                    <div class="felt" style="margin:0">
-                        <label for="nytt_passord2">Gjenta</label>
-                        <div class="passord-wrapper">
-                            <input type="password" id="nytt_passord2" name="nytt_passord2" autocomplete="new-password" data-1p-ignore data-lpignore="true">
-                            <?= passord_toggle_knapp('nytt_passord2') ?>
-                        </div>
-                    </div>
-                </div>
-                <button class="knapp knapp--primaer" type="submit">Endre passord</button>
-            </form>
-        </div>
-
+    <!-- Visningsnavn -->
+    <div class="kort" style="margin-bottom:var(--gap-m)">
+        <div class="kort__tittel">Visningsnavn</div>
+        <form method="POST" style="display:flex;gap:0.5rem;align-items:flex-end">
+            <?= csrf_felt() ?>
+            <input type="hidden" name="handling" value="brukernavn">
+            <div class="felt" style="margin:0;flex:1">
+                <label for="navn">Navn i appen</label>
+                <input type="text" id="navn" name="navn" value="<?= h($bruker['navn']) ?>" required>
+            </div>
+            <button class="knapp knapp--primaer" type="submit" style="white-space:nowrap">Lagre</button>
+        </form>
+        <p style="font-size:0.8rem;color:var(--gra-500);margin-top:0.4rem;margin-bottom:0">Innlogging: <?= h($bruker['epost']) ?></p>
     </div>
 
-    <!-- Språkvalg -->
+    <!-- Endre passord -->
     <div class="kort" style="margin-bottom:var(--gap-m)">
-        <div class="kort__tittel">Språk / Language</div>
-        <form method="POST" style="display:flex;gap:0.5rem;align-items:flex-end;flex-wrap:wrap">
+        <div class="kort__tittel">Endre passord</div>
+        <form method="POST" style="display:grid;gap:0.5rem;max-width:380px">
             <?= csrf_felt() ?>
-            <input type="hidden" name="handling" value="spraak">
-            <div class="felt" style="margin:0;flex:1;min-width:140px">
-                <label for="spraak">Visningsspråk</label>
-                <select id="spraak" name="spraak">
-                    <option value="nb" <?= ($bruker['spraak'] ?? 'nb') === 'nb' ? 'selected' : '' ?>>Norsk bokmål</option>
-                    <option value="en" <?= ($bruker['spraak'] ?? 'nb') === 'en' ? 'selected' : '' ?>>English</option>
-                </select>
+            <input type="hidden" name="handling" value="passord">
+            <div class="felt" style="margin:0">
+                <label for="gammelt_passord">Nåværende passord</label>
+                <div class="passord-wrapper">
+                    <input type="password" id="gammelt_passord" name="gammelt_passord" autocomplete="current-password">
+                    <?= passord_toggle_knapp('gammelt_passord') ?>
+                </div>
             </div>
-            <button class="knapp knapp--sekunder" type="submit" style="white-space:nowrap">Lagre</button>
+            <div class="felt" style="margin:0">
+                <label for="nytt_passord">Nytt passord <span class="hint">(minst 10 tegn)</span></label>
+                <div class="passord-wrapper">
+                    <input type="password" id="nytt_passord" name="nytt_passord" autocomplete="new-password" data-1p-ignore data-lpignore="true">
+                    <?= passord_toggle_knapp('nytt_passord') ?>
+                </div>
+            </div>
+            <div class="felt" style="margin:0">
+                <label for="nytt_passord2">Gjenta nytt passord</label>
+                <div class="passord-wrapper">
+                    <input type="password" id="nytt_passord2" name="nytt_passord2" autocomplete="new-password" data-1p-ignore data-lpignore="true">
+                    <?= passord_toggle_knapp('nytt_passord2') ?>
+                </div>
+            </div>
+            <div>
+                <button class="knapp knapp--primaer" type="submit">Endre passord</button>
+            </div>
         </form>
     </div>
 
     <?php if ($spiller): ?>
-    <!-- Rad 2: Spillerprofil (kontakt + posisjoner + medspillere) -->
+    <!-- Spillerprofil (kontakt + posisjoner + medspillere) -->
     <form method="POST" class="kort" style="margin-bottom:var(--gap-m)">
         <div class="kort__tittel">Spillerprofil</div>
         <?= csrf_felt() ?>
@@ -272,6 +252,23 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
     <?php endif; ?>
+
+    <!-- Språkvalg (alltid nederst) -->
+    <div class="kort" style="margin-bottom:var(--gap-m)">
+        <div class="kort__tittel">Språk / Language</div>
+        <form method="POST" style="display:flex;gap:0.5rem;align-items:flex-end;flex-wrap:wrap">
+            <?= csrf_felt() ?>
+            <input type="hidden" name="handling" value="spraak">
+            <div class="felt" style="margin:0;flex:1;min-width:140px">
+                <label for="spraak">Visningsspråk</label>
+                <select id="spraak" name="spraak">
+                    <option value="nb" <?= ($bruker['spraak'] ?? 'nb') === 'nb' ? 'selected' : '' ?>>Norsk bokmål</option>
+                    <option value="en" <?= ($bruker['spraak'] ?? 'nb') === 'en' ? 'selected' : '' ?>>English</option>
+                </select>
+            </div>
+            <button class="knapp knapp--sekunder" type="submit" style="white-space:nowrap">Lagre</button>
+        </form>
+    </div>
 
 <?php if (har_rolle(2)): ?>
     </div>

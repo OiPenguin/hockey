@@ -404,8 +404,8 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 
 <script>
 const KAMP_ID     = <?= (int)$kamp_id ?>;
-const KS_URL      = <?= h(json_encode(url('api/ks-live'))) ?>;
-const CSRF        = <?= h(json_encode(csrf_generer())) ?>;
+const KS_URL      = <?= json_encode(url('api/ks-live')) ?>;
+const CSRF        = <?= json_encode(csrf_generer()) ?>;
 const PERIODE_ANT = <?= (int)$kamp['periode_ant'] ?>;
 const PERIODE_MIN = <?= (int)$kamp['periode_min'] ?>;
 const ER_AKTIV    = <?= $periode_aktiv ? 'true' : 'false' ?>;

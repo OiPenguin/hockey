@@ -66,8 +66,8 @@
     --skygge-l: 0 4px 16px rgba(0,0,0,0.12);
 
     /* Bredde */
-    --maks-bredde: 1200px;
-    --innhold-bredde: 900px;
+    --maks-bredde: 1500px;
+    --innhold-bredde: 960px;
 }
 
 /* ─── Grunnleggende ───────────────────────────────────────────────────── */
@@ -75,6 +75,7 @@
 html {
     font-size: var(--tekst-grunnlag);
     scroll-behavior: smooth;
+    overflow-x: clip;
 }
 
 body {

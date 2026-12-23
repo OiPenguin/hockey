@@ -17,11 +17,18 @@ if ($steg === 'be-om-kode' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!filter_var($epost, FILTER_VALIDATE_EMAIL)) {
         $feil[] = 'Ugyldig e-postadresse.';
     } else {
+        // Rate limiting: maks 3 OTP-forespørsler per 10 min per IP
+        $rl_nokkel = 'otp_send_rl_' . md5($_SERVER['REMOTE_ADDR'] ?? '');
+        $rl        = $_SESSION[$rl_nokkel] ?? ['ant' => 0, 'siden' => time()];
+        if (time() - $rl['siden'] > 600) $rl = ['ant' => 0, 'siden' => time()];
+
         $bruker = db()->prepare('SELECT id, navn, epost FROM brukere WHERE epost = ? AND aktiv = 1 LIMIT 1');
         $bruker->execute([$epost]);
         $b = $bruker->fetch();
 
-        if ($b) {
+        if ($b && $rl['ant'] < 3) {
+            $rl['ant']++;
+            $_SESSION[$rl_nokkel] = $rl;
             $kode = passord_token_opprett((int)$b['id'], 'otp');
             $app  = innstilling('sitenavn', 'Hockey-app');
 
@@ -47,10 +54,18 @@ if ($steg === 'skriv-inn-kode' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $kode  = trim($_POST['kode'] ?? '');
     $epost = $_SESSION['otp_epost'] ?? '';
 
+    // Maks 5 forsøk per OTP-sesjon
+    $forsok_nokkel = 'otp_forsok_' . md5($epost ?: '');
+    $forsok_ant    = ($_SESSION[$forsok_nokkel] ?? 0);
+
     if (!$kode) {
         $feil[] = 'Skriv inn engangskoden du mottok på e-post.';
     } elseif (!$epost) {
         $feil[] = 'Sesjonen er utløpt. Prøv igjen.';
+        $steg = 'be-om-kode';
+    } elseif ($forsok_ant >= 5) {
+        $feil[] = 'For mange feil forsøk. Be om ny engangskode.';
+        unset($_SESSION['otp_epost'], $_SESSION[$forsok_nokkel]);
         $steg = 'be-om-kode';
     } else {
         // Finn bruker
@@ -62,7 +77,7 @@ if ($steg === 'skriv-inn-kode' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $token_rad = passord_token_hent($kode, 'otp');
             if ($token_rad && (int)$token_rad['bruker_id'] === (int)$b['id']) {
                 passord_token_bruk((int)$token_rad['id']);
-                unset($_SESSION['otp_epost']);
+                unset($_SESSION['otp_epost'], $_SESSION[$forsok_nokkel]);
                 // Hent full brukerrad
                 $full = db()->prepare('SELECT * FROM brukere WHERE id = ? LIMIT 1');
                 $full->execute([$b['id']]);
@@ -70,6 +85,7 @@ if ($steg === 'skriv-inn-kode' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect(har_rolle(2) ? 'admin' : '');
             }
         }
+        $_SESSION[$forsok_nokkel] = $forsok_ant + 1;
         $feil[] = 'Ugyldig eller utløpt kode.';
     }
 }

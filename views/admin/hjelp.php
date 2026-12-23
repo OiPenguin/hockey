@@ -307,29 +307,76 @@ require __DIR__ . '/../../includes/header.php';
 
                     <?php
                     $db_versjon = (int)innstilling('db_versjon', '0');
+                    $rot = __DIR__ . '/../../';
+
+                    // Sist endret PHP-fil
+                    $sist_endret_tid = 0;
+                    $sist_endret_fil = '';
+                    // PHP-filer og kodelinjer
+                    $php_filer   = 0;
+                    $kodelinjer  = 0;
+                    try {
+                        $iter = new RecursiveIteratorIterator(
+                            new RecursiveDirectoryIterator($rot, RecursiveDirectoryIterator::SKIP_DOTS)
+                        );
+                        foreach ($iter as $fil) {
+                            if (!$fil->isFile() || $fil->getExtension() !== 'php') continue;
+                            $sti = $fil->getPathname();
+                            if (str_contains($sti, '/.git/') || str_contains($sti, '/data/')) continue;
+                            $php_filer++;
+                            $kodelinjer += substr_count(@file_get_contents($sti) ?: '', "\n") + 1;
+                            if ($fil->getMTime() > $sist_endret_tid) {
+                                $sist_endret_tid = $fil->getMTime();
+                                $sist_endret_fil = str_replace(realpath($rot), '', realpath($sti));
+                            }
+                        }
+                    } catch (Exception $_e) {}
+
+                    // Data-katalog størrelse
+                    $data_mb = 0;
+                    $data_sti = $rot . 'data/';
+                    if (is_dir($data_sti)) {
+                        try {
+                            $di = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($data_sti, RecursiveDirectoryIterator::SKIP_DOTS));
+                            $data_bytes = 0;
+                            foreach ($di as $f) if ($f->isFile()) $data_bytes += $f->getSize();
+                            $data_mb = round($data_bytes / 1048576, 2);
+                        } catch (Exception $_e) {}
+                    }
 
                     // Antall rader per tabell
                     $tabeller = ['spillere', 'lag_spillere', 'treninger', 'deltakelse', 'rekker', 'steder',
-                                 'innstillinger', 'brukere', 'lag', 'kamp_mal', 'treningsresultat'];
+                                 'innstillinger', 'brukere', 'lag', 'kamp_mal', 'treningsresultat',
+                                 'kampsekretariat_kamper', 'kampsekretariat_maal', 'sidevisninger'];
                     $tabell_rader = [];
                     foreach ($tabeller as $t) {
                         try {
                             $tabell_rader[$t] = (int)db()->query("SELECT COUNT(*) FROM $t")->fetchColumn();
                         } catch (Exception $e) {
-                            $tabell_rader[$t] = '(tabell mangler)';
+                            $tabell_rader[$t] = null;
                         }
                     }
                     ?>
 
                     <div class="kort">
-                        <div class="kort__tittel">Versjonsinformasjon</div>
+                        <div class="kort__tittel">Systeminformasjon</div>
                         <table class="tabell tabell--kompakt" style="margin-top:0.75rem">
                             <tbody>
-                                <tr><td>App-versjon</td><td><strong><?= h(APP_VERSION) ?></strong></td></tr>
-                                <tr><td>DB-versjon</td><td><strong><?= $db_versjon ?></strong><?= $db_versjon >= 120 ? ' <span class="merke merke--ok">Oppdatert</span>' : ' <span class="merke merke--adv">Trenger migrering</span>' ?></td></tr>
-                                <tr><td>PHP-versjon</td><td><?= h(phpversion()) ?></td></tr>
-                                <tr><td>SQLite-versjon</td><td><?= h(SQLite3::version()['versionString']) ?></td></tr>
-                                <tr><td>Servertid</td><td><?= h(date('d.m.Y H:i:s')) ?></td></tr>
+                                <tr><td style="color:var(--gra-500)">App-versjon</td><td><strong style="color:var(--farge-primaer)"><?= h(APP_VERSION) ?></strong></td></tr>
+                                <tr><td style="color:var(--gra-500)">DB-versjon</td><td><strong><?= $db_versjon ?></strong> <?= $db_versjon >= 120 ? '<span class="merke merke--ok">Oppdatert</span>' : '<span class="merke merke--adv">Trenger migrering</span>' ?></td></tr>
+                                <?php if ($sist_endret_tid): ?>
+                                <tr><td style="color:var(--gra-500)">Sist endret</td><td><?= date('d.m.Y H:i', $sist_endret_tid) ?> <span style="font-size:0.8rem;color:var(--gra-500)">(<?= h(ltrim($sist_endret_fil, '/')) ?>)</span></td></tr>
+                                <?php endif; ?>
+                                <?php if ($php_filer): ?>
+                                <tr><td style="color:var(--gra-500)">PHP-filer</td><td><?= number_format($php_filer, 0, ',', "\u{202F}") ?></td></tr>
+                                <tr><td style="color:var(--gra-500)">Kodelinjer (PHP)</td><td><?= number_format($kodelinjer, 0, ',', "\u{202F}") ?></td></tr>
+                                <?php endif; ?>
+                                <tr><td style="color:var(--gra-500)">PHP-versjon</td><td><?= h(phpversion()) ?></td></tr>
+                                <tr><td style="color:var(--gra-500)">SQLite-versjon</td><td><?= h(SQLite3::version()['versionString']) ?></td></tr>
+                                <tr><td style="color:var(--gra-500)">Servertid</td><td><?= date('d.m.Y H:i:s') ?></td></tr>
+                                <?php if ($data_mb > 0): ?>
+                                <tr><td style="color:var(--gra-500)">Datakatalog</td><td><?= $data_mb ?> MB <span style="font-size:0.8rem;color:var(--gra-500)">(data/)</span></td></tr>
+                                <?php endif; ?>
                             </tbody>
                         </table>
                     </div>
@@ -340,7 +387,8 @@ require __DIR__ . '/../../includes/header.php';
                             <thead><tr><th>Tabell</th><th style="text-align:right">Rader</th></tr></thead>
                             <tbody>
                                 <?php foreach ($tabell_rader as $navn => $ant): ?>
-                                <tr><td><?= h($navn) ?></td><td style="text-align:right"><?= is_int($ant) ? number_format($ant, 0, ',', "\u{202F}") : $ant ?></td></tr>
+                                <?php if ($ant === null) continue; ?>
+                                <tr><td><?= h($navn) ?></td><td style="text-align:right"><?= number_format($ant, 0, ',', "\u{202F}") ?></td></tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
@@ -362,6 +410,16 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.7.3', '24.12.2026', [
+                            'Kampsekretariat: rettet JS-feil som sperre alle knapper (h() rundt json_encode inne i script-blokk)',
+                            'Program (tidl. Treningsliste): menylenke og sideoverskrift oppdatert — viser både treninger og kamper',
+                            'Menystruktur: seksjonsoverskrift «Program», Spond-aktiviteter fjernet fra meny (tilgjengelig fra Spond-integrasjon)',
+                            'Min profil: enkelt-kolonne-layout, ryddigere passordskjema, språk flyttet til bunnen',
+                            'Bruksstatistikk: statistikkort i responsivt rutenett, enkeltkolonne-layout for tabeller',
+                            'Systeminfo: sist endret fil, PHP-filer, kodelinjer, datakatalogstørrelse',
+                            'Bredere sidelayout: maks-bredde økt til 1500px',
+                            'Sikkerhet: innebygd forsinkelse og forsøksbegrensning på passordinnlogging og engangskode',
+                        ]],
                         ['v1.7.0', '23.12.2026', [
                             'Draktnummer: valgfritt felt per spiller per lag, synlig for alle',
                             'Menyforenkling: Spond i System, Superadmin som egen seksjon',

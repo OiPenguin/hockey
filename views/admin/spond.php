@@ -271,13 +271,18 @@ require __DIR__ . '/../../includes/header.php';
             <!-- Test tilkobling -->
             <div class="kort" style="margin-bottom:1.5rem">
                 <div class="kort__tittel">Test tilkobling og importer</div>
-                <form method="POST" action="<?= url('admin/spond') ?>" style="margin-top:0.75rem">
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;align-items:center">
+                <form method="POST" action="<?= url('admin/spond') ?>">
                     <?= csrf_felt() ?>
                     <input type="hidden" name="handling" value="test">
                     <button type="submit" class="knapp knapp--sekunder" <?= !$lagret_epost ? 'disabled' : '' ?>>
                         Koble til og hent grupper
                     </button>
                 </form>
+                <a href="<?= url('admin/spond-aktiviteter') ?>" class="knapp knapp--sekunder" <?= !$lagret_epost ? 'style="pointer-events:none;opacity:0.4"' : '' ?>>
+                    Kommende aktiviteter →
+                </a>
+                </div>
 
                 <?php if ($test_debug): ?>
                     <pre style="margin-top:0.75rem;font-size:0.75rem;background:#f4f4f4;padding:0.75rem;border-radius:4px;white-space:pre-wrap;word-break:break-all"><?= h($test_debug) ?></pre>

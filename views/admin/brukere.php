@@ -50,7 +50,7 @@ require __DIR__ . '/../../includes/header.php';
                         <?php foreach ($brukere as $b): ?>
                         <tr>
                             <td><strong><?= h($b['navn']) ?></strong></td>
-                            <td><?= h($b['epost']) ?></td>
+                            <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="<?= h($b['epost']) ?>"><?= h($b['epost']) ?></td>
                             <td><span class="merke merke--primaer"><?= h(rollenavn((int)$b['rolle'])) ?></span></td>
                             <td><?= $b['lag_navn'] ? h($b['lag_navn']) : '<span style="color:var(--gra-400)">Alle lag</span>' ?></td>
                             <td>

@@ -63,7 +63,7 @@ $spillere_stmt->execute([$lag_id]);
 $spillerliste = $spillere_stmt->fetchAll();
 
 // Rekker-kobling for intern treningskamp
-$er_intern        = false;
+$er_intern        = empty($kamp['motstander']); // Intern kamp = tom motstander
 $spillere_hjemme  = $spillerliste;
 $spillere_borte   = [];
 
@@ -213,6 +213,7 @@ dialog.ks-modal {
     max-width: 420px;
     width: 90vw;
     box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+    margin: auto;
 }
 dialog.ks-modal::backdrop { background: rgba(0,0,0,0.5); }
 dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
@@ -259,17 +260,15 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 
         <!-- Scoretavle -->
         <div class="ks-scoreboard">
-            <div class="ks-scoreboard__lag">
-                <span class="ks-scoreboard__navn"><?= h($hjemme_navn) ?></span>
+            <div style="text-align:center;margin-bottom:0.25rem">
                 <span class="ks-score" id="ks-score"><?= $maal_hjemme ?> – <?= $maal_borte ?></span>
-                <span class="ks-scoreboard__navn ks-scoreboard__navn--borte"><?= h($borte_navn) ?></span>
             </div>
-            <div style="display:flex;align-items:center;justify-content:center;gap:0.5rem;margin-top:0.25rem">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:0.4rem;margin-top:0.25rem">
                 <div class="ks-timer" id="ks-timer">00:00</div>
                 <?php if (!$er_avsluttet): ?>
                 <button id="klokke-toggle" onclick="toggleNedtelling()"
-                        style="font-size:0.65rem;background:rgba(255,255,255,0.18);border:none;color:#fff;border-radius:4px;padding:0.2rem 0.5rem;cursor:pointer;line-height:1.4">
-                    ⬆ Opp
+                        style="font-size:0.85rem;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:5px;padding:0.35rem 1.2rem;cursor:pointer;touch-action:manipulation">
+                    Tell opp
                 </button>
                 <?php endif; ?>
             </div>
@@ -319,12 +318,9 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
             <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">← Liste</a>
         </div>
         <?php else: ?>
-        <!-- Periode-/kampkontroller for rolle 1 (lesevisning): bare Tilbake -->
-        <?php if (!har_rolle(2)): ?>
         <div class="ks-kontroller">
-            <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">← Tilbake</a>
+            <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">← Liste</a>
         </div>
-        <?php endif; ?>
         <?php endif; ?>
 
         <!-- Mållogg -->
@@ -442,7 +438,7 @@ function visTid() {
         : formatTid(forloeptSek);
     document.getElementById('ks-timer').textContent = vis;
     const btn = document.getElementById('klokke-toggle');
-    if (btn) btn.textContent = nedtelling ? '⬇ Ned' : '⬆ Opp';
+    if (btn) btn.textContent = nedtelling ? 'Tell ned' : 'Tell opp';
 }
 
 function toggleNedtelling() {
@@ -514,7 +510,9 @@ let aktivSpillere = SPILLERE;
 
 function spillerlisteForLag(lag) {
     if (!ER_INTERN) return SPILLERE;
-    return lag === 'hjemme' ? SPILLERE_HJEMME : SPILLERE_BORTE;
+    return lag === 'hjemme'
+        ? (SPILLERE_HJEMME.length ? SPILLERE_HJEMME : SPILLERE)
+        : (SPILLERE_BORTE.length  ? SPILLERE_BORTE  : SPILLERE);
 }
 
 function byggSpillerGrid(containerId, spillere, klikk, unntatt = []) {

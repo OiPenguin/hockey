@@ -30,6 +30,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($bruker && password_verify($passord, $bruker['passord_hash'])) {
             unset($_SESSION[$rl_nokkel]);
+            // TOTP-sjekk for superadmin
+            if (!empty($bruker['totp_aktiv']) && (int)$bruker['rolle'] === 3) {
+                $_SESSION['totp_ventende'] = [
+                    'bruker_id' => (int)$bruker['id'],
+                    'husk_meg'  => $husk_meg,
+                ];
+                redirect('bekreft-totp');
+                exit;
+            }
             logg_inn_bruker($bruker);
             if ($husk_meg) {
                 husket_innlogging_sett((int)$bruker['id']);

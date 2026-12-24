@@ -86,15 +86,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $sluttid  = spond_tid($h['endTimestamp'] ?? null)?->format('H:i');
 
     // Match Spond-lokasjon mot steder-tabellen, opprett ny om ukjent
-    $spond_sted_navn = trim($h['location']['feature'] ?? '');
+    $loc             = $h['location'] ?? [];
+    $spond_sted_navn = trim($loc['feature'] ?? '');
+    // Spond kan ha en adresse i location-objektet
+    $spond_adresse   = trim($loc['address'] ?? $loc['streetAddress'] ?? $loc['street'] ?? '');
     $sted_id = null;
     if ($spond_sted_navn) {
-        $st = $pdo->prepare('SELECT id FROM steder WHERE aktiv = 1 AND (lag_id IS NULL OR lag_id = ?) AND LOWER(navn) = LOWER(?) LIMIT 1');
+        $st = $pdo->prepare('SELECT id, adresse FROM steder WHERE aktiv = 1 AND (lag_id IS NULL OR lag_id = ?) AND LOWER(navn) = LOWER(?) LIMIT 1');
         $st->execute([$lag_id, $spond_sted_navn]);
-        $sted_id = $st->fetchColumn() ?: null;
+        $eksisterende_sted = $st->fetch();
+        $sted_id = $eksisterende_sted['id'] ?? null;
         if (!$sted_id) {
-            $pdo->prepare('INSERT INTO steder (lag_id, navn) VALUES (?, ?)')->execute([$lag_id, $spond_sted_navn]);
+            $pdo->prepare('INSERT INTO steder (lag_id, navn, adresse) VALUES (?, ?, ?)')->execute([$lag_id, $spond_sted_navn, $spond_adresse ?: null]);
             $sted_id = (int)$pdo->lastInsertId();
+        } elseif ($spond_adresse && empty($eksisterende_sted['adresse'])) {
+            // Fyll inn adressen hvis vi har den fra Spond og stedet mangler den
+            $pdo->prepare('UPDATE steder SET adresse = ? WHERE id = ?')->execute([$spond_adresse, $sted_id]);
         }
     }
 

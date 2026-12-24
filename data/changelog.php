@@ -9,6 +9,45 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.7.4 (24.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>TOTP tofaktorautentisering (valgfri) for superadmin: QR-kode, backup-koder, aktiver/deaktiver fra Min profil</li>
+            <li>Kampsekretariat: demokamp-merking, nullstill-funksjon, åpne for redigering etter avsluttet kamp, slett-knapp</li>
+            <li>Min profil: komprimert layout (kortere padding), TOTP-seksjon for superadmin</li>
+            <li>Spond-import: adresse fra Spond lagres på stedet automatisk</li>
+            <li>Statistikk nullstilt: data fra testperioden (før 22.12) slettet fra databasen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.7.3 (24.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: rettet kritisk JS-feil (dobbeltescaping av JSON i script-blokk)</li>
+            <li>Min profil: enkelt-kolonne layout, ryddigere passordskjema, språkvalg alltid nederst</li>
+            <li>Bruksstatistikk: responsivt statistikkrutenett, enkelt-kolonne tabeller</li>
+            <li>Systeminfo: sist endret fil, antall PHP-filer, kodelinjer og datakatalogstørrelse</li>
+            <li>Sikkerhet: rate-limiting på innlogging (5 forsøk/15 min) og engangskode (3 koder/10 min)</li>
+            <li>CSS: maks bredde økt til 1500px, sideveis scroll blokkert på html-element</li>
+            <li>Menystruktur: «Program» som seksjon, «Aktiviteter» som lenkenavn</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.7.2 (23.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Standardspråk per lag: setter brukerens språk fra lagets standardinnstilling ved første innlogging</li>
+            <li>Kampsekretariat: nedtelling (count-down) eller opptelling — velges i live-visningen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.7.1 (23.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat støtter treningskamper: opprett kamp direkte fra en treningsøkt i programlisten</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.7.0 (23.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Draktnummer: valgfritt felt per spiller per lag, synlig for alle — redigeres i spillerlisten, spillerredigering og Min side</li>

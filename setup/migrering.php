@@ -425,6 +425,22 @@ $migreringer = [
             } catch (Exception $e) {}
         }
     ],
+    '1.7.4' => [
+        'TOTP tofaktorautentisering (valgfri) for superadmin',
+        function(HockeyDb $pdo): void {
+            try { $pdo->exec("ALTER TABLE brukere ADD COLUMN totp_secret TEXT DEFAULT NULL"); } catch (Exception $e) {}
+            try { $pdo->exec("ALTER TABLE brukere ADD COLUMN totp_aktiv INTEGER NOT NULL DEFAULT 0"); } catch (Exception $e) {}
+            try { $pdo->exec("ALTER TABLE brukere ADD COLUMN totp_backup_koder TEXT DEFAULT NULL"); } catch (Exception $e) {}
+        }
+    ],
+    '1.7.5' => [
+        'Kampsekretariat: demo-kamp-flagg og post-kamp-redigering',
+        function(HockeyDb $pdo): void {
+            try { $pdo->exec("ALTER TABLE kampsekretariat_kamper ADD COLUMN er_demo INTEGER NOT NULL DEFAULT 0"); } catch (Exception $e) {}
+            // Marker eksisterende testdata (tom motstander) som demo
+            $pdo->exec("UPDATE kampsekretariat_kamper SET er_demo = 1 WHERE motstander = '' OR motstander = 'Intern'");
+        }
+    ],
 ];
 
 $pdo = db();

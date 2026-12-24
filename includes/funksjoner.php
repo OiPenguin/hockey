@@ -543,6 +543,11 @@ function husket_innlogging_sjekk(): void {
         setcookie(REM_COOKIE, '', time() - 3600, '/', '', true, true);
         return;
     }
+    // Husk-meg blokkeres for superadmin med TOTP aktivert
+    if (!empty($bruker['totp_aktiv']) && (int)$bruker['rolle'] === 3) {
+        setcookie(REM_COOKIE, '', time() - 3600, '/', '', true, true);
+        return;
+    }
     // Rull token (sliding window)
     $nytt = bin2hex(random_bytes(64));
     db()->prepare("UPDATE innlogging_tokens SET token = ?, utloper = datetime('now', '+" . REM_DAGER . " days') WHERE token = ?")

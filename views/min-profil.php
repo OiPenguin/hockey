@@ -104,6 +104,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['bruker']['spraak'] = $ny_spraak;
         flash_sett('ok', 'Språk oppdatert.');
         redirect('min-profil');
+
+    } elseif ($handling === 'deaktiver_totp' && har_rolle(3)) {
+        db()->prepare('UPDATE brukere SET totp_secret = NULL, totp_aktiv = 0, totp_backup_koder = NULL WHERE id = ?')
+           ->execute([$bruker['id']]);
+        flash_sett('ok', 'Tofaktorautentisering deaktivert.');
+        redirect('min-profil');
     }
 }
 
@@ -129,7 +135,7 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 
     <!-- Visningsnavn -->
-    <div class="kort" style="margin-bottom:var(--gap-m)">
+    <div class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
         <div class="kort__tittel">Visningsnavn</div>
         <form method="POST" style="display:flex;gap:0.5rem;align-items:flex-end">
             <?= csrf_felt() ?>
@@ -144,7 +150,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <!-- Endre passord -->
-    <div class="kort" style="margin-bottom:var(--gap-m)">
+    <div class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
         <div class="kort__tittel">Endre passord</div>
         <form method="POST" style="display:grid;gap:0.5rem;max-width:380px">
             <?= csrf_felt() ?>
@@ -178,7 +184,7 @@ require __DIR__ . '/../includes/header.php';
 
     <?php if ($spiller): ?>
     <!-- Spillerprofil (kontakt + posisjoner + medspillere) -->
-    <form method="POST" class="kort" style="margin-bottom:var(--gap-m)">
+    <form method="POST" class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
         <div class="kort__tittel">Spillerprofil</div>
         <?= csrf_felt() ?>
         <input type="hidden" name="handling" value="spiller">
@@ -253,8 +259,47 @@ require __DIR__ . '/../includes/header.php';
     </div>
     <?php endif; ?>
 
+    <?php if (har_rolle(3)): ?>
+    <!-- Tofaktorautentisering (superadmin) -->
+    <?php
+    $totp_bruker = db()->prepare('SELECT totp_aktiv, totp_backup_koder FROM brukere WHERE id = ? LIMIT 1');
+    $totp_bruker->execute([$bruker['id']]);
+    $totp_data = $totp_bruker->fetch();
+    $totp_aktiv = !empty($totp_data['totp_aktiv']);
+    $backup_ant = $totp_aktiv ? count(json_decode($totp_data['totp_backup_koder'] ?? '[]', true) ?: []) : 0;
+    ?>
+    <div class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
+        <div class="kort__tittel">Tofaktorautentisering</div>
+        <?php if ($totp_aktiv): ?>
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem">
+            <span class="merke merke--ok">Aktiv</span>
+            <span style="font-size:0.875rem;color:var(--gra-600)"><?= $backup_ant ?> backup-kode(r) igjen</span>
+        </div>
+        <p style="font-size:0.875rem;color:var(--gra-600);margin-bottom:1rem">
+            Innlogging krever kode fra autentiserings-appen i tillegg til passord.
+        </p>
+        <div class="knapp-rad" style="margin:0">
+            <a href="<?= url('totp-oppsett') ?>?retur=tving" class="knapp knapp--sekunder knapp--liten">Generer nye backup-koder</a>
+            <form method="POST" style="display:contents">
+                <?= csrf_felt() ?>
+                <input type="hidden" name="handling" value="deaktiver_totp">
+                <button type="submit" class="knapp knapp--fare knapp--liten"
+                        data-slett-bekreft="Deaktiver tofaktorautentisering? Du kan aktivere det igjen når som helst.">
+                    Deaktiver TOTP
+                </button>
+            </form>
+        </div>
+        <?php else: ?>
+        <p style="font-size:0.875rem;color:var(--gra-600);margin-bottom:1rem">
+            Legg til et ekstra lag sikkerhet ved innlogging. Krever en autentiserings-app på telefonen.
+        </p>
+        <a href="<?= url('totp-oppsett') ?>" class="knapp knapp--primaer knapp--liten">Aktiver tofaktorautentisering</a>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
     <!-- Språkvalg (alltid nederst) -->
-    <div class="kort" style="margin-bottom:var(--gap-m)">
+    <div class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
         <div class="kort__tittel">Språk / Language</div>
         <form method="POST" style="display:flex;gap:0.5rem;align-items:flex-end;flex-wrap:wrap">
             <?= csrf_felt() ?>

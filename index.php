@@ -81,7 +81,7 @@ if (!aktiv_lag()) {
 
 // Vedlikeholdsmodus: blokkerer ikke-admins med 503
 if (file_exists(__DIR__ . '/data/.maintenance') && !har_rolle(2)) {
-    $tillatt = in_array($rute, ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live']);
+    $tillatt = in_array($rute, ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'totp-oppsett', 'bekreft-totp', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live']);
     if (!$tillatt) {
         http_response_code(503);
         require __DIR__ . '/views/vedlikehold.php';
@@ -100,6 +100,8 @@ $kjernruter = [
     'glemt-passord'   => __DIR__ . '/views/glemt-passord.php',
     'nytt-passord'    => __DIR__ . '/views/nytt-passord.php',
     'engangskode'     => __DIR__ . '/views/engangskode.php',
+    'totp-oppsett'    => __DIR__ . '/views/totp-oppsett.php',
+    'bekreft-totp'    => __DIR__ . '/views/bekreft-totp.php',
     'admin'           => __DIR__ . '/views/admin/index.php',
     'admin/brukere'         => __DIR__ . '/views/admin/brukere.php',
     'admin/brukere/rediger' => __DIR__ . '/views/admin/rediger-bruker.php',
@@ -133,7 +135,7 @@ $kjernruter = [
 $alle_ruter = array_merge($kjernruter, $modulruter);
 
 // Logg sidevisning for innloggede brukere (hopper over støyruter)
-$_logg_skip = ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'manifest.json', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live'];
+$_logg_skip = ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'totp-oppsett', 'bekreft-totp', 'manifest.json', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live'];
 if (er_innlogget() && !in_array($rute, $_logg_skip, true) && isset($alle_ruter[$rute])) {
     try {
         db()->prepare('INSERT INTO sidevisninger (lag_id, bruker_id, rute) VALUES (?, ?, ?)')

@@ -192,7 +192,7 @@ Klassen `RekkeAlgoritme::generer(array $spillere, array $opsjoner)`:
 - Husket innlogging: `innlogging_tokens`, 90-dagers sliding-window cookie `HOCKEY_REM`
 - Passord-reset: `passord_tokens` type='reset', token = 64-char hex, 30 min
 - Engangskode: `passord_tokens` type='otp', token = 6-sifret kode, 10 min
-- Forberedt for 2FA: passord_tokens-strukturen kan utvides med type='totp'
+- TOTP (RFC 6238) tofaktorautentisering for superadmin: valgfri, aktiveres fra Min profil. `includes/totp.php` (ren PHP, ingen avhengigheter). Felter: `brukere.totp_secret`, `brukere.totp_aktiv`, `brukere.totp_backup_koder`. Views: `views/totp-oppsett.php`, `views/bekreft-totp.php`. Husk-meg blokkeres for superadmin med TOTP aktivert.
 
 ## Bruker-rollen (0.2.0)
 

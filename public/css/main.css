@@ -294,12 +294,21 @@ p + p { margin-top: var(--gap-m); }
     margin-bottom: var(--gap-l);
 }
 
+.kort--kompakt {
+    padding: var(--gap-l);
+}
+
 .kort__tittel {
     font-size: 1.1rem;
     font-weight: 600;
     margin-bottom: var(--gap-l);
     padding-bottom: var(--gap-m);
     border-bottom: 1px solid var(--gra-200);
+}
+
+.kort--kompakt .kort__tittel {
+    margin-bottom: var(--gap-m);
+    padding-bottom: var(--gap-s);
 }
 
 /* ─── Meldinger ───────────────────────────────────────────────────────── */

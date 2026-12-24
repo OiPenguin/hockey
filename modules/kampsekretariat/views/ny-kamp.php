@@ -38,11 +38,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$dato) $feil[] = 'Dato er påkrevd.';
 
+    $er_demo = !empty($_POST['er_demo']) ? 1 : 0;
+
     if (empty($feil)) {
         $pdo->prepare(
-            'INSERT INTO kampsekretariat_kamper (lag_id, motstander, hjemme, dato, starttid, periode_ant, periode_min, trening_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([$lag_id, $motstander, $hjemme, $dato, $starttid, $periode_ant, $periode_min, $post_trening_id]);
+            'INSERT INTO kampsekretariat_kamper (lag_id, motstander, hjemme, dato, starttid, periode_ant, periode_min, trening_id, er_demo)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$lag_id, $motstander, $hjemme, $dato, $starttid, $periode_ant, $periode_min, $post_trening_id, $er_demo]);
         $kamp_id = (int)$pdo->lastInsertId();
         flash_sett('ok', 'Kamp opprettet.');
         redirect('kampsekretariat/live?kamp_id=' . $kamp_id);
@@ -134,6 +136,13 @@ require __DIR__ . '/../../../includes/header.php';
                                min="5" max="60" value="<?= (int)($_POST['periode_min'] ?? 20) ?>"
                                style="width:80px">
                     </div>
+                </div>
+
+                <div class="felt felt--rad">
+                    <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer">
+                        <input type="checkbox" name="er_demo" value="1" <?= !empty($_POST['er_demo']) ? 'checked' : '' ?>>
+                        Demokamp <span class="hint">(kan nullstilles og kjøres på nytt)</span>
+                    </label>
                 </div>
 
                 <div class="knapp-rad">

@@ -34,6 +34,13 @@ final class HockeyDb {
         $this->conn->exec($sql);
     }
 
+    public function backup(string $destPath): void {
+        $dest = new SQLite3($destPath);
+        $dest->enableExceptions(true);
+        $this->conn->backup($dest);
+        $dest->close();
+    }
+
     public function prepare(string $sql): HockeyDbStmt {
         return new HockeyDbStmt($this->conn->prepare($sql), $this->conn);
     }
@@ -503,9 +510,8 @@ function backup_lag(): string {
     $filnavn = 'hockey_' . date('Y-m-d_H-i') . '.sqlite';
     $sti     = $mappe . '/' . $filnavn;
     if (!file_exists($sti)) {
-        // VACUUM INTO lager en ren, atomisk kopi av SQLite-databasen
-        $sti_escaped = str_replace("'", "''", $sti);
-        db()->exec("VACUUM INTO '{$sti_escaped}'");
+        // SQLite Online Backup API — atferdsriktig kopi som virker under aktiv bruk
+        db()->backup($sti);
     }
     backup_rydd();
     return $filnavn;

@@ -1,0 +1,198 @@
+<?php
+declare(strict_types=1);
+// Offentlig live-visning – ingen innlogging kreves. Autentisering via deling_token.
+
+$pdo    = db();
+$lag_id = aktiv_lag_id();
+$token  = trim($_GET['t'] ?? '');
+
+function pub_ugyldig(): never {
+    http_response_code(404);
+    die('<!DOCTYPE html><html lang="nb"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ikke funnet</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:3rem;color:#555}</style></head><body><p>Lenken er ugyldig eller utløpt.</p></body></html>');
+}
+
+if (!$token) pub_ugyldig();
+
+$s = $pdo->prepare('SELECT * FROM kampsekretariat_kamper WHERE deling_token = ? AND lag_id = ?');
+$s->execute([$token, $lag_id]);
+$kamp = $s->fetch();
+if (!$kamp) pub_ugyldig();
+
+$kamp_id = (int)$kamp['id'];
+
+$maal_stmt = $pdo->prepare(
+    "SELECT m.*, s.visningsnavn AS scorer_navn, a1.visningsnavn AS assist1_navn, a2.visningsnavn AS assist2_navn
+     FROM kampsekretariat_maal m
+     LEFT JOIN spillere s  ON s.id = m.scorer_id
+     LEFT JOIN spillere a1 ON a1.id = m.assist1_id
+     LEFT JOIN spillere a2 ON a2.id = m.assist2_id
+     WHERE m.kamp_id = ?
+     ORDER BY m.periode, m.tid_sek, m.id"
+);
+$maal_stmt->execute([$kamp_id]);
+$alle_maal   = $maal_stmt->fetchAll();
+$maal_hjemme = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'hjemme'));
+$maal_borte  = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'borte'));
+
+$per_stmt = $pdo->prepare('SELECT * FROM kampsekretariat_perioder WHERE kamp_id = ? ORDER BY periode DESC LIMIT 1');
+$per_stmt->execute([$kamp_id]);
+$aktiv_periode     = $per_stmt->fetch();
+$periode_nr        = (int)($aktiv_periode['periode'] ?? 0);
+$periode_startet   = $aktiv_periode['startet'] ?? null;
+$periode_avsluttet = $aktiv_periode['avsluttet'] ?? null;
+$periode_aktiv     = $periode_startet && !$periode_avsluttet;
+$er_avsluttet      = $kamp['status'] === 'avsluttet';
+
+$server_tid_ms = (int)(microtime(true) * 1000);
+$start_tid_ms  = $periode_aktiv ? (int)(strtotime($periode_startet) * 1000) : 0;
+$forloept_sek  = $periode_aktiv ? max(0, (int)(($server_tid_ms - $start_tid_ms) / 1000)) : 0;
+
+$lag_navn      = innstilling('sitenavn', 'Hjemmelaget');
+$motstander    = $kamp['motstander'] ?: 'Intern';
+$hjemme_navn   = $kamp['hjemme'] ? $lag_navn : $motstander;
+$borte_navn    = $kamp['hjemme'] ? $motstander : $lag_navn;
+$farge_primaer = innstilling('farge_primaer', '#1a5276');
+$dato_vis      = $kamp['dato'] ? date('d.m.Y', strtotime($kamp['dato'])) : '';
+
+$er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
+?>
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live: <?= h("$hjemme_navn – $borte_navn") ?></title>
+    <?php if (!$er_avsluttet): ?>
+    <meta http-equiv="refresh" content="20">
+    <?php endif; ?>
+    <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f0f2f5; color: #222; min-height: 100vh; }
+    .pub-topp {
+        background: <?= h($farge_primaer) ?>;
+        color: #fff;
+        padding: 1.25rem 1rem 1.5rem;
+        text-align: center;
+    }
+    .pub-topp__meta { font-size: 0.8rem; opacity: 0.75; margin-bottom: 0.6rem; }
+    .pub-lag-rad { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; font-size: 0.85rem; opacity: 0.85; }
+    .pub-score { font-size: 4.5rem; font-weight: 800; letter-spacing: 0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+    .pub-timer { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 0.5rem; }
+    .pub-periode { font-size: 0.8rem; opacity: 0.65; margin-top: 0.25rem; }
+    .pub-live {
+        display: inline-block; background: #e74c3c; color: #fff;
+        font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em;
+        padding: 0.1rem 0.4rem; border-radius: 3px; margin-left: 0.4rem; vertical-align: middle;
+    }
+    .pub-innhold { max-width: 540px; margin: 0 auto; padding: 1rem; }
+    .pub-kort { background: #fff; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .pub-kort__tittel { font-weight: 700; margin-bottom: 0.75rem; color: #333; font-size: 0.95rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; }
+    .pub-maal-liste { list-style: none; }
+    .pub-maal-liste li {
+        display: flex; align-items: center; gap: 0.5rem;
+        padding: 0.45rem 0; border-bottom: 1px solid #f0f0f0; font-size: 0.9rem;
+    }
+    .pub-maal-liste li:last-child { border-bottom: none; }
+    .pub-maal-tid { color: #999; min-width: 52px; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+    .pub-maal-lag { font-weight: 700; min-width: 60px; font-size: 0.8rem; }
+    .pub-maal-lag--hjemme { color: #e74c3c; }
+    .pub-maal-lag--borte  { color: #555; }
+    .pub-assist { color: #aaa; font-size: 0.78rem; }
+    .pub-auto { font-size: 0.72rem; color: #bbb; text-align: center; padding: 0.75rem; }
+    .pub-scoreboard-link { display: block; text-align: center; margin-top: 0.5rem; font-size: 0.8rem; color: #888; text-decoration: none; }
+    .pub-scoreboard-link:hover { color: #555; }
+    .pub-tom { color: #bbb; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+<div class="pub-topp">
+    <div class="pub-lag-rad">
+        <span><?= h($hjemme_navn) ?></span>
+        <span><?= h($borte_navn) ?></span>
+    </div>
+    <div class="pub-score"><?= $maal_hjemme ?> – <?= $maal_borte ?></div>
+    <div class="pub-timer" id="pub-timer">00:00</div>
+    <div class="pub-periode">
+        <?php if ($er_avsluttet): ?>
+            Kampen er ferdig
+        <?php elseif ($periode_nr > 0): ?>
+            Periode <?= $periode_nr ?> av <?= (int)$kamp['periode_ant'] ?>
+            <?php if (!$periode_aktiv): ?> — Pause<?php endif; ?>
+            <?php if (!$er_avsluttet): ?><span class="pub-live">LIVE</span><?php endif; ?>
+        <?php else: ?>
+            Kampen er ikke startet ennå
+        <?php endif; ?>
+    </div>
+    <div class="pub-topp__meta" style="margin-top:0.5rem;margin-bottom:0">
+        <?= h($dato_vis) ?><?= $kamp['starttid'] ? ' kl. ' . h(substr($kamp['starttid'], 0, 5)) : '' ?>
+    </div>
+</div>
+
+<div class="pub-innhold">
+    <div class="pub-kort">
+        <div class="pub-kort__tittel">Mållogg</div>
+        <?php if ($alle_maal): ?>
+        <ul class="pub-maal-liste">
+            <?php foreach ($alle_maal as $m): ?>
+            <?php
+            $min = intdiv((int)$m['tid_sek'], 60);
+            $sek = (int)$m['tid_sek'] % 60;
+            $tid_str = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
+            ?>
+            <li>
+                <span class="pub-maal-tid">P<?= (int)$m['periode'] ?> <?= h($tid_str) ?></span>
+                <span class="pub-maal-lag pub-maal-lag--<?= h($m['lag']) ?>">
+                    <?= $m['lag'] === 'hjemme' ? 'Hjemme' : 'Borte' ?>
+                </span>
+                <span style="flex:1">
+                    <?php if ($m['scorer_id']): ?>
+                        <?= h($m['scorer_navn'] ?? 'Ukjent') ?>
+                        <?php if ($m['assist1_id']): ?>
+                            <span class="pub-assist">
+                                (<?= h($m['assist1_navn'] ?? '') ?><?= $m['assist2_id'] ? ', ' . h($m['assist2_navn'] ?? '') : '' ?>)
+                            </span>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </span>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+        <?php else: ?>
+        <p class="pub-tom">Ingen mål registrert ennå.</p>
+        <?php endif; ?>
+    </div>
+
+    <a href="<?= h(url('kampsekretariat/scoreboard') . '?t=' . urlencode($token)) ?>" class="pub-scoreboard-link" target="_blank">
+        ⛶ Åpne stor resultavtavle
+    </a>
+
+    <?php if (!$er_avsluttet): ?>
+    <p class="pub-auto">Siden oppdateres automatisk hvert 20. sekund</p>
+    <?php endif; ?>
+</div>
+
+<script>
+const PERIODE_MIN = <?= (int)$kamp['periode_min'] ?>;
+const ER_AKTIV    = <?= $periode_aktiv ? 'true' : 'false' ?>;
+let startMs      = <?= $start_tid_ms ?>;
+let forloeptSek  = <?= $forloept_sek ?>;
+let timerInterval = null;
+
+function formatTid(sek) {
+    const m = Math.floor(sek / 60);
+    const s = sek % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+function visTid() {
+    document.getElementById('pub-timer').textContent = formatTid(forloeptSek);
+}
+visTid();
+if (ER_AKTIV) {
+    timerInterval = setInterval(() => {
+        forloeptSek = Math.floor((Date.now() - startMs) / 1000);
+        visTid();
+    }, 500);
+}
+</script>
+</body>
+</html>

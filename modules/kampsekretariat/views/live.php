@@ -104,6 +104,16 @@ if ($kamp['trening_id']) {
     }
 }
 
+// Generer deling_token hvis kamp mangler ett (eldre kamper)
+if (!($kamp['deling_token'] ?? '')) {
+    $deling_token = bin2hex(random_bytes(8));
+    $pdo->prepare('UPDATE kampsekretariat_kamper SET deling_token = ? WHERE id = ?')
+        ->execute([$deling_token, $kamp_id]);
+    $kamp['deling_token'] = $deling_token;
+}
+$pub_url = url('kampsekretariat/live-pub') . '?t=' . urlencode($kamp['deling_token']);
+$sb_url  = url('kampsekretariat/scoreboard') . '?t=' . urlencode($kamp['deling_token']);
+
 $sidetittel = t('ks_tittel') . ' — ' . ($er_intern ? "$hjemme_navn vs $borte_navn" : $motstander);
 require __DIR__ . '/../../../includes/header.php';
 ?>
@@ -324,6 +334,23 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         <?php else: ?>
         <div class="ks-kontroller">
             <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">← Liste</a>
+        </div>
+        <?php endif; ?>
+
+        <!-- Delingslenker -->
+        <?php if (har_rolle(2)): ?>
+        <div class="kort kort--kompakt" style="font-size:0.85rem">
+            <div class="kort__tittel" style="margin-bottom:0.5rem">Del kamp</div>
+            <div style="display:flex;flex-direction:column;gap:0.35rem">
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+                    <span style="color:var(--gra-500);min-width:120px">Live-oppdatering:</span>
+                    <a href="<?= h($pub_url) ?>" target="_blank" style="font-family:var(--font-mono,monospace);font-size:0.78rem;word-break:break-all"><?= h($pub_url) ?></a>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+                    <span style="color:var(--gra-500);min-width:120px">Resultavtavle:</span>
+                    <a href="<?= h($sb_url) ?>" target="_blank" style="font-family:var(--font-mono,monospace);font-size:0.78rem;word-break:break-all"><?= h($sb_url) ?></a>
+                </div>
+            </div>
         </div>
         <?php endif; ?>
 

@@ -437,8 +437,19 @@ $migreringer = [
         'Kampsekretariat: demo-kamp-flagg og post-kamp-redigering',
         function(HockeyDb $pdo): void {
             try { $pdo->exec("ALTER TABLE kampsekretariat_kamper ADD COLUMN er_demo INTEGER NOT NULL DEFAULT 0"); } catch (Exception $e) {}
-            // Marker eksisterende testdata (tom motstander) som demo
             $pdo->exec("UPDATE kampsekretariat_kamper SET er_demo = 1 WHERE motstander = '' OR motstander = 'Intern'");
+        }
+    ],
+    '1.7.8' => [
+        'Kampsekretariat: deling_token for offentlig live-lenke og resultavtavle',
+        function(HockeyDb $pdo): void {
+            try { $pdo->exec('ALTER TABLE kampsekretariat_kamper ADD COLUMN deling_token TEXT DEFAULT NULL'); } catch (Exception $e) {}
+            $kamper = $pdo->prepare('SELECT id FROM kampsekretariat_kamper WHERE deling_token IS NULL');
+            $kamper->execute();
+            $upd = $pdo->prepare('UPDATE kampsekretariat_kamper SET deling_token = ? WHERE id = ?');
+            foreach ($kamper->fetchAll() as $k) {
+                $upd->execute([bin2hex(random_bytes(8)), $k['id']]);
+            }
         }
     ],
 ];

@@ -41,10 +41,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $er_demo = !empty($_POST['er_demo']) ? 1 : 0;
 
     if (empty($feil)) {
+        $deling_token = bin2hex(random_bytes(8));
         $pdo->prepare(
-            'INSERT INTO kampsekretariat_kamper (lag_id, motstander, hjemme, dato, starttid, periode_ant, periode_min, trening_id, er_demo)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([$lag_id, $motstander, $hjemme, $dato, $starttid, $periode_ant, $periode_min, $post_trening_id, $er_demo]);
+            'INSERT INTO kampsekretariat_kamper (lag_id, motstander, hjemme, dato, starttid, periode_ant, periode_min, trening_id, er_demo, deling_token)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$lag_id, $motstander, $hjemme, $dato, $starttid, $periode_ant, $periode_min, $post_trening_id, $er_demo, $deling_token]);
         $kamp_id = (int)$pdo->lastInsertId();
         flash_sett('ok', 'Kamp opprettet.');
         redirect('kampsekretariat/live?kamp_id=' . $kamp_id);

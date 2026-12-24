@@ -5,6 +5,8 @@ krev_rolle(1);
 $pdo    = db();
 $lag_id = aktiv_lag_id();
 
+// Internkamper (motstander = '' eller 'Intern') teller alle mål uavhengig av lag-side.
+// Vanlige kamper teller kun hjemme-lag-mål (motstander er ikke vår spiller).
 $spillere_stmt = $pdo->prepare(
     "SELECT
         s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
@@ -12,16 +14,19 @@ $spillere_stmt = $pdo->prepare(
          FROM kampsekretariat_maal km
          JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
          WHERE (km.scorer_id = s.id OR km.assist1_id = s.id OR km.assist2_id = s.id)
-           AND k.lag_id = ? AND km.lag = 'hjemme') AS ant_kamper,
+           AND k.lag_id = ? AND (km.lag = 'hjemme' OR k.motstander IN ('', 'Intern'))) AS ant_kamper,
         (SELECT COUNT(*) FROM kampsekretariat_maal km
          JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
-         WHERE km.scorer_id = s.id AND k.lag_id = ? AND km.lag = 'hjemme') AS ant_maal,
+         WHERE km.scorer_id = s.id AND k.lag_id = ?
+           AND (km.lag = 'hjemme' OR k.motstander IN ('', 'Intern'))) AS ant_maal,
         (SELECT COUNT(*) FROM kampsekretariat_maal km
          JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
-         WHERE km.assist1_id = s.id AND k.lag_id = ? AND km.lag = 'hjemme') AS ant_assist1,
+         WHERE km.assist1_id = s.id AND k.lag_id = ?
+           AND (km.lag = 'hjemme' OR k.motstander IN ('', 'Intern'))) AS ant_assist1,
         (SELECT COUNT(*) FROM kampsekretariat_maal km
          JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
-         WHERE km.assist2_id = s.id AND k.lag_id = ? AND km.lag = 'hjemme') AS ant_assist2
+         WHERE km.assist2_id = s.id AND k.lag_id = ?
+           AND (km.lag = 'hjemme' OR k.motstander IN ('', 'Intern'))) AS ant_assist2
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
      WHERE s.aktiv = 1 AND ls.aktiv = 1 AND ls.spillerstatus IN ('lag', 'gjest')

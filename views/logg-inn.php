@@ -30,8 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($bruker && password_verify($passord, $bruker['passord_hash'])) {
             unset($_SESSION[$rl_nokkel]);
-            // TOTP-sjekk for superadmin
-            if (!empty($bruker['totp_aktiv']) && (int)$bruker['rolle'] === 3) {
+            // TOTP-sjekk for superadmin (feltet finnes etter migrasjon 1.7.4)
+            if (!empty($bruker['totp_aktiv'] ?? null) && (int)$bruker['rolle'] === 3) {
                 $_SESSION['totp_ventende'] = [
                     'bruker_id' => (int)$bruker['id'],
                     'husk_meg'  => $husk_meg,

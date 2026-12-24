@@ -262,9 +262,11 @@ require __DIR__ . '/../includes/header.php';
     <?php if (har_rolle(3)): ?>
     <!-- Tofaktorautentisering (superadmin) -->
     <?php
-    $totp_bruker = db()->prepare('SELECT totp_aktiv, totp_backup_koder FROM brukere WHERE id = ? LIMIT 1');
-    $totp_bruker->execute([$bruker['id']]);
-    $totp_data = $totp_bruker->fetch();
+    try {
+        $totp_bruker = db()->prepare('SELECT totp_aktiv, totp_backup_koder FROM brukere WHERE id = ? LIMIT 1');
+        $totp_bruker->execute([$bruker['id']]);
+        $totp_data = $totp_bruker->fetch();
+    } catch (Exception $_e) { $totp_data = []; }
     $totp_aktiv = !empty($totp_data['totp_aktiv']);
     $backup_ant = $totp_aktiv ? count(json_decode($totp_data['totp_backup_koder'] ?? '[]', true) ?: []) : 0;
     ?>

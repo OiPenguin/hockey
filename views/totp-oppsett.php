@@ -24,6 +24,12 @@ if (!$bruker) {
     redirect('logg-inn');
 }
 
+// Allerede satt opp og via_admin uten tving-flagg → vis info og send tilbake
+if (!empty($bruker['totp_secret']) && $via_admin && ($_GET['retur'] ?? '') !== 'tving') {
+    flash_sett('info', 'Tofaktorautentisering er allerede satt opp. Bruk «Generer nye backup-koder» for å starte på nytt.');
+    redirect('min-profil');
+}
+
 $feil = [];
 $fase = $_SESSION['totp_oppsett_fase'][$bruker_id] ?? 'qr';
 

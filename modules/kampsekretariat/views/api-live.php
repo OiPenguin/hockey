@@ -95,9 +95,10 @@ switch ($handling) {
         $scorer_id  = (int)($_POST['scorer_id']  ?? 0) ?: null;
         $assist1_id = (int)($_POST['assist1_id'] ?? 0) ?: null;
         $assist2_id = (int)($_POST['assist2_id'] ?? 0) ?: null;
+        $tid_sek = max(0, (int)($_POST['tid_sek'] ?? 0));
         $pdo->prepare(
-            'UPDATE kampsekretariat_maal SET scorer_id = ?, assist1_id = ?, assist2_id = ? WHERE id = ?'
-        )->execute([$scorer_id, $assist1_id, $assist2_id, $maal_id]);
+            'UPDATE kampsekretariat_maal SET scorer_id = ?, assist1_id = ?, assist2_id = ?, tid_sek = ? WHERE id = ?'
+        )->execute([$scorer_id, $assist1_id, $assist2_id, $tid_sek, $maal_id]);
         ks_ok();
 
     case 'maal_slett':

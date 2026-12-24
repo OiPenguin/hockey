@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.7.7 (24.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: internkamp borte-scorer åpner nå spillermodal (rot: motstander lagret som «Intern»)</li>
+            <li>Kampsekretariat: rediger-knapp (✎) og slett-knapp bruker nå synlige knapper med stil</li>
+            <li>Kampsekretariat: tidspunkt kan redigeres ved målredigering</li>
+            <li>Kampsekretariat: «↩ Angre mål»-knapp fjerner siste registrerte mål uten bekreftelsesdialog</li>
+            <li>Kampsekretariat: haptisk vibrasjon på mobil ved målregistrering</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.7.6 (24.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kampsekretariat: rediger scorer og assist på registrerte mål (✎-knapp i mållogg)</li>

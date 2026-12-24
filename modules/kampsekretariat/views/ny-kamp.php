@@ -28,7 +28,7 @@ if ($trening_id) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
-    $motstander  = trim($_POST['motstander'] ?? '') ?: 'Intern';
+    $motstander  = trim($_POST['motstander'] ?? '');
     $dato        = trim($_POST['dato'] ?? '');
     $starttid    = trim($_POST['starttid'] ?? '') ?: null;
     $hjemme      = ($_POST['hjemme'] ?? '1') === '1' ? 1 : 0;

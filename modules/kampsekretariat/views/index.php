@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $kamp_sjekk->execute([$kamp_id, $lag_id]);
     $kamp_sjekk = $kamp_sjekk->fetch();
 
-    if ($kamp_sjekk && $handling === 'nullstill') {
+    if ($kamp_sjekk && $handling === 'nullstill' && $kamp_sjekk['er_demo']) {
         $pdo->prepare('DELETE FROM kampsekretariat_maal WHERE kamp_id = ?')->execute([$kamp_id]);
         $pdo->prepare('DELETE FROM kampsekretariat_perioder WHERE kamp_id = ?')->execute([$kamp_id]);
         $pdo->prepare("UPDATE kampsekretariat_kamper SET status = 'planlagt' WHERE id = ?")->execute([$kamp_id]);

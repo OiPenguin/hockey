@@ -77,10 +77,10 @@ require __DIR__ . '/../../includes/header.php';
             <div class="kort kort--kompakt" style="margin-bottom:1.5rem">
                 <div class="kort__tittel">Automatisk backup (cron)</div>
                 <p style="font-size:0.875rem;color:var(--gra-600);margin-bottom:0.75rem">
-                    Legg til denne URL-en som cron-jobb (daglig anbefalt) for automatisk backup:
+                    Lim inn denne kommandoen i Plesk Scheduled Tasks (daglig kl. 02:00 anbefalt):
                 </p>
                 <div style="background:var(--gra-100);border-radius:var(--radius-s);padding:0.75rem 1rem;font-family:var(--font-mono);font-size:0.8rem;word-break:break-all">
-                    <?= h($backup_url) ?>
+                    curl -s <?= h('"' . $backup_url . '"') ?>
                 </div>
             </div>
             <?php else: ?>

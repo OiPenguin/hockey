@@ -395,6 +395,7 @@ function admin_meny_lenker(): void {
     if (har_rolle(3)) {
         $seksjon('Superadmin');
         $lenke('admin/bruksstatistikk', 'Bruksstatistikk');
+        $lenke('admin/backup',          'Backup');
         $lenke('admin/lag',             'Lag');
         $lenke('admin/innstillinger',   'Innstillinger');
         $lenke('admin/logo',            'Logo');
@@ -483,6 +484,56 @@ function innstilling_global_sett(string $nokkel, string $verdi): void {
          ON CONFLICT(lag_id, nokkel) DO UPDATE SET verdi = excluded.verdi'
     )->execute([$nokkel, $verdi]);
     unset($GLOBALS['_innst_cache'][0][$nokkel]);
+}
+
+// ─── Backup ──────────────────────────────────────────────────────────────────
+
+define('BACKUP_MAPPE', __DIR__ . '/../data/backups');
+define('BACKUP_BEHOLD', 10); // Antall backuper som bevares
+
+function backup_mappe(): string {
+    if (!is_dir(BACKUP_MAPPE)) {
+        mkdir(BACKUP_MAPPE, 0755, true);
+    }
+    return BACKUP_MAPPE;
+}
+
+function backup_lag(): string {
+    $mappe   = backup_mappe();
+    $filnavn = 'hockey_' . date('Y-m-d_H-i') . '.sqlite';
+    $sti     = $mappe . '/' . $filnavn;
+    if (!file_exists($sti)) {
+        // VACUUM INTO lager en ren, atomisk kopi av SQLite-databasen
+        $sti_escaped = str_replace("'", "''", $sti);
+        db()->exec("VACUUM INTO '{$sti_escaped}'");
+    }
+    backup_rydd();
+    return $filnavn;
+}
+
+function backup_rydd(): void {
+    $filer = glob(BACKUP_MAPPE . '/hockey_*.sqlite') ?: [];
+    usort($filer, fn($a, $b) => strcmp($b, $a)); // Nyeste først
+    foreach (array_slice($filer, BACKUP_BEHOLD) as $gammel) {
+        @unlink($gammel);
+    }
+}
+
+function backup_liste(): array {
+    $filer = glob(BACKUP_MAPPE . '/hockey_*.sqlite') ?: [];
+    usort($filer, fn($a, $b) => strcmp($b, $a)); // Nyeste først
+    return array_map(function (string $sti): array {
+        $filnavn = basename($sti);
+        // Konverter hockey_2026-12-24_11-35.sqlite → dato/tid-visning
+        preg_match('/hockey_(\d{4}-\d{2}-\d{2})_(\d{2}-\d{2})\.sqlite$/', $filnavn, $m);
+        $dato_vis = isset($m[1]) ? dato_no($m[1]) . ' kl. ' . str_replace('-', ':', $m[2]) : $filnavn;
+        return [
+            'filnavn'  => $filnavn,
+            'sti'      => $sti,
+            'storrelse' => filesize($sti),
+            'dato_vis' => $dato_vis,
+        ];
+    }, $filer);
 }
 
 // ─── Modul-system ────────────────────────────────────────────────────────────

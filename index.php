@@ -56,6 +56,7 @@ if (!aktiv_lag()) {
     $_globale_ruter = [
         'api/spond-cron'  => __DIR__ . '/views/admin/api-spond-cron-global.php',
         'api/rekker-cron' => __DIR__ . '/views/admin/api-rekker-cron-global.php',
+        'api/backup-cron' => __DIR__ . '/views/admin/api-backup-cron-global.php',
         'admin/migrering' => __DIR__ . '/setup/migrering.php',
     ];
     if (isset($_globale_ruter[$rute]) && file_exists($_globale_ruter[$rute])) {
@@ -81,7 +82,7 @@ if (!aktiv_lag()) {
 
 // Vedlikeholdsmodus: blokkerer ikke-admins med 503
 if (file_exists(__DIR__ . '/data/.maintenance') && !har_rolle(2)) {
-    $tillatt = in_array($rute, ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'totp-oppsett', 'bekreft-totp', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live']);
+    $tillatt = in_array($rute, ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'totp-oppsett', 'bekreft-totp', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live', 'api/backup-cron']);
     if (!$tillatt) {
         http_response_code(503);
         require __DIR__ . '/views/vedlikehold.php';
@@ -123,6 +124,7 @@ $kjernruter = [
     'admin/logo'       => __DIR__ . '/views/admin/logo.php',
     'admin/migrering'  => __DIR__ . '/setup/migrering.php',
     'admin/bruksstatistikk' => __DIR__ . '/views/admin/bruksstatistikk.php',
+    'admin/backup'      => __DIR__ . '/views/admin/backup.php',
     'admin/hjelp'       => __DIR__ . '/views/admin/hjelp.php',
     'api/spond-cron'    => __DIR__ . '/views/admin/api-spond-cron.php',
     'admin/rekker-test' => __DIR__ . '/views/admin/rekker-test.php',
@@ -135,7 +137,7 @@ $kjernruter = [
 $alle_ruter = array_merge($kjernruter, $modulruter);
 
 // Logg sidevisning for innloggede brukere (hopper over støyruter)
-$_logg_skip = ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'totp-oppsett', 'bekreft-totp', 'manifest.json', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live'];
+$_logg_skip = ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'totp-oppsett', 'bekreft-totp', 'manifest.json', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live', 'api/backup-cron'];
 if (er_innlogget() && !in_array($rute, $_logg_skip, true) && isset($alle_ruter[$rute])) {
     try {
         db()->prepare('INSERT INTO sidevisninger (lag_id, bruker_id, rute) VALUES (?, ?, ?)')

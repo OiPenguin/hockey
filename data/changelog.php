@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.7.5 (24.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Databasebackup: opprett, last ned og slett backuper fra admin-panelet</li>
+            <li>Automatisk backup via cron-URL (gjenbruker eksisterende cron-token)</li>
+            <li>SQLite VACUUM INTO for atomisk backup uten risiko for korrupt fil</li>
+            <li>Bevarer de 10 siste backupene; eldre slettes automatisk</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.7.4 (24.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>TOTP tofaktorautentisering (valgfri) for superadmin: QR-kode, backup-koder, aktiver/deaktiver fra Min profil</li>

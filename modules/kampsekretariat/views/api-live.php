@@ -85,6 +85,21 @@ switch ($handling) {
         )->execute([$kamp_id, $lag, max(1, $periode_nr), $tid_sek, $scorer_id, $assist1_id, $assist2_id]);
         ks_ok(['maal_id' => (int)$pdo->lastInsertId()]);
 
+    case 'maal_rediger':
+        if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
+        $maal_id    = (int)($_POST['maal_id'] ?? 0);
+        if (!$maal_id) ks_feil('Ugyldig mål-ID.');
+        $m = $pdo->prepare('SELECT id FROM kampsekretariat_maal WHERE id = ? AND kamp_id = ?');
+        $m->execute([$maal_id, $kamp_id]);
+        if (!$m->fetch()) ks_feil('Mål ikke funnet.');
+        $scorer_id  = (int)($_POST['scorer_id']  ?? 0) ?: null;
+        $assist1_id = (int)($_POST['assist1_id'] ?? 0) ?: null;
+        $assist2_id = (int)($_POST['assist2_id'] ?? 0) ?: null;
+        $pdo->prepare(
+            'UPDATE kampsekretariat_maal SET scorer_id = ?, assist1_id = ?, assist2_id = ? WHERE id = ?'
+        )->execute([$scorer_id, $assist1_id, $assist2_id, $maal_id]);
+        ks_ok();
+
     case 'maal_slett':
         $maal_id = (int)($_POST['maal_id'] ?? 0);
         if (!$maal_id) ks_feil('Ugyldig mål-ID.');

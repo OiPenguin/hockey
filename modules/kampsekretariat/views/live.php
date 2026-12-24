@@ -100,7 +100,7 @@ if ($kamp['trening_id']) {
 
         if (isset($lag_navn_map[1])) $hjemme_navn = $lag_navn_map[1];
         if (isset($lag_navn_map[2])) $borte_navn  = $lag_navn_map[2];
-        $er_intern = !empty($hjemme_ids);
+        // $er_intern settes kun fra motstander-sjekken, ikke overstyr til false her
     }
 }
 
@@ -337,7 +337,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                 <li id="maal-<?= $m['id'] ?>">
                     <span class="ks-maal-tid">P<?= (int)$m['periode'] ?> <?= h($tid_str) ?></span>
                     <span class="ks-maal-lag ks-maal-lag--<?= h($m['lag']) ?>">
-                        <?= $m['lag'] === 'hjemme' ? h($hjemme_navn) : h($borte_navn) ?>
+                        <?= $m['lag'] === 'hjemme' ? 'Hjemme' : 'Borte' ?>
                     </span>
                     <span style="flex:1">
                         <?php if ($m['scorer_id']): ?>
@@ -350,6 +350,9 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                         <?php endif; ?>
                     </span>
                     <?php if (!$er_avsluttet && har_rolle(2)): ?>
+                    <button onclick="redigerMaal(<?= $m['id'] ?>, <?= (int)($m['scorer_id'] ?? 0) ?>, <?= (int)($m['assist1_id'] ?? 0) ?>, <?= (int)($m['assist2_id'] ?? 0) ?>, '<?= h($m['lag']) ?>')"
+                            style="background:none;border:none;cursor:pointer;color:var(--gra-400);font-size:0.8rem;padding:0.1rem 0.3rem"
+                            title="Rediger mål">✎</button>
                     <button onclick="slettMaal(<?= $m['id'] ?>)"
                             style="background:none;border:none;cursor:pointer;color:var(--gra-400);font-size:0.8rem;padding:0.1rem 0.3rem"
                             title="<?= h(t('ks_slett_maal')) ?>">✕</button>
@@ -405,7 +408,9 @@ const CSRF        = <?= json_encode(csrf_generer()) ?>;
 const PERIODE_ANT = <?= (int)$kamp['periode_ant'] ?>;
 const PERIODE_MIN = <?= (int)$kamp['periode_min'] ?>;
 const ER_AKTIV    = <?= $periode_aktiv ? 'true' : 'false' ?>;
-const ER_INTERN   = <?= $er_intern ? 'true' : 'false' ?>;
+const ER_INTERN     = <?= $er_intern ? 'true' : 'false' ?>;
+const TITTEL_HJEMME = <?= json_encode(t('ks_maal_hjemme')) ?>;
+const TITTEL_BORTE  = <?= json_encode(t('ks_maal_borte')) ?>;
 
 // Spillerlister
 <?php
@@ -503,10 +508,12 @@ async function avsluttKamp() {
 }
 
 // ─── Mål-modal ──────────────────────────────────────────────
-let valgtScorer   = null;
-let valgtAssist1  = null;
-let aktivtLag     = null;
-let aktivSpillere = SPILLERE;
+let valgtScorer    = null;
+let valgtAssist1   = null;
+let aktivtLag      = null;
+let aktivSpillere  = SPILLERE;
+let redigerMaalId  = null;
+let preValgtAssist2 = null;
 
 function spillerlisteForLag(lag) {
     if (!ER_INTERN) return SPILLERE;
@@ -515,13 +522,13 @@ function spillerlisteForLag(lag) {
         : (SPILLERE_BORTE.length  ? SPILLERE_BORTE  : SPILLERE);
 }
 
-function byggSpillerGrid(containerId, spillere, klikk, unntatt = []) {
+function byggSpillerGrid(containerId, spillere, klikk, unntatt = [], preValgt = null) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
     spillere.forEach(sp => {
         if (unntatt.includes(sp.id)) return;
         const btn = document.createElement('button');
-        btn.className = 'ks-spiller-btn';
+        btn.className = 'ks-spiller-btn' + (preValgt && sp.id === preValgt ? ' valgt' : '');
         btn.type = 'button';
         btn.innerHTML = sp.nr ? `<span class="ks-nr">${sp.nr}</span>${sp.navn}` : sp.navn;
         btn.onclick = () => klikk(sp.id);
@@ -530,14 +537,32 @@ function byggSpillerGrid(containerId, spillere, klikk, unntatt = []) {
 }
 
 function aapneMaalModal(lag) {
+    redigerMaalId  = null;
+    preValgtAssist2 = null;
     aktivtLag     = lag;
     valgtScorer   = null;
     valgtAssist1  = null;
     aktivSpillere = spillerlisteForLag(lag);
+    document.getElementById('modal-tittel').textContent = lag === 'hjemme' ? TITTEL_HJEMME : TITTEL_BORTE;
     document.getElementById('modal-steg-scorer').style.display = '';
     document.getElementById('modal-steg-assist').style.display = 'none';
     document.getElementById('modal-steg-assist2').style.display = 'none';
     byggSpillerGrid('scorer-grid', aktivSpillere, velgScorer);
+    document.getElementById('maal-modal').showModal();
+}
+
+function redigerMaal(maalId, scorerId, assist1Id, assist2Id, lag) {
+    redigerMaalId   = maalId;
+    aktivtLag       = lag;
+    valgtScorer     = scorerId  || null;
+    valgtAssist1    = assist1Id || null;
+    preValgtAssist2 = assist2Id || null;
+    aktivSpillere   = spillerlisteForLag(lag);
+    document.getElementById('modal-tittel').textContent = 'Rediger mål';
+    document.getElementById('modal-steg-scorer').style.display = '';
+    document.getElementById('modal-steg-assist').style.display = 'none';
+    document.getElementById('modal-steg-assist2').style.display = 'none';
+    byggSpillerGrid('scorer-grid', aktivSpillere, velgScorer, [], valgtScorer);
     document.getElementById('maal-modal').showModal();
 }
 
@@ -549,7 +574,7 @@ function velgScorer(id) {
     valgtScorer = id;
     document.getElementById('modal-steg-scorer').style.display = 'none';
     document.getElementById('modal-steg-assist').style.display = '';
-    byggSpillerGrid('assist1-grid', aktivSpillere, velgAssist1, id ? [id] : []);
+    byggSpillerGrid('assist1-grid', aktivSpillere, velgAssist1, id ? [id] : [], valgtAssist1);
 }
 
 function tilbakeScorer() {
@@ -564,7 +589,7 @@ function velgAssist1(id) {
     if (!id) { bekreftMaal(null); return; }
     document.getElementById('modal-steg-assist').style.display = 'none';
     document.getElementById('modal-steg-assist2').style.display = '';
-    byggSpillerGrid('assist2-grid', aktivSpillere, bekreftMaal, [valgtScorer, id].filter(Boolean));
+    byggSpillerGrid('assist2-grid', aktivSpillere, bekreftMaal, [valgtScorer, id].filter(Boolean), preValgtAssist2);
 }
 
 function tilbakeAssist1() {
@@ -575,14 +600,13 @@ function tilbakeAssist1() {
 
 async function bekreftMaal(assist2Id) {
     lukkModal();
-    const json = await ksPost({
-        handling:   'maal',
-        lag:        aktivtLag,
-        scorer_id:  valgtScorer  ?? '',
-        assist1_id: valgtAssist1 ?? '',
-        assist2_id: assist2Id    ?? '',
-        tid_sek:    Math.max(0, forloeptSek),
-    });
+    const data = redigerMaalId
+        ? { handling: 'maal_rediger', maal_id: redigerMaalId,
+            scorer_id: valgtScorer ?? '', assist1_id: valgtAssist1 ?? '', assist2_id: assist2Id ?? '' }
+        : { handling: 'maal', lag: aktivtLag,
+            scorer_id: valgtScorer ?? '', assist1_id: valgtAssist1 ?? '', assist2_id: assist2Id ?? '',
+            tid_sek: Math.max(0, forloeptSek) };
+    const json = await ksPost(data);
     if (json.ok) location.reload();
     else alert('Feil ved lagring av mål.');
 }

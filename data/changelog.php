@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.7.6 (24.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: rediger scorer og assist på registrerte mål (✎-knapp i mållogg)</li>
+            <li>Kampsekretariat: «Hjemme»/«Borte» i mållogg i stedet for lagnavn</li>
+            <li>Kampsekretariat: timer-knapp (Tell opp/Tell ned) større og tydeligere plassert</li>
+            <li>Kampsekretariat: ← Liste-knapp alltid synlig etter avsluttet kamp</li>
+            <li>Kampsekretariat: internkamp borte-lag scorer-modal fungerer korrekt</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.7.5 (24.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Databasebackup: opprett, last ned og slett backuper fra admin-panelet</li>

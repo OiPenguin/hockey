@@ -410,6 +410,16 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.7.5', '24.12.2026', [
+                            'Databasebackup: opprett, last ned og slett backuper fra admin-panelet',
+                            'Automatisk backup via cron-URL (gjenbruker eksisterende cron-token)',
+                        ]],
+                        ['v1.7.4', '24.12.2026', [
+                            'TOTP tofaktorautentisering (valgfri) for superadmin: QR-kode, backup-koder, aktiver/deaktiver fra Min profil',
+                            'Kampsekretariat: demokamp-merking, nullstill-funksjon, åpne for redigering etter avsluttet kamp, slett-knapp',
+                            'Min profil: komprimert layout, TOTP-seksjon for superadmin',
+                            'Spond-import: adresse fra Spond lagres på stedet automatisk',
+                        ]],
                         ['v1.7.3', '24.12.2026', [
                             'Kampsekretariat: rettet JS-feil som sperre alle knapper (h() rundt json_encode inne i script-blokk)',
                             'Program (tidl. Treningsliste): menylenke og sideoverskrift oppdatert — viser både treninger og kamper',

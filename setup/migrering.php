@@ -471,6 +471,12 @@ $migreringer = [
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_utv_kamp ON kampsekretariat_utvisninger(kamp_id)");
         }
     ],
+    '1.8.7' => [
+        'Kampsekretariat: utvisningsgrunn-felt',
+        function(HockeyDb $pdo): void {
+            try { $pdo->exec("ALTER TABLE kampsekretariat_utvisninger ADD COLUMN grunn TEXT NOT NULL DEFAULT ''"); } catch (\Exception $e) {}
+        }
+    ],
     '1.8.5' => [
         'Velkomstbanner for nye brukere og Spond-modul-toggle',
         function(HockeyDb $pdo): void {

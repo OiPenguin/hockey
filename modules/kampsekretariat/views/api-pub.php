@@ -63,6 +63,16 @@ if ($er_intern && $kamp['trening_id']) {
     }
 }
 
+$utv_stmt = $pdo->prepare(
+    "SELECT u.*, s.visningsnavn AS spiller_navn
+     FROM kampsekretariat_utvisninger u
+     LEFT JOIN spillere s ON s.id = u.spiller_id
+     WHERE u.kamp_id = ?
+     ORDER BY u.periode, u.tid_sek, u.id"
+);
+try { $utv_stmt->execute([$kamp_id]); $alle_utvisninger = $utv_stmt->fetchAll(); }
+catch (\Exception $e) { $alle_utvisninger = []; }
+
 $siste_maal = null;
 if ($alle_maal) {
     $m    = end($alle_maal);
@@ -89,4 +99,14 @@ echo json_encode([
     'hjemme_navn'   => $hjemme_navn,
     'borte_navn'    => $borte_navn,
     'siste_maal'    => $siste_maal,
+    'utvisninger'   => array_values(array_map(fn($u) => [
+        'id'           => (int)$u['id'],
+        'lag'          => $u['lag'],
+        'periode'      => (int)$u['periode'],
+        'tid_sek'      => (int)$u['tid_sek'],
+        'varighet_type'=> $u['varighet_type'],
+        'varighet_min' => (int)$u['varighet_min'],
+        'spiller_navn' => $u['spiller_navn'] ?? null,
+        'grunn'        => $u['grunn'] ?? '',
+    ], $alle_utvisninger)),
 ]);

@@ -116,6 +116,7 @@ switch ($handling) {
         $utv_tid_sek = max(0, (int)($_POST['tid_sek'] ?? 0));
         $utv_spl_id  = (int)($_POST['spiller_id'] ?? 0) ?: null;
         $utv_type    = $_POST['varighet_type'] ?? '2';
+        $utv_grunn   = trim(substr($_POST['grunn'] ?? '', 0, 100));
         $tillatt_typer = ['2','3','5','9','match','tilpasss','dobbel_3_9'];
         if (!in_array($utv_type, $tillatt_typer, true)) $utv_type = '2';
         $utv_min = match($utv_type) {
@@ -129,9 +130,9 @@ switch ($handling) {
             default     => 2,
         };
         $pdo->prepare(
-            'INSERT INTO kampsekretariat_utvisninger (kamp_id, spiller_id, lag, periode, tid_sek, varighet_type, varighet_min)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
-        )->execute([$kamp_id, $utv_spl_id, $utv_lag, max(1, $periode_nr), $utv_tid_sek, $utv_type, $utv_min]);
+            'INSERT INTO kampsekretariat_utvisninger (kamp_id, spiller_id, lag, periode, tid_sek, varighet_type, varighet_min, grunn)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$kamp_id, $utv_spl_id, $utv_lag, max(1, $periode_nr), $utv_tid_sek, $utv_type, $utv_min, $utv_grunn]);
         ks_ok(['utvisning_id' => (int)$pdo->lastInsertId()]);
 
     case 'utvisning_rediger':
@@ -143,6 +144,7 @@ switch ($handling) {
         if (!$u->fetch()) ks_feil('Utvisning ikke funnet.');
         $utv_spl_id  = (int)($_POST['spiller_id'] ?? 0) ?: null;
         $utv_type    = $_POST['varighet_type'] ?? '2';
+        $utv_grunn   = trim(substr($_POST['grunn'] ?? '', 0, 100));
         $tillatt_typer = ['2','3','5','9','match','tilpasss','dobbel_3_9'];
         if (!in_array($utv_type, $tillatt_typer, true)) $utv_type = '2';
         $utv_min = match($utv_type) {
@@ -157,8 +159,8 @@ switch ($handling) {
         };
         $utv_tid_sek = max(0, (int)($_POST['tid_sek'] ?? 0));
         $pdo->prepare(
-            'UPDATE kampsekretariat_utvisninger SET spiller_id = ?, varighet_type = ?, varighet_min = ?, tid_sek = ? WHERE id = ?'
-        )->execute([$utv_spl_id, $utv_type, $utv_min, $utv_tid_sek, $utv_id]);
+            'UPDATE kampsekretariat_utvisninger SET spiller_id = ?, varighet_type = ?, varighet_min = ?, tid_sek = ?, grunn = ? WHERE id = ?'
+        )->execute([$utv_spl_id, $utv_type, $utv_min, $utv_tid_sek, $utv_grunn, $utv_id]);
         ks_ok();
 
     case 'utvisning_slett':

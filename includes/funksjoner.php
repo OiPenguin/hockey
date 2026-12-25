@@ -431,7 +431,6 @@ function admin_meny_lenker(): void {
         $lenke('admin/logo',            'meny_logo');
         $lenke('admin/moduler',         'meny_moduler');
         $lenke('admin/migrering',       'meny_migrering');
-        $lenke('admin/rekker-test',     'meny_algoritme_test');
     }
 }
 

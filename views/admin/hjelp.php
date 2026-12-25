@@ -482,6 +482,11 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.8.7', '25.12.2026', [
+                            'Kampsekretariat: utvisningsgrunn — valgfri tekstbeskrivelse (crosscheck, holding, ...) lagres med utvisningen',
+                            'Kampsekretariat: aktive utvisninger vises på resultavtavlen (scoreboard) med spillernavn, tid og grunn',
+                            'Admin-meny: rekke-algoritme-test fjernet (tilgjengelig via URL ved behov)',
+                        ]],
                         ['v1.8.6', '25.12.2026', [
                             'Kampsekretariat: internkamp bruker nå lagnavn fra Innstillinger (Lag A/Lag B) som fallback',
                             'Kampsekretariat: spørsmål om å fjerne utvisning etter at mål er scoret mot lag med aktiv utvisning',

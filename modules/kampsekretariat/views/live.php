@@ -634,7 +634,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                     <span class="ks-maal-lag ks-maal-lag--<?= h($u['lag']) ?>">
                         <?= $u['lag'] === 'hjemme' ? h($hjemme_navn) : h($borte_navn) ?>
                     </span>
-                    <span style="flex:1"><?= h($uvisn) ?></span>
+                    <span style="flex:1"><?= h($uvisn) ?><?php if (!empty($u['grunn'])): ?> <span style="color:var(--gra-400);font-size:0.8em"><?= h($u['grunn']) ?></span><?php endif; ?></span>
                     <span class="ks-utv-merke"><?= h(utv_etikett($u['varighet_type'], (int)$u['varighet_min'])) ?></span>
                     <?php if (!$er_avsluttet && har_rolle(2)): ?>
                     <div style="display:flex;gap:0.2rem">
@@ -735,7 +735,12 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
     </div>
     <!-- Steg 2: varighet -->
     <div id="utv-steg-varighet" style="display:none">
-        <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.75rem">Velg varighet</p>
+        <div style="margin-bottom:0.75rem">
+            <label for="utv-grunn" style="font-size:0.85rem;color:var(--gra-500);display:block;margin-bottom:0.3rem"><?= h(t('ks_utv_grunn')) ?></label>
+            <input type="text" id="utv-grunn" placeholder="<?= h(t('ks_utv_grunn_placeholder')) ?>" maxlength="100"
+                   style="width:100%;padding:0.4rem 0.6rem;border:1px solid var(--gra-300);border-radius:4px;font-size:0.95rem">
+        </div>
+        <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.75rem"><?= h(t('ks_varighet')) ?></p>
         <div class="ks-varighet-grid">
             <button class="ks-varighet-btn" onclick="velgUtvVarighet('2')">2 min</button>
             <button class="ks-varighet-btn" onclick="velgUtvVarighet('3')">3 min</button>
@@ -765,6 +770,11 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         <label style="font-size:0.85rem;color:var(--gra-500);display:block;margin-bottom:0.3rem"><?= h(t('ks_utv_tidspunkt')) ?></label>
         <input type="text" id="rediger-utv-tid" placeholder="00:00" maxlength="5"
                style="width:80px;font-family:var(--font-mono,monospace);font-size:1rem;padding:0.3rem 0.5rem;border:1px solid var(--gra-300);border-radius:4px">
+    </div>
+    <div style="margin-bottom:0.75rem">
+        <label for="rediger-utv-grunn" style="font-size:0.85rem;color:var(--gra-500);display:block;margin-bottom:0.3rem"><?= h(t('ks_utv_grunn')) ?></label>
+        <input type="text" id="rediger-utv-grunn" placeholder="<?= h(t('ks_utv_grunn_placeholder')) ?>" maxlength="100"
+               style="width:100%;padding:0.4rem 0.6rem;border:1px solid var(--gra-300);border-radius:4px;font-size:0.95rem">
     </div>
     <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.5rem"><?= h(t('ks_spiller')) ?></p>
     <div class="ks-spiller-grid" id="rediger-utv-spiller-grid" style="margin-bottom:0.75rem"></div>
@@ -843,6 +853,7 @@ const UTVISNINGER = <?= json_encode(array_values(array_map(fn($u) => [
     'varighet_min' => (int)$u['varighet_min'],
     'spiller_id'   => $u['spiller_id'] ? (int)$u['spiller_id'] : null,
     'spiller_navn' => $u['spiller_navn'] ?? null,
+    'grunn'        => $u['grunn'] ?? '',
 ], $alle_utvisninger))) ?>;
 
 let utvisningsDone = {};
@@ -1150,6 +1161,7 @@ function aapneUtvModal(lag) {
     document.getElementById('utv-steg-spiller').style.display = '';
     document.getElementById('utv-steg-varighet').style.display = 'none';
     document.getElementById('utv-tilpasss-rad').style.display = 'none';
+    document.getElementById('utv-grunn').value = '';
 
     const grid = document.getElementById('utv-spiller-grid');
     grid.innerHTML = '';
@@ -1202,6 +1214,7 @@ async function registrerUtvisning(type, tilpasssMin) {
         spiller_id:    utvValgtSpiller ?? '',
         tid_sek:       Math.max(0, forloeptSek),
         varighet_type: type,
+        grunn:         document.getElementById('utv-grunn').value.trim(),
     };
     if (tilpasssMin !== null) data.varighet_min = tilpasssMin;
     const json = await ksPost(data);
@@ -1259,6 +1272,10 @@ function redigerUtvisning(utvId, lag, spillerId, varighetType, varighetMin, tidS
         document.getElementById('rediger-utv-tilpasss-min').value = varighetMin;
     }
 
+    // Fyll inn eksisterende grunn
+    const utv = UTVISNINGER.find(u => u.id === utvId);
+    document.getElementById('rediger-utv-grunn').value = utv?.grunn ?? '';
+
     document.getElementById('rediger-utv-modal').showModal();
 }
 
@@ -1309,6 +1326,7 @@ async function lagreRedigertUtvisning(type, tilpasssMin) {
         spiller_id:    redigerUtvSpiller ?? '',
         varighet_type: type,
         tid_sek:       tidSek,
+        grunn:         document.getElementById('rediger-utv-grunn').value.trim(),
     };
     if (tilpasssMin !== null) data.varighet_min = tilpasssMin;
     const json = await ksPost(data);

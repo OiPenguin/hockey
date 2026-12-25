@@ -75,6 +75,23 @@ if ($alle_maal) {
     if ($navn) $siste_maal_txt .= ' — ' . $navn;
 }
 
+// Utvisninger for initial render
+$utv_alle = [];
+try {
+    $us = $pdo->prepare("SELECT u.*, s.visningsnavn AS spiller_navn FROM kampsekretariat_utvisninger u LEFT JOIN spillere s ON s.id = u.spiller_id WHERE u.kamp_id = ? ORDER BY u.tid_sek, u.id");
+    $us->execute([$kamp_id]);
+    $utv_alle = $us->fetchAll();
+} catch (\Exception $e) {}
+
+// Aktive = i gjeldende periode, ikke utløpt
+$utv_aktive = array_filter($utv_alle, function($u) use ($periode_nr, $forloept_sek) {
+    if ((int)$u['periode'] !== $periode_nr) return false;
+    if ($u['varighet_type'] === 'match') return true;
+    return ((int)$u['varighet_min'] * 60 - max(0, $forloept_sek - (int)$u['tid_sek'])) > 0;
+});
+$utv_hjemme = array_values(array_filter($utv_aktive, fn($u) => $u['lag'] === 'hjemme'));
+$utv_borte  = array_values(array_filter($utv_aktive, fn($u) => $u['lag'] === 'borte'));
+
 $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
 ?>
 <!DOCTYPE html>
@@ -170,6 +187,43 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
         background: rgba(255,255,255,0.15);
         color: #fff;
     }
+    .sb-utv {
+        display: flex;
+        gap: 2rem;
+        margin-top: 0.5rem;
+        font-size: clamp(0.7rem, 1.6vw, 1rem);
+        width: 100%;
+        max-width: 800px;
+    }
+    .sb-utv-lag {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    .sb-utv-lag--borte { align-items: flex-end; text-align: right; }
+    .sb-utv-rad {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: rgba(217, 119, 6, 0.18);
+        border: 1px solid rgba(217, 119, 6, 0.4);
+        border-radius: 4px;
+        padding: 0.2rem 0.5rem;
+        color: #fbbf24;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+    .sb-utv-rad--borte { flex-direction: row-reverse; }
+    .sb-utv-tid {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+    .sb-utv-navn { opacity: 0.9; }
+    .sb-utv-grunn { opacity: 0.6; font-style: italic; overflow: hidden; text-overflow: ellipsis; }
     </style>
 </head>
 <body>
@@ -191,6 +245,32 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
         <?php endif; ?>
     </div>
     <div class="sb-siste" id="sb-siste"><?= h($siste_maal_txt) ?></div>
+    <div class="sb-utv" id="sb-utv">
+        <div class="sb-utv-lag" id="sb-utv-hjemme">
+            <?php foreach ($utv_hjemme as $u):
+                $remaining = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek - (int)$u['tid_sek']));
+                $tidTxt = $remaining === null ? '∞' : intdiv($remaining, 60) . ':' . str_pad((string)($remaining % 60), 2, '0', STR_PAD_LEFT);
+            ?>
+            <div class="sb-utv-rad">
+                <span class="sb-utv-tid"><?= h($tidTxt) ?></span>
+                <span class="sb-utv-navn"><?= h($u['spiller_navn'] ?: '?') ?></span>
+                <?php if (!empty($u['grunn'])): ?><span class="sb-utv-grunn"><?= h($u['grunn']) ?></span><?php endif; ?>
+            </div>
+            <?php endforeach; ?>
+        </div>
+        <div class="sb-utv-lag sb-utv-lag--borte" id="sb-utv-borte">
+            <?php foreach ($utv_borte as $u):
+                $remaining = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek - (int)$u['tid_sek']));
+                $tidTxt = $remaining === null ? '∞' : intdiv($remaining, 60) . ':' . str_pad((string)($remaining % 60), 2, '0', STR_PAD_LEFT);
+            ?>
+            <div class="sb-utv-rad sb-utv-rad--borte">
+                <span class="sb-utv-tid"><?= h($tidTxt) ?></span>
+                <span class="sb-utv-navn"><?= h($u['spiller_navn'] ?: '?') ?></span>
+                <?php if (!empty($u['grunn'])): ?><span class="sb-utv-grunn"><?= h($u['grunn']) ?></span><?php endif; ?>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
 </div>
 
 <?php if ($sitenavn): ?><div class="sb-merke"><?= h($sitenavn) ?></div><?php endif; ?>
@@ -209,7 +289,9 @@ const SB_T = <?= json_encode([
     'periode'        => t('ks_periode'),
     'maal_hjemme'    => t('ks_maal_hjemme'),
     'maal_borte'     => t('ks_maal_borte'),
+    'ukjent'         => t('ks_ukjent_spiller'),
 ]) ?>;
+const SB_PERIODE_NR = <?= $periode_nr ?>;
 let startMs      = <?= $start_tid_ms ?>;
 let forloeptSek  = <?= $forloept_sek ?>;
 let periodeAktiv = <?= $periode_aktiv ? 'true' : 'false' ?>;
@@ -276,7 +358,37 @@ async function poll() {
             if (m.scorer) txt += ' — ' + m.scorer;
             document.getElementById('sb-siste').textContent = txt;
         }
+
+        if (d.utvisninger) visPenalties(d.utvisninger, d.periode_nr, forloeptSek);
     } catch (_) {}
+}
+
+function lagUtvRad(u, forloept, borte) {
+    const rem = u.varighet_type === 'match' ? null
+              : Math.max(0, u.varighet_min * 60 - Math.max(0, forloept - u.tid_sek));
+    if (rem !== null && rem <= 0) return null;
+    const tidTxt = rem === null ? '∞' : Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0');
+    const div = document.createElement('div');
+    div.className = 'sb-utv-rad' + (borte ? ' sb-utv-rad--borte' : '');
+    const tid = document.createElement('span'); tid.className = 'sb-utv-tid'; tid.textContent = tidTxt;
+    const navn = document.createElement('span'); navn.className = 'sb-utv-navn'; navn.textContent = u.spiller_navn || SB_T.ukjent;
+    div.appendChild(tid); div.appendChild(navn);
+    if (u.grunn) {
+        const gr = document.createElement('span'); gr.className = 'sb-utv-grunn'; gr.textContent = u.grunn;
+        div.appendChild(gr);
+    }
+    return div;
+}
+
+function visPenalties(utvisninger, periodeNr, forloept) {
+    const h = document.getElementById('sb-utv-hjemme');
+    const b = document.getElementById('sb-utv-borte');
+    h.innerHTML = ''; b.innerHTML = '';
+    utvisninger.forEach(u => {
+        if (u.periode !== periodeNr) return;
+        const rad = lagUtvRad(u, forloept, u.lag === 'borte');
+        if (rad) (u.lag === 'hjemme' ? h : b).appendChild(rad);
+    });
 }
 
 if (!erAvsluttet) setInterval(poll, 5000);

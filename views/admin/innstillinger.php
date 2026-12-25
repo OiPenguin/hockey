@@ -62,6 +62,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ($felter as $k => $v) {
             innstilling_sett($k, $v);
         }
+        // Oppdater sesjonsspråk slik at siden umiddelbart reflekterer nytt standardspråk
+        if (!($_SESSION['bruker']['spraak_tilpasset'] ?? 0)) {
+            $_SESSION['bruker']['spraak'] = $felter['lag_spraak'];
+        }
         flash_sett('ok', 'Innstillinger lagret.');
         redirect('admin/innstillinger');
     }

@@ -47,7 +47,7 @@ $db_versjon     = (int)innstilling('db_versjon', '1');
 $migrering_ok   = $db_versjon >= 120;
 $er_ny           = $ant_spillere === 0 && $ant_treninger === 0;
 
-$sidetittel = 'Adminpanel';
+$sidetittel = t('adminpanel_tittel');
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="side-innhold side-innhold--bred">
@@ -57,26 +57,26 @@ require __DIR__ . '/../../includes/header.php';
 
         <div>
             <div class="sidetopp">
-                <h1 class="sidetopp__tittel">Oversikt</h1>
+                <h1 class="sidetopp__tittel"><?= h(t('oversikt')) ?></h1>
                 <span class="merke merke--gra"><?= h(rollenavn((int)($_SESSION['bruker_rolle'] ?? 0))) ?></span>
             </div>
 
             <?php if (!$migrering_ok): ?>
             <div class="melding melding--adv" style="margin-bottom:1rem">
-                Databasen er ikke oppdatert til siste versjon (nåværende: v<?= $db_versjon ?>, krever v120).
+                <?= h(t('db_ikke_oppdatert', ['ver' => $db_versjon, 'krev' => 120])) ?>
                 <?php if (har_rolle(3)): ?>
-                    <a href="<?= url('admin/migrering') ?>" class="knapp knapp--adv knapp--liten" style="margin-left:0.5rem">Kjør migrering</a>
+                    <a href="<?= url('admin/migrering') ?>" class="knapp knapp--adv knapp--liten" style="margin-left:0.5rem"><?= h(t('kjoer_migrering')) ?></a>
                 <?php endif; ?>
             </div>
             <?php endif; ?>
 
             <?php if ($er_ny): ?>
             <div class="kort" style="margin-bottom:1.5rem;border-left:4px solid var(--farge-primaer)">
-                <div class="kort__tittel">Kom i gang</div>
+                <div class="kort__tittel"><?= h(t('kom_i_gang')) ?></div>
                 <p style="font-size:0.9rem;color:var(--gra-600);margin-bottom:0.75rem">
-                    Velkommen! Sett opp laget med spillere, treningssted og første trening.
+                    <?= h(t('kom_i_gang_tekst')) ?>
                 </p>
-                <a href="<?= url('admin/onboarding') ?>" class="knapp knapp--primaer">Åpne oppsettsveileder →</a>
+                <a href="<?= url('admin/onboarding') ?>" class="knapp knapp--primaer"><?= h(t('apne_oppsettsveileder')) ?></a>
             </div>
             <?php endif; ?>
 
@@ -84,24 +84,24 @@ require __DIR__ . '/../../includes/header.php';
             <div class="statistikk-rad">
                 <a href="<?= url('admin/spillere') ?>" class="statistikk-kort statistikk-kort--lenke">
                     <span class="statistikk-kort__tall"><?= $ant_spillere ?></span>
-                    <span class="statistikk-kort__etikett">Aktive spillere</span>
+                    <span class="statistikk-kort__etikett"><?= h(t('aktive_spillere')) ?></span>
                 </a>
                 <a href="<?= url('rekker') ?>" class="statistikk-kort statistikk-kort--lenke">
                     <span class="statistikk-kort__tall"><?= $ant_treninger ?></span>
-                    <span class="statistikk-kort__etikett">Treninger</span>
+                    <span class="statistikk-kort__etikett"><?= h(t('treninger')) ?></span>
                 </a>
                 <a href="<?= url('rekker/kamper') ?>" class="statistikk-kort statistikk-kort--lenke">
                     <span class="statistikk-kort__tall"><?= $ant_kamper ?></span>
-                    <span class="statistikk-kort__etikett">Kamper</span>
+                    <span class="statistikk-kort__etikett"><?= h(t('kamper')) ?></span>
                 </a>
                 <a href="<?= url('admin/steder') ?>" class="statistikk-kort statistikk-kort--lenke">
                     <span class="statistikk-kort__tall"><?= $ant_steder ?></span>
-                    <span class="statistikk-kort__etikett">Treningssteder</span>
+                    <span class="statistikk-kort__etikett"><?= h(t('treningssteder')) ?></span>
                 </a>
                 <?php if (har_rolle(3)): ?>
                 <a href="<?= url('admin/brukere') ?>" class="statistikk-kort statistikk-kort--lenke">
                     <span class="statistikk-kort__tall"><?= $ant_brukere ?></span>
-                    <span class="statistikk-kort__etikett">Adminbrukere</span>
+                    <span class="statistikk-kort__etikett"><?= h(t('meny_adminbrukere')) ?></span>
                 </a>
                 <?php endif; ?>
             </div>
@@ -109,7 +109,7 @@ require __DIR__ . '/../../includes/header.php';
             <!-- Neste og siste aktivitet -->
             <?php if ($neste_akt || $siste_akt): ?>
             <div class="to-kol" style="margin-top:1.5rem">
-                <?php foreach ([['Neste aktivitet', $neste_akt, true], ['Siste aktivitet', $siste_akt, false]] as [$tittel, $akt, $er_neste]):
+                <?php foreach ([[t('neste_aktivitet'), $neste_akt, true], [t('siste_aktivitet'), $siste_akt, false]] as [$tittel, $akt, $er_neste]):
                     if (!$akt) continue;
                     $er_kamp = ($akt['type'] ?? 'trening') === 'kamp';
                     $akt_url = $er_kamp ? url('rekker/kamper') : url('rekker');
@@ -119,29 +119,29 @@ require __DIR__ . '/../../includes/header.php';
                 ?>
                 <div class="kort">
                     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0.5rem">
-                        <div class="kort__tittel" style="margin-bottom:0"><?= $tittel ?></div>
-                        <span class="merke <?= $er_kamp ? 'merke--feil' : 'merke--primaer' ?>" style="font-size:0.7rem"><?= $er_kamp ? 'Kamp' : 'Trening' ?></span>
+                        <div class="kort__tittel" style="margin-bottom:0"><?= h($tittel) ?></div>
+                        <span class="merke <?= $er_kamp ? 'merke--feil' : 'merke--primaer' ?>" style="font-size:0.7rem"><?= h($er_kamp ? t('kamp_type') : t('trening')) ?></span>
                     </div>
                     <div style="font-size:1.1rem;font-weight:600;color:var(--gra-800)"><?= dato_no($akt['dato']) ?></div>
                     <?php if ($akt['starttid']): ?>
-                    <div style="color:var(--gra-600);font-size:0.9rem">kl. <?= h(substr($akt['starttid'], 0, 5)) ?><?php if ($akt['sted_navn']): ?> · <?= h($akt['sted_navn']) ?><?php endif; ?></div>
+                    <div style="color:var(--gra-600);font-size:0.9rem"><?= h(t('kl_prefix')) ?> <?= h(substr($akt['starttid'], 0, 5)) ?><?php if ($akt['sted_navn']): ?> · <?= h($akt['sted_navn']) ?><?php endif; ?></div>
                     <?php endif; ?>
                     <?php if ($er_kamp && $akt['motstander']): ?>
-                    <div style="color:var(--gra-700);font-size:0.9rem;margin-top:0.15rem">vs. <?= h($akt['motstander']) ?></div>
+                    <div style="color:var(--gra-700);font-size:0.9rem;margin-top:0.15rem"><?= h(t('vs_motstander', ['motstander' => $akt['motstander']])) ?></div>
                     <?php endif; ?>
-                    <div style="color:var(--gra-500);font-size:0.8rem;margin-top:0.25rem"><?= (int)$akt['antall_deltakere'] ?> <?= $er_neste ? 'påmeldt' : 'deltakere' ?></div>
+                    <div style="color:var(--gra-500);font-size:0.8rem;margin-top:0.25rem"><?= (int)$akt['antall_deltakere'] ?> <?= h($er_neste ? t('pameldt_kort') : t('deltakere')) ?></div>
                     <div class="knapp-rad" style="margin-top:0.75rem">
                         <?php if ($er_neste): ?>
                             <?php if ($akt['har_rekker']): ?>
-                                <a href="<?= $rediger_url ?>" class="knapp knapp--sekunder knapp--liten">Rediger rekker</a>
+                                <a href="<?= $rediger_url ?>" class="knapp knapp--sekunder knapp--liten"><?= h(t('rediger_rekker')) ?></a>
                             <?php else: ?>
-                                <a href="<?= $rediger_url ?>" class="knapp knapp--primaer knapp--liten">Sett opp rekker</a>
+                                <a href="<?= $rediger_url ?>" class="knapp knapp--primaer knapp--liten"><?= h(t('sett_opp_rekker')) ?></a>
                             <?php endif; ?>
                         <?php else: ?>
                             <?php if ($akt['har_rekker']): ?>
-                                <a href="<?= url('rekker/vis') . '?trening_id=' . $akt['id'] ?>" class="knapp knapp--sekunder knapp--liten">Vis rekker</a>
+                                <a href="<?= url('rekker/vis') . '?trening_id=' . $akt['id'] ?>" class="knapp knapp--sekunder knapp--liten"><?= h(t('vis_rekker')) ?></a>
                             <?php else: ?>
-                                <a href="<?= $akt_url ?>" class="knapp knapp--sekunder knapp--liten">Se oversikt</a>
+                                <a href="<?= $akt_url ?>" class="knapp knapp--sekunder knapp--liten"><?= h(t('se_oversikt')) ?></a>
                             <?php endif; ?>
                         <?php endif; ?>
                     </div>
@@ -150,18 +150,18 @@ require __DIR__ . '/../../includes/header.php';
             </div>
             <?php endif; ?>
 
-            <!-- Hurtiglenker: Ny trening + Ny kamp på egen rad, resten under -->
+            <!-- Hurtiglenker -->
             <div class="kort" style="margin-top:1.5rem">
-                <div class="kort__tittel">Hurtiglenker</div>
+                <div class="kort__tittel"><?= h(t('hurtiglenker')) ?></div>
                 <div class="knapp-rad" style="margin-bottom:0.5rem">
-                    <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
-                    <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--kamp">+ Ny kamp</a>
+                    <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer"><?= h(t('ny_trening_btn')) ?></a>
+                    <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--kamp"><?= h(t('ny_kamp_btn')) ?></a>
                 </div>
                 <div class="knapp-rad">
-                    <a href="<?= url('admin/spillere') ?>" class="knapp knapp--sekunder">Spillere</a>
-                    <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder">Importer spillere</a>
+                    <a href="<?= url('admin/spillere') ?>" class="knapp knapp--sekunder"><?= h(t('spillere')) ?></a>
+                    <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder"><?= h(t('meny_importer')) ?></a>
                     <?php if (!$er_ny): ?>
-                    <a href="<?= url('admin/onboarding') ?>" class="knapp knapp--sekunder">Oppsettsveileder</a>
+                    <a href="<?= url('admin/onboarding') ?>" class="knapp knapp--sekunder"><?= h(t('oppsettsveileder')) ?></a>
                     <?php endif; ?>
                 </div>
             </div>

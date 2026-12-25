@@ -18,9 +18,12 @@ hockey/
 ├── index.php           ← router
 ├── version.php         ← APP_VERSION
 ├── includes/
-│   ├── funksjoner.php  ← db(), sesjon, auth, CSRF, flash, h(), url(), moduler
+│   ├── funksjoner.php  ← db(), sesjon, auth, CSRF, flash, h(), url(), moduler, t(), aktiv_spraak()
 │   ├── header.php      ← HTML-topp (injiserer CSS-variabler fra innstillinger)
 │   └── footer.php      ← HTML-bunn + script-tags
+├── lang/
+│   ├── nb.php          ← norsk bokmål (standardspråk, alle strenger)
+│   └── en.php          ← engelsk (alle strenger oversatt)
 ├── views/
 │   ├── logg-inn.php
 │   ├── hjem.php
@@ -281,9 +284,43 @@ Passord krypteres med AES-256-CBC (`spond_krypter`) og lagres i `innstillinger`-
 
 ---
 
+## Internasjonalisering (i18n) — ALLTID bruk t()
+
+**Absolutt regel: alle strenger som vises til bruker skal alltid hentes via `t()`.**  
+Hardkodede norske (eller engelske) strenger i views og funksjoner er ikke tillatt.
+
+### Teknisk løsning
+
+| Element | Beskrivelse |
+|---|---|
+| `lang/nb.php` | Returner array med alle norske strenger (standardspråk) |
+| `lang/en.php` | Returner array med alle engelske strenger (én-til-én med nb.php) |
+| `t($nokkel)` | Henter streng for brukerens aktive språk. Støtter `{placeholder}`-erstatning via `$data`-array |
+| `aktiv_spraak()` | Returnerer 'nb' eller 'en' basert på `$_SESSION['bruker']['spraak']` |
+
+### Regler
+
+- **Én nøkkel i nb.php = én nøkkel i en.php** — alltid begge filer oppdateres simultant
+- **Nøkkel-format:** `snake_case`, gruppert etter kontekst (auth_, meny_, ks_, osv.)
+- **Parameterformat:** `{nøkkelnavn}` i strengen, f.eks. `'Hei {navn}!'` → `t('hei', ['navn' => $bruker['navn']])`
+- **HTML i strenger:** unngå der mulig. Hvis nødvendig: bruk `t()` uten `h()` rundt, og escape URL-er inne i strengen eksplisitt med `h(url(...))`
+- **Flash-meldinger:** også disse via `t()`, f.eks. `flash_sett('ok', t('lagret'))`
+- **Statisk cache-nøkkel:** `t()` bruker `static $cache = []` nøklet på språkkode — endres ikke ved ny deploy, men korrigeres automatisk ved ny request med annet språk
+
+### Brukervalgt vs. lagsstandard
+
+Prioritet i `aktiv_spraak()`:
+1. `$_SESSION['bruker']['spraak']` — brukerens personlige valg (satt fra Min profil)
+2. `innstillinger.lag_spraak` — lagets standard (satt av admin/superadmin i Innstillinger)
+3. Hardkodet 'nb' som siste fallback
+
+Superadmin med `lag_id = NULL` arver ikke lag-standard ved innlogging (fordi `$lag_id` er 0). Sett personlig språk fra Min profil.
+
+---
+
 ## Konvensjoner (arves fra eksisterende prosjekter)
 
-- **Språk:** Norsk bokmål i alt UI og kode
+- **Språk i kode:** Norsk bokmål som standard. All UI-tekst via `t()` — se seksjonen over
 - **Database:** PDO prepared statements, aldri rå SQL
 - **Rammeverk:** Ingen – ren PHP
 - **Escaping:** h() på all output

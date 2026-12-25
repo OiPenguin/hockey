@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.8.3 (25.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>i18n: fikset statisk cache-bug i t() (PHP-FPM-prosesser delte feil språk på tvers av requests)</li>
+            <li>Admin-panel (oversikt) oversatt til begge språk</li>
+            <li>Innstillinger: endring av standardspråk oppdaterer nå sesjonsspråket umiddelbart</li>
+            <li>CLAUDE.md: i18n-konvensjoner dokumentert, t()-regel lagt til</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.8.2 (25.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Internasjonalisering (i18n): alle brukervendte strenger flyttes til lang/nb.php og lang/en.php</li>

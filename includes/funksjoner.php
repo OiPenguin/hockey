@@ -343,13 +343,13 @@ function redirect(string $sti): void {
 }
 
 function t(string $nokkel, array $data = []): string {
-    static $strenger = null;
-    if ($strenger === null) {
-        $lang = aktiv_spraak();
-        $fil  = __DIR__ . '/../lang/' . $lang . '.php';
-        $strenger = file_exists($fil) ? (require $fil) : [];
+    static $cache = [];
+    $lang = aktiv_spraak();
+    if (!isset($cache[$lang])) {
+        $fil = __DIR__ . '/../lang/' . $lang . '.php';
+        $cache[$lang] = file_exists($fil) ? (require $fil) : [];
     }
-    $tekst = $strenger[$nokkel] ?? $nokkel;
+    $tekst = $cache[$lang][$nokkel] ?? $nokkel;
     foreach ($data as $k => $v) {
         $tekst = str_replace('{' . $k . '}', (string)$v, $tekst);
     }

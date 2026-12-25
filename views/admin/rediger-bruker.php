@@ -138,7 +138,10 @@ require __DIR__ . '/../../includes/header.php';
                 </div>
                 <div class="felt">
                     <label for="passord"><?= $er_ny ? 'Passord *' : 'Nytt passord (la stå tomt for å beholde)' ?></label>
-                    <input type="password" id="passord" name="passord" autocomplete="new-password">
+                    <div class="passord-wrapper">
+                        <input type="password" id="passord" name="passord" autocomplete="new-password">
+                        <?= passord_toggle_knapp('passord') ?>
+                    </div>
                     <div class="hint">Minst 10 tegn</div>
                 </div>
                 <div class="felt">

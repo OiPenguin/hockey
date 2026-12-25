@@ -184,8 +184,8 @@ require __DIR__ . '/../../../includes/header.php';
     transition: opacity 0.1s;
 }
 .ks-maal-knapp:active { opacity: 0.75; }
-.ks-maal-knapp--hjemme { background: var(--farge-aksent, #e74c3c); color: #fff; }
-.ks-maal-knapp--borte  { background: var(--gra-600, #555); color: #fff; }
+.ks-maal-knapp--hjemme { background: var(--farge-primaer, #1a5276); color: #fff; }
+.ks-maal-knapp--borte  { background: var(--farge-primaer, #1a5276); color: #fff; }
 .ks-kontroller {
     display: flex;
     gap: var(--gap-s);
@@ -212,8 +212,17 @@ require __DIR__ . '/../../../includes/header.php';
     font-weight: 600;
     min-width: 60px;
 }
-.ks-maal-lag--hjemme { color: var(--farge-aksent, #e74c3c); }
-.ks-maal-lag--borte  { color: var(--gra-600, #555); }
+.ks-maal-lag--hjemme { color: var(--farge-primaer, #1a5276); }
+.ks-maal-lag--borte  { color: var(--gra-700, #333); }
+
+/* Wake Lock toggle */
+.ks-wakelock-rad { display: flex; align-items: center; gap: 0.6rem; padding-top: 0.5rem; border-top: 1px solid var(--gra-100); margin-top: 0.25rem; font-size: 0.82rem; color: var(--gra-500); }
+.ks-wakelock-toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+.ks-wakelock-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.ks-wakelock-spor { position: absolute; cursor: pointer; inset: 0; background: #ccc; border-radius: 22px; transition: background 0.2s; }
+.ks-wakelock-spor:before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: transform 0.2s; }
+.ks-wakelock-toggle input:checked + .ks-wakelock-spor { background: #2ecc71; }
+.ks-wakelock-toggle input:checked + .ks-wakelock-spor:before { transform: translateX(18px); }
 
 /* Mål-modal */
 dialog.ks-modal {
@@ -342,14 +351,23 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         <div class="kort kort--kompakt" style="font-size:0.85rem">
             <div class="kort__tittel" style="margin-bottom:0.5rem">Del kamp</div>
             <div style="display:flex;flex-direction:column;gap:0.35rem">
-                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
-                    <span style="color:var(--gra-500);min-width:120px">Live-oppdatering:</span>
+                <div>
+                    <div style="color:var(--gra-500);font-size:0.8rem;margin-bottom:0.1rem">Live-oppdatering</div>
+                    <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.2rem">Enkel mobilvisning med mållogg — deles med tilskuere, lastes på nytt hvert 20. sekund</div>
                     <a href="<?= h($pub_url) ?>" target="_blank" style="font-family:var(--font-mono,monospace);font-size:0.78rem;word-break:break-all"><?= h($pub_url) ?></a>
                 </div>
-                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
-                    <span style="color:var(--gra-500);min-width:120px">Resultavtavle:</span>
+                <div>
+                    <div style="color:var(--gra-500);font-size:0.8rem;margin-bottom:0.1rem">Resultavtavle</div>
+                    <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.2rem">Stor skjerm til rink eller vegg — JavaScript-polling hvert 5. sekund, ingen sidereload</div>
                     <a href="<?= h($sb_url) ?>" target="_blank" style="font-family:var(--font-mono,monospace);font-size:0.78rem;word-break:break-all"><?= h($sb_url) ?></a>
                 </div>
+            </div>
+            <div class="ks-wakelock-rad" id="ks-wakelock-rad">
+                <label class="ks-wakelock-toggle">
+                    <input type="checkbox" id="ks-wakelock-cb">
+                    <span class="ks-wakelock-spor"></span>
+                </label>
+                <span>Behold skjermen på under kampen</span>
             </div>
         </div>
         <?php endif; ?>
@@ -507,15 +525,26 @@ visTid();
 if (timerAktiv) startTimer();
 
 // ─── Wake Lock ───────────────────────────────────────────────
-let wakeLock = null;
-async function requestWakeLock() {
-    if (!('wakeLock' in navigator)) return;
-    try { wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
-}
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') requestWakeLock();
-});
-requestWakeLock();
+(function () {
+    const rad = document.getElementById('ks-wakelock-rad');
+    if (!rad || !('wakeLock' in navigator)) { if (rad) rad.style.display = 'none'; return; }
+    const cb = document.getElementById('ks-wakelock-cb');
+    let wakeLock = null;
+    async function aktiverWakeLock() {
+        try { wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
+    }
+    function deaktiverWakeLock() {
+        if (wakeLock) { wakeLock.release(); wakeLock = null; }
+    }
+    cb.addEventListener('change', () => {
+        if (cb.checked) { aktiverWakeLock(); localStorage.setItem('hockey_wakelock', '1'); }
+        else { deaktiverWakeLock(); localStorage.removeItem('hockey_wakelock'); }
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && cb.checked) aktiverWakeLock();
+    });
+    if (localStorage.getItem('hockey_wakelock') === '1') { cb.checked = true; aktiverWakeLock(); }
+})();
 
 // ─── API-kall ───────────────────────────────────────────────
 async function ksPost(data) {

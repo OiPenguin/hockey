@@ -44,7 +44,7 @@ $siste_stmt->execute([$lag_id, $i_dag]);
 $siste_akt = $siste_stmt->fetch();
 
 $db_versjon   = (int)innstilling('db_versjon', '1');
-$migrering_ok = $db_versjon >= 120;
+$migrering_ok = $db_versjon >= 185;
 $er_ny        = $ant_spillere === 0 && $ant_treninger === 0;
 $vis_velkommen = (int)($_SESSION['bruker']['velkommen_vist'] ?? 1) === 0;
 

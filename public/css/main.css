@@ -427,6 +427,9 @@ p + p { margin-top: var(--gap-m); }
 .knapp--fare { background: var(--farge-feil); color: var(--hvit); }
 .knapp--fare:hover { background: #a93226; color: var(--hvit); text-decoration: none; }
 
+.knapp--adv { background: var(--farge-adv); color: var(--hvit); }
+.knapp--adv:hover { background: #b45309; color: var(--hvit); text-decoration: none; }
+
 .knapp--kamp { background: #15803d; color: var(--hvit); }
 .knapp--kamp:hover { background: #166534; color: var(--hvit); text-decoration: none; }
 

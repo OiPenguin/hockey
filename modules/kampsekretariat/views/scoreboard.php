@@ -182,12 +182,12 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
     <div class="sb-timer" id="sb-timer">00:00</div>
     <div class="sb-periode" id="sb-periode">
         <?php if ($er_avsluttet): ?>
-            Ferdig
+            <?= h(t('ks_ferdig')) ?>
         <?php elseif ($periode_nr > 0): ?>
-            Periode <?= $periode_nr ?> / <?= (int)$kamp['periode_ant'] ?>
-            <?php if (!$periode_aktiv): ?> — Pause<?php endif; ?>
+            <?= h(t('ks_periode')) ?> <?= $periode_nr ?> / <?= (int)$kamp['periode_ant'] ?>
+            <?php if (!$periode_aktiv): ?> — <?= h(t('ks_pause')) ?><?php endif; ?>
         <?php else: ?>
-            Klar til start
+            <?= h(t('ks_klar_til_start')) ?>
         <?php endif; ?>
     </div>
     <div class="sb-siste" id="sb-siste"><?= h($siste_maal_txt) ?></div>
@@ -202,6 +202,14 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
 <script>
 const SB_API    = <?= json_encode($api_url) ?>;
 const PERIODE_MIN = <?= (int)$kamp['periode_min'] ?>;
+const SB_T = <?= json_encode([
+    'ferdig'         => t('ks_ferdig'),
+    'klar_til_start' => t('ks_klar_til_start'),
+    'pause'          => t('ks_pause'),
+    'periode'        => t('ks_periode'),
+    'maal_hjemme'    => t('ks_maal_hjemme'),
+    'maal_borte'     => t('ks_maal_borte'),
+]) ?>;
 let startMs      = <?= $start_tid_ms ?>;
 let forloeptSek  = <?= $forloept_sek ?>;
 let periodeAktiv = <?= $periode_aktiv ? 'true' : 'false' ?>;
@@ -252,19 +260,19 @@ async function poll() {
         if (d.status === 'avsluttet') {
             erAvsluttet = true;
             stoppTimer();
-            document.getElementById('sb-periode').textContent = 'Ferdig';
+            document.getElementById('sb-periode').textContent = SB_T.ferdig;
         } else if (d.periode_nr > 0) {
-            const pause = !d.periode_aktiv ? ' — Pause' : '';
+            const pause = !d.periode_aktiv ? ' — ' + SB_T.pause : '';
             document.getElementById('sb-periode').textContent =
-                'Periode ' + d.periode_nr + ' / ' + d.periode_ant + pause;
+                SB_T.periode + ' ' + d.periode_nr + ' / ' + d.periode_ant + pause;
         } else {
-            document.getElementById('sb-periode').textContent = 'Klar til start';
+            document.getElementById('sb-periode').textContent = SB_T.klar_til_start;
         }
 
         if (d.siste_maal) {
             const m = d.siste_maal;
             const tid = fmt(m.tid_sek);
-            let txt = 'Mål ' + (m.lag === 'hjemme' ? 'hjemme' : 'borte') + '  P' + m.periode + ' ' + tid;
+            let txt = (m.lag === 'hjemme' ? SB_T.maal_hjemme : SB_T.maal_borte) + '  P' + m.periode + ' ' + tid;
             if (m.scorer) txt += ' — ' + m.scorer;
             document.getElementById('sb-siste').textContent = txt;
         }

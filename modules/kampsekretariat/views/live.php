@@ -514,7 +514,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                     <?= t('ks_periode') ?> <?= $periode_nr ?> / <?= (int)$kamp['periode_ant'] ?>
                     <?php if ($er_avsluttet): ?> — <?= h(t('ks_avsluttet')) ?><?php endif; ?>
                 <?php else: ?>
-                    Klar til start
+                    <?= h(t('ks_klar_til_start')) ?>
                 <?php endif; ?>
             </div>
         </div>
@@ -691,7 +691,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.5rem"><?= h(t('ks_scorer')) ?></p>
         <div class="ks-spiller-grid" id="scorer-grid"></div>
         <button class="knapp knapp--sekunder" onclick="velgScorer(null)" style="width:100%;margin-bottom:0.75rem">
-            Ukjent scorer
+            <?= h(t('ks_ukjent_scorer')) ?>
         </button>
         <button class="knapp knapp--sekunder" style="width:100%" onclick="lukkModal('maal-modal')">
             <?= h(t('avbryt')) ?>
@@ -721,16 +721,16 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 
 <!-- Utvisning-modal (ny) -->
 <dialog class="ks-modal" id="utv-modal">
-    <h2 id="utv-modal-tittel">Utvisning</h2>
+    <h2 id="utv-modal-tittel"><?= h(t('ks_utvisning')) ?></h2>
     <!-- Steg 1: spillervalg -->
     <div id="utv-steg-spiller">
-        <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.5rem">Velg spiller</p>
+        <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.5rem"><?= h(t('ks_velg_spiller')) ?></p>
         <div class="ks-spiller-grid" id="utv-spiller-grid"></div>
         <button class="knapp knapp--sekunder" onclick="velgUtvSpiller(null)" style="width:100%;margin-bottom:0.75rem">
-            Ukjent spiller
+            <?= h(t('ks_ukjent_spiller')) ?>
         </button>
         <button class="knapp knapp--sekunder" style="width:100%" onclick="lukkModal('utv-modal')">
-            Avbryt
+            <?= h(t('avbryt')) ?>
         </button>
     </div>
     <!-- Steg 2: varighet -->
@@ -766,12 +766,12 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         <input type="text" id="rediger-utv-tid" placeholder="00:00" maxlength="5"
                style="width:80px;font-family:var(--font-mono,monospace);font-size:1rem;padding:0.3rem 0.5rem;border:1px solid var(--gra-300);border-radius:4px">
     </div>
-    <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.5rem">Spiller</p>
+    <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.5rem"><?= h(t('ks_spiller')) ?></p>
     <div class="ks-spiller-grid" id="rediger-utv-spiller-grid" style="margin-bottom:0.75rem"></div>
     <button class="knapp knapp--sekunder" onclick="redigerUtvVelgSpiller(null)" style="width:100%;margin-bottom:1rem">
-        Ukjent spiller
+        <?= h(t('ks_ukjent_spiller')) ?>
     </button>
-    <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.75rem">Varighet</p>
+    <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.75rem"><?= h(t('ks_varighet')) ?></p>
     <div class="ks-varighet-grid" id="rediger-utv-varighet-grid">
         <button class="ks-varighet-btn" onclick="redigerUtvVelgVarighet('2')">2 min</button>
         <button class="ks-varighet-btn" onclick="redigerUtvVelgVarighet('3')">3 min</button>
@@ -789,7 +789,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         <button class="knapp knapp--primaer" onclick="redigerUtvBekreftTilpasss()">OK</button>
     </div>
     <button class="knapp knapp--sekunder" style="width:100%;margin-top:0.5rem" onclick="lukkModal('rediger-utv-modal')">
-        Avbryt
+        <?= h(t('avbryt')) ?>
     </button>
 </dialog>
 
@@ -814,6 +814,12 @@ const ER_INTERN     = <?= $er_intern ? 'true' : 'false' ?>;
 const TITTEL_HJEMME = <?= json_encode(t('ks_maal_hjemme')) ?>;
 const TITTEL_BORTE  = <?= json_encode(t('ks_maal_borte')) ?>;
 const PERIODE_NR_JS = <?= $periode_nr ?>;
+const KS_T = <?= json_encode([
+    'utvisning'      => t('ks_utvisning'),
+    'ukjent_spiller' => t('ks_ukjent_spiller'),
+    'matchstraff'    => t('ks_matchstraff'),
+    'dobbeltstraff'  => t('ks_dobbeltstraff'),
+]) ?>;
 
 // Spillerlister
 <?php
@@ -1140,7 +1146,7 @@ function aapneUtvModal(lag) {
     utvAktivtLag    = lag;
     utvValgtSpiller = null;
     document.getElementById('utv-modal-tittel').textContent =
-        'Utvisning – ' + (lag === 'hjemme' ? <?= json_encode($hjemme_navn) ?> : <?= json_encode($borte_navn) ?>);
+        KS_T.utvisning + ' – ' + (lag === 'hjemme' ? <?= json_encode($hjemme_navn) ?> : <?= json_encode($borte_navn) ?>);
     document.getElementById('utv-steg-spiller').style.display = '';
     document.getElementById('utv-steg-varighet').style.display = 'none';
     document.getElementById('utv-tilpasss-rad').style.display = 'none';
@@ -1333,9 +1339,9 @@ function sjekkPenaltyEtterMaal(motstanderLag, etterpaa) {
     aktive.forEach(u => {
         const pool = [...SPILLERE, ...SPILLERE_HJEMME, ...SPILLERE_BORTE];
         const sp = u.spiller_id ? pool.find(s => s.id === u.spiller_id) : null;
-        const navn = sp?.navn ?? u.spiller_navn ?? 'Ukjent spiller';
-        const etikett = u.varighet_type === 'match' ? 'Matchstraff'
-                      : u.varighet_type === 'dobbel_3_9' ? 'Dobbeltstraff 3+9'
+        const navn = sp?.navn ?? u.spiller_navn ?? KS_T.ukjent_spiller;
+        const etikett = u.varighet_type === 'match' ? KS_T.matchstraff
+                      : u.varighet_type === 'dobbel_3_9' ? KS_T.dobbeltstraff
                       : u.varighet_min + ' min';
         const btn = document.createElement('button');
         btn.className = 'knapp knapp--adv';

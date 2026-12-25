@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.8.0 (25.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: «Behold skjermen på»-toggle i admin live-visning (Wake Lock)</li>
+            <li>Kampsekretariat: «Mål — hjemme» og «Mål — borte» har nå samme farge (primærfarge)</li>
+            <li>Kampsekretariat: kortbeskrivelse av live-oppdatering vs. resultavtavle i Del kamp-kortet</li>
+            <li>Opprett/rediger bruker: «Vis passord»-knapp på passord-feltet</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.7.9 (25.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Offentlig live-visning: «Behold skjermen på under kampen»-bryter (Wake Lock API)</li>

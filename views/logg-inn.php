@@ -43,6 +43,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($husk_meg) {
                 husket_innlogging_sett((int)$bruker['id']);
             }
+            // Flerlag: send til lagvelger hvis bruker har flere lag og intet er valgt
+            if (!$_SESSION['bruker_lag_id'] && count($_SESSION['bruker_lag_ids'] ?? []) > 1) {
+                redirect('velg-lag');
+            }
             $redir = $_GET['redir'] ?? '';
             if ($redir && str_starts_with($redir, APP_BASE)) {
                 header('Location: ' . $redir);
@@ -116,6 +120,8 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
             <a href="<?= url('glemt-passord') ?>">Glemt passord?</a>
             <span>·</span>
             <a href="<?= url('engangskode') ?>">Logg inn med engangskode</a>
+            <span>·</span>
+            <a href="<?= url('registrer') ?>">Registrer deg</a>
         </div>
     </div>
 </main>

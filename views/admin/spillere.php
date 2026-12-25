@@ -204,7 +204,7 @@ require __DIR__ . '/../../includes/header.php';
                                         <input type="number" name="verdi" value="<?= (int)($s['draktnummer'] ?? 0) ?: '' ?>"
                                                min="1" max="99" placeholder="–"
                                                class="hurtig-tekst"
-                                               style="width:48px;text-align:center"
+                                               style="width:62px;text-align:center"
                                                onblur="if(this.value !== this.defaultValue) this.form.submit()"
                                                onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit()}">
                                     </form>

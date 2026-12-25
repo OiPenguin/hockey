@@ -180,19 +180,36 @@ function krev_rolle(int $krev): void {
     if (har_rolle(3)) return;
     // Admin/bruker: sjekk at de tilhører aktivt lag
     $lag = aktiv_lag();
-    if ($lag && (int)($_SESSION['bruker_lag_id'] ?? 0) !== (int)$lag['id']) {
-        http_response_code(403);
-        require __DIR__ . '/../views/403.php';
-        exit;
+    if ($lag) {
+        $bruker_lag_id  = (int)($_SESSION['bruker_lag_id'] ?? 0);
+        $bruker_lag_ids = array_map('intval', $_SESSION['bruker_lag_ids'] ?? ($bruker_lag_id ? [$bruker_lag_id] : []));
+        if ($bruker_lag_id !== (int)$lag['id'] && !in_array((int)$lag['id'], $bruker_lag_ids)) {
+            http_response_code(403);
+            require __DIR__ . '/../views/403.php';
+            exit;
+        }
     }
 }
 
 function logg_inn_bruker(array $bruker): void {
     session_regenerate_id(true);
     $lag_id = (int)($bruker['lag_id'] ?? 0);
-    $_SESSION['bruker_id']     = (int)$bruker['id'];
-    $_SESSION['bruker_rolle']  = (int)$bruker['rolle'];
-    $_SESSION['bruker_lag_id'] = $lag_id;
+
+    // Flerlag: finn alle lag bruker har tilgang til via lag_spillere
+    $lag_ids = $lag_id ? [$lag_id] : [];
+    if (!$lag_id) {
+        try {
+            $ls = db()->prepare('SELECT DISTINCT lag_id FROM lag_spillere WHERE bruker_id = ? AND aktiv = 1');
+            $ls->execute([(int)$bruker['id']]);
+            $lag_ids = array_column($ls->fetchAll(), 'lag_id');
+            if (count($lag_ids) === 1) $lag_id = (int)$lag_ids[0];
+        } catch (Exception $e) {}
+    }
+
+    $_SESSION['bruker_id']      = (int)$bruker['id'];
+    $_SESSION['bruker_rolle']   = (int)$bruker['rolle'];
+    $_SESSION['bruker_lag_id']  = $lag_id;
+    $_SESSION['bruker_lag_ids'] = array_map('intval', $lag_ids);
 
     // Bruk lagets standardspråk hvis brukeren ikke har valgt selv
     $spraak = $bruker['spraak'] ?? 'nb';

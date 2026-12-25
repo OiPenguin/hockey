@@ -353,14 +353,18 @@ Kjør migrering etter versjonsbump: https://lak.kvisle.no/hockey/setup/migrering
 
 ### Migrering etter versjonsbump
 
-```
-https://lak.kvisle.no/hockey/setup/migrering.php
-```
-Krever superadmin-innlogging. Hvis appen er nede (bootstrap-deadlock), bruk:
+**Claude kjører alltid migrering selv etter push — Lars skal ikke trenge å gjøre det.**
+
+Fremgangsmåte (trenger ikke innlogging):
 ```bash
-# Token: substr(sha256(APP_SECRET . 'migrate_emergency'), 0, 20)
-curl -sS "https://lak.kvisle.no/hockey/setup/migrate_emergency.php?t=TOKEN"
+# 1. Hent token fra serverens config.php
+ssh kuffokex@91.189.182.5 "cd ~/lak.kvisle.no/hockey && /opt/plesk/php/8.3/bin/php -r 'require \"config.php\"; echo substr(hash(\"sha256\", APP_SECRET . \"migrate_emergency\"), 0, 20);'"
+
+# 2. Kjør migrering med token
+ssh kuffokex@91.189.182.5 "curl -sS 'https://lak.kvisle.no/hockey/setup/migrate_emergency.php?t=TOKEN'"
 ```
+
+Svaret viser `Nåværende db_versjon` og `Ny db_versjon` — sjekk at versjonen er lik migrasjonsnummeret for siste skjemaendring. Hvis `db_versjon` ikke endret seg var det ingen ny migrasjon å kjøre.
 
 ---
 

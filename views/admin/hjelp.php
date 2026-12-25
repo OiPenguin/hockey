@@ -98,6 +98,16 @@ require __DIR__ . '/../../includes/header.php';
                     </div>
 
                     <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Om tjenesten og dine data</div>
+                        <p style="font-size:0.9rem;color:var(--gra-700)"><?= h(t('velkommen_banner_intro')) ?></p>
+                        <div style="display:flex;flex-direction:column;gap:0.4rem;font-size:0.875rem;color:var(--gra-700);margin-top:0.75rem">
+                            <div><strong><?= h(t('velkommen_hva_lagres')) ?>:</strong> <?= h(t('velkommen_hva_lagres_tekst')) ?></div>
+                            <div><strong><?= h(t('velkommen_hvem_ansvarlig')) ?>:</strong> <?= h(t('velkommen_hvem_ansvarlig_tekst')) ?></div>
+                            <div><strong><?= h(t('velkommen_dine_rettigheter')) ?>:</strong> <?= h(t('velkommen_dine_rettigheter_tekst')) ?></div>
+                        </div>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
                         <div class="kort__tittel">Kom i gang raskt</div>
                         <div style="display:flex;flex-direction:column;gap:0.6rem;margin-top:0.75rem">
                             <?php
@@ -472,6 +482,17 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.8.5', '25.12.2026', [
+                            'Velkomstbanner med vilkår og personverninformasjon vises ved første innlogging for nye brukere og admins',
+                            'Spond-integrasjon kan deaktiveres som modul (Admin → Moduler)',
+                            'Oversettelsesguide tilgjengelig i Hjelp og om → Oversettelse',
+                            'README på GitHub oppdatert til å reflektere nåværende funksjonalitet (v1.8.4+)',
+                        ]],
+                        ['v1.8.4', '25.12.2026', [
+                            'Internasjonalisering: alle gjenværende views konvertert til å bruke t() — appen er nå fullt oversettbar',
+                            'Kampstatistikk vises nå fra kampsekretariat-oversikten',
+                            'Treningsarkiv: paginering, åpne-knapp og sortering på dato',
+                        ]],
                         ['v1.7.5', '24.12.2026', [
                             'Databasebackup: opprett, last ned og slett backuper fra admin-panelet',
                             'Automatisk backup via cron-URL (gjenbruker eksisterende cron-token)',

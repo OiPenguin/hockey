@@ -401,6 +401,18 @@ return [
     'hjelp_veiledning'       => 'Help and guidance',
     'hjelp_og_dok'           => 'Help and documentation',
 
+    // Welcome banner / terms
+    'velkommen_banner_tittel'          => 'Welcome to {sitenavn}!',
+    'velkommen_banner_avvis'           => 'I understand and continue',
+    'velkommen_banner_intro'           => 'This app is a free service for amateur ice hockey team management, operated on a volunteer basis. The service is provided "as is", with no guarantee of uninterrupted operation or long-term availability.',
+    'velkommen_hva_lagres'             => 'What is stored',
+    'velkommen_hva_lagres_tekst'       => 'Player names, and optionally email addresses for users with login access. No payment information. No sharing with third parties.',
+    'velkommen_hvem_ansvarlig'         => 'Who is responsible',
+    'velkommen_hvem_ansvarlig_tekst'   => 'The team admin is responsible for which data is registered about their players. If a player wishes to be deleted, they should contact the admin for their team.',
+    'velkommen_dine_rettigheter'       => 'Your rights',
+    'velkommen_dine_rettigheter_tekst' => 'You may request access to or deletion of your data by contacting the team admin.',
+    'velkommen_aksept'                 => 'By clicking you confirm that you have read and understood the above.',
+
     // Statistics
     'sesong'                    => 'Season',
     'administrer_sesonger'      => 'Manage seasons',

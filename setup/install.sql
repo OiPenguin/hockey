@@ -24,9 +24,10 @@ CREATE TABLE IF NOT EXISTS brukere (
     navn         TEXT    NOT NULL,
     epost        TEXT    NOT NULL UNIQUE,
     passord_hash TEXT    NOT NULL,
-    rolle        INTEGER NOT NULL DEFAULT 2,
-    aktiv        INTEGER NOT NULL DEFAULT 1,
-    opprettet    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    rolle           INTEGER NOT NULL DEFAULT 2,
+    aktiv           INTEGER NOT NULL DEFAULT 1,
+    velkommen_vist  INTEGER NOT NULL DEFAULT 0,
+    opprettet       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
 -- Spillere (globale individer – ikke lag-spesifikke)
@@ -193,5 +194,6 @@ INSERT OR IGNORE INTO innstillinger (lag_id, nokkel, verdi) VALUES
     (1, 'lag_a_navn',     'Lag A'),
     (1, 'lag_b_navn',     'Lag B'),
     (1, 'modul_rekker',   '1'),
-    (1, 'installert',     '1'),
+    (1, 'modul_spond',   '1'),
+    (1, 'installert',    '1'),
     (1, 'db_versjon',     '100');

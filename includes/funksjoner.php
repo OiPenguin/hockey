@@ -218,12 +218,13 @@ function logg_inn_bruker(array $bruker): void {
     }
 
     $_SESSION['bruker']        = [
-        'id'     => (int)$bruker['id'],
-        'navn'   => $bruker['navn'],
-        'epost'  => $bruker['epost'],
-        'rolle'  => (int)$bruker['rolle'],
-        'lag_id' => $lag_id,
-        'spraak' => $spraak,
+        'id'              => (int)$bruker['id'],
+        'navn'            => $bruker['navn'],
+        'epost'           => $bruker['epost'],
+        'rolle'           => (int)$bruker['rolle'],
+        'lag_id'          => $lag_id,
+        'spraak'          => $spraak,
+        'velkommen_vist'  => (int)($bruker['velkommen_vist'] ?? 1),
     ];
     $_SESSION['innlogget_tid']   = time();
     $_SESSION['siste_aktivitet'] = time();
@@ -417,7 +418,9 @@ function admin_meny_lenker(): void {
     $lenke('min-profil', 'min_profil');
     $seksjon('meny_seksjon_system');
     $lenke('admin/import',           'meny_importer');
-    $lenke('admin/spond',            'meny_spond');
+    if (modul_aktiv('spond')) {
+        $lenke('admin/spond',        'meny_spond');
+    }
     $lenke('admin/brukere',          'meny_adminbrukere');
     $lenke('admin/hjelp',            'meny_hjelp');
     if (har_rolle(3)) {

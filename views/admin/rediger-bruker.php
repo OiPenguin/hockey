@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($feil)) {
         if ($er_ny) {
-            $pdo->prepare('INSERT INTO brukere (lag_id, navn, epost, passord_hash, rolle) VALUES (?, ?, ?, ?, ?)')
+            $pdo->prepare('INSERT INTO brukere (lag_id, navn, epost, passord_hash, rolle, velkommen_vist) VALUES (?, ?, ?, ?, ?, 0)')
                 ->execute([$bruker_lag_id, $navn, $epost, password_hash($passord, PASSWORD_BCRYPT), $rolle]);
             $ny_bruker_id = (int)$pdo->lastInsertId();
             flash_sett('ok', 'Bruker opprettet.');

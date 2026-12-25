@@ -401,6 +401,18 @@ return [
     'hjelp_veiledning'       => 'Hjelp og veiledning',
     'hjelp_og_dok'           => 'Hjelp og dokumentasjon',
 
+    // Velkomstbanner / vilkår
+    'velkommen_banner_tittel'          => 'Velkommen til {sitenavn}!',
+    'velkommen_banner_avvis'           => 'Jeg forstår og fortsetter',
+    'velkommen_banner_intro'           => 'Hockey-appen er en gratistjeneste for lagledelse i amatørishockey, driftet på fritiden. Tjenesten tilbys «som den er», og vi kan ikke garantere uavbrutt drift eller langsiktig oppetid.',
+    'velkommen_hva_lagres'             => 'Hva lagres',
+    'velkommen_hva_lagres_tekst'       => 'Spillernavn, og eventuell e-postadresse for brukere med innlogging. Ingen betalingsinformasjon. Ingen deling med tredjeparter.',
+    'velkommen_hvem_ansvarlig'         => 'Hvem er ansvarlig',
+    'velkommen_hvem_ansvarlig_tekst'   => 'Lagets admin er ansvarlig for hvilke data som registreres om egne spillere. Ønsker en spiller å bli slettet, kontakt adminen for laget ditt.',
+    'velkommen_dine_rettigheter'       => 'Dine rettigheter',
+    'velkommen_dine_rettigheter_tekst' => 'Du kan be om innsyn i eller sletting av dine data ved å kontakte lagets admin.',
+    'velkommen_aksept'                 => 'Ved å klikke bekrefter du at du har lest og forstått dette.',
+
     // Statistikk
     'sesong'                    => 'Sesong',
     'administrer_sesonger'      => 'Administrer sesonger',

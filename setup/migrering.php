@@ -471,6 +471,22 @@ $migreringer = [
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_utv_kamp ON kampsekretariat_utvisninger(kamp_id)");
         }
     ],
+    '1.8.5' => [
+        'Velkomstbanner for nye brukere og Spond-modul-toggle',
+        function(HockeyDb $pdo): void {
+            // Velkomstbanner: eksisterende brukere antas å ha sett det (DEFAULT 1)
+            try { $pdo->exec('ALTER TABLE brukere ADD COLUMN velkommen_vist INTEGER NOT NULL DEFAULT 1'); } catch (Exception $e) {}
+            // Spond aktiv som standard for alle lag
+            try {
+                $lag_stmt = $pdo->prepare('SELECT id FROM lag WHERE aktiv = 1');
+                $lag_stmt->execute();
+                $ins = $pdo->prepare("INSERT OR IGNORE INTO innstillinger (lag_id, nokkel, verdi) VALUES (?, 'modul_spond', '1')");
+                while ($lag = $lag_stmt->fetch()) {
+                    $ins->execute([$lag['id']]);
+                }
+            } catch (Exception $e) {}
+        }
+    ],
 ];
 
 $pdo = db();

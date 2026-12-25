@@ -43,9 +43,18 @@ $siste_stmt = $pdo->prepare($akt_sql . " AND t.dato < ? GROUP BY t.id ORDER BY t
 $siste_stmt->execute([$lag_id, $i_dag]);
 $siste_akt = $siste_stmt->fetch();
 
-$db_versjon     = (int)innstilling('db_versjon', '1');
-$migrering_ok   = $db_versjon >= 120;
-$er_ny           = $ant_spillere === 0 && $ant_treninger === 0;
+$db_versjon   = (int)innstilling('db_versjon', '1');
+$migrering_ok = $db_versjon >= 120;
+$er_ny        = $ant_spillere === 0 && $ant_treninger === 0;
+$vis_velkommen = (int)($_SESSION['bruker']['velkommen_vist'] ?? 1) === 0;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'velkommen_avvis') {
+    csrf_verifiser();
+    $pdo->prepare('UPDATE brukere SET velkommen_vist = 1 WHERE id = ?')
+        ->execute([(int)($_SESSION['bruker_id'] ?? 0)]);
+    $_SESSION['bruker']['velkommen_vist'] = 1;
+    redirect('admin');
+}
 
 $sidetittel = t('adminpanel_tittel');
 require __DIR__ . '/../../includes/header.php';
@@ -67,6 +76,24 @@ require __DIR__ . '/../../includes/header.php';
                 <?php if (har_rolle(3)): ?>
                     <a href="<?= url('admin/migrering') ?>" class="knapp knapp--adv knapp--liten" style="margin-left:0.5rem"><?= h(t('kjoer_migrering')) ?></a>
                 <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($vis_velkommen): ?>
+            <div class="kort" style="margin-bottom:1.5rem;border:2px solid var(--farge-primaer);background:color-mix(in srgb,var(--farge-primaer) 5%,white)">
+                <div class="kort__tittel"><?= h(t('velkommen_banner_tittel', ['sitenavn' => innstilling('sitenavn', 'Hockey-app')])) ?></div>
+                <p style="font-size:0.9rem;color:var(--gra-700);margin:0.5rem 0 1rem"><?= h(t('velkommen_banner_intro')) ?></p>
+                <div style="display:flex;flex-direction:column;gap:0.5rem;font-size:0.875rem;color:var(--gra-700);margin-bottom:1rem">
+                    <div><strong><?= h(t('velkommen_hva_lagres')) ?>:</strong> <?= h(t('velkommen_hva_lagres_tekst')) ?></div>
+                    <div><strong><?= h(t('velkommen_hvem_ansvarlig')) ?>:</strong> <?= h(t('velkommen_hvem_ansvarlig_tekst')) ?></div>
+                    <div><strong><?= h(t('velkommen_dine_rettigheter')) ?>:</strong> <?= h(t('velkommen_dine_rettigheter_tekst')) ?></div>
+                </div>
+                <form method="POST" style="display:inline">
+                    <?= csrf_felt() ?>
+                    <input type="hidden" name="handling" value="velkommen_avvis">
+                    <button type="submit" class="knapp knapp--primaer"><?= h(t('velkommen_banner_avvis')) ?></button>
+                </form>
+                <p style="font-size:0.8rem;color:var(--gra-500);margin-top:0.75rem"><?= h(t('velkommen_aksept')) ?></p>
             </div>
             <?php endif; ?>
 

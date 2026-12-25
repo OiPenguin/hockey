@@ -11,6 +11,15 @@ $pdo         = db();
 $lag_id      = aktiv_lag_id();
 $redir_param = $_GET['redir'] ?? '';
 $logg_inn_url = url('logg-inn') . ($redir_param ? '?redir=' . urlencode($redir_param) : '');
+$vis_velkommen = er_innlogget() && !har_rolle(2) && (int)($_SESSION['bruker']['velkommen_vist'] ?? 1) === 0;
+
+if ($vis_velkommen && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'velkommen_avvis') {
+    csrf_verifiser();
+    $pdo->prepare('UPDATE brukere SET velkommen_vist = 1 WHERE id = ?')
+        ->execute([(int)($_SESSION['bruker_id'] ?? 0)]);
+    $_SESSION['bruker']['velkommen_vist'] = 1;
+    redirect('');
+}
 
 // Hent siste 3 treninger – kun for innloggede
 $siste = [];
@@ -60,6 +69,27 @@ require __DIR__ . '/../includes/header.php';
             </div>
         <?php endif; ?>
     </div>
+
+    <!-- Velkomstbanner for nye brukere (rolle=1) -->
+    <?php if ($vis_velkommen): ?>
+    <div style="max-width:900px;margin:1.5rem auto 0;padding:0 1rem">
+        <div class="kort" style="border:2px solid var(--farge-primaer);background:color-mix(in srgb,var(--farge-primaer) 5%,white)">
+            <div class="kort__tittel"><?= h(t('velkommen_banner_tittel', ['sitenavn' => $sidenavn])) ?></div>
+            <p style="font-size:0.9rem;color:var(--gra-700);margin:0.5rem 0 1rem"><?= h(t('velkommen_banner_intro')) ?></p>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;font-size:0.875rem;color:var(--gra-700);margin-bottom:1rem">
+                <div><strong><?= h(t('velkommen_hva_lagres')) ?>:</strong> <?= h(t('velkommen_hva_lagres_tekst')) ?></div>
+                <div><strong><?= h(t('velkommen_hvem_ansvarlig')) ?>:</strong> <?= h(t('velkommen_hvem_ansvarlig_tekst')) ?></div>
+                <div><strong><?= h(t('velkommen_dine_rettigheter')) ?>:</strong> <?= h(t('velkommen_dine_rettigheter_tekst')) ?></div>
+            </div>
+            <form method="POST" style="display:inline">
+                <?= csrf_felt() ?>
+                <input type="hidden" name="handling" value="velkommen_avvis">
+                <button type="submit" class="knapp knapp--primaer"><?= h(t('velkommen_banner_avvis')) ?></button>
+            </form>
+            <p style="font-size:0.8rem;color:var(--gra-500);margin-top:0.75rem"><?= h(t('velkommen_aksept')) ?></p>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <!-- Hva er dette? -->
     <div style="max-width:900px;margin:0 auto;padding:0 1rem 2rem">

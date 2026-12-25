@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-krev_rolle(2);
+krev_rolle(3);
 
 $sidetittel = 'Rekke-regler';
 require __DIR__ . '/../../../includes/header.php';

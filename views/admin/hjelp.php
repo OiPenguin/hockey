@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-krev_rolle(2);
+krev_rolle(1);
 
 $seksjon = $_GET['s'] ?? 'oversikt';
 $seksjoner = [
@@ -184,10 +184,54 @@ require __DIR__ . '/../../includes/header.php';
                     </div>
 
                     <div class="kort" style="margin-top:1rem">
-                        <div class="kort__tittel">Rekke-regler</div>
-                        <p style="font-size:0.9rem">Standard: 20 feltspillere (uten keeper) + 2 keepere = 2 rekker × 5 per lag.</p>
-                        <p style="font-size:0.9rem;margin-top:0.5rem">Ved færre spillere reduseres antall posisjoner (backene forsvinner først, deretter sentere).
-                        Se <a href="<?= url('rekker/regler') ?>">Rekke-regler</a> for detaljert oversikt.</p>
+                        <div class="kort__tittel">Rekke-regler – slik fordeles spillerne</div>
+                        <ol style="margin:0.75rem 0 0 1.5rem;line-height:2;font-size:0.9rem">
+                            <li><strong>Keepere separeres.</strong> Sorteres etter nivå. Beste keeper til Lag A, nest beste til Lag B. Overskytende keepere i ventesone.</li>
+                            <li><strong>Slots beregnes.</strong> Standard er 20 feltspillere = 2 rekker × 5 spillere per lag. Ved over 20 spillere opprettes rekke 3, 4 osv. automatisk.</li>
+                            <li><strong>Spillere sorteres etter nivå</strong> (høyest først). Likt nivå stokkes tilfeldig (ny fordeling ved regenerering).</li>
+                            <li><strong>Foretrukne medspillere holdes på samme lag.</strong> Når en partner allerede er plassert, følger spilleren dit.</li>
+                            <li><strong>Snake-draft</strong> fordeler resten mellom lagene. Laget med lavest nivå-sum velges neste — holder lagene jevnt balansert.</li>
+                            <li><strong>Spillere plasseres på posisjon</strong> i prioritert rekkefølge: posisjon 1 → posisjon 2 → tilfeldig ledig plass.</li>
+                        </ol>
+
+                        <h2 style="margin:1.5rem 0 0.5rem;font-size:0.95rem">Spillertall og posisjonskutt</h2>
+                        <p style="font-size:0.875rem;color:var(--gra-600);margin-bottom:0.5rem">Plasser fjernes bakfra — backer forsvinner først, deretter sentere, og til slutt vinger.</p>
+                        <div class="tabell-wrapper">
+                            <table class="tabell tabell--kompakt">
+                                <thead><tr><th>Feltspillere</th><th>Rekker</th><th>Hva mangler</th></tr></thead>
+                                <tbody>
+                                    <tr><td>20</td><td>2</td><td>Standard (fullt)</td></tr>
+                                    <tr><td>19</td><td>2</td><td>Lag A mangler én back (rekke 2)</td></tr>
+                                    <tr><td>18</td><td>2</td><td>Begge lag mangler én back (rekke 2)</td></tr>
+                                    <tr><td>16</td><td>2</td><td>Begge lag mangler to backer</td></tr>
+                                    <tr><td>14</td><td>2</td><td>Begge lag mangler senter (rekke 2)</td></tr>
+                                    <tr><td>21–30</td><td>3</td><td>Rekke 3 opprettes, kuttes tilsvarende</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h2 style="margin:1.5rem 0 0.5rem;font-size:0.95rem">Posisjoner</h2>
+                        <div class="tabell-wrapper">
+                            <table class="tabell tabell--kompakt">
+                                <thead><tr><th>Kode</th><th>Posisjon</th><th>Per rekke</th><th>Merknad</th></tr></thead>
+                                <tbody>
+                                    <tr><td><strong>K</strong></td><td>Keeper</td><td>1</td><td>Plasseres utenfor rekke-strukturen</td></tr>
+                                    <tr><td><strong>VB / HB</strong></td><td>Venstre back / Høyre back</td><td>1 + 1</td><td>Fjernes først ved kutt</td></tr>
+                                    <tr><td><strong>VV / C / HV</strong></td><td>Venstre / Senter / Høyre ving</td><td>1 + 1 + 1</td><td>Fjernes sist ved kutt</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h2 style="margin:1.5rem 0 0.5rem;font-size:0.95rem">Spillerdata som påvirker resultatet</h2>
+                        <ul style="margin:0 0 0 1.5rem;line-height:2;font-size:0.9rem">
+                            <li><strong>Nivå (1–10)</strong> – Viktigste faktor. Brukes til å balansere lagene.</li>
+                            <li><strong>Posisjon 1–3</strong> – Prioritert rekkefølge. Posisjon 1 brukes alltid om mulig.</li>
+                            <li><strong>Foretrukket medspiller 1–2</strong> – Holdes på samme lag. Kun første par er garantert.</li>
+                        </ul>
+                        <p style="margin-top:0.75rem;font-size:0.875rem;color:var(--gra-600)">
+                            Trykk <strong>Regenerer</strong> i rekke-editoren for et nytt forslag med annen tilfeldig fordeling.
+                            Rekkene kan alltid justeres manuelt ved å dra spillere mellom posisjonene.
+                        </p>
                     </div>
 
                 <?php elseif ($seksjon === 'kamper'): ?>
@@ -482,6 +526,14 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.9.0', '25.12.2026', [
+                            'Statistikk/Oppmøte: fikset feil der spillere i andre lag ble telt i deltakelsen',
+                            'Hjelp og om: rekke-regler (algoritme, posisjoner, spillertall) tilgjengelig for alle innloggede brukere',
+                            'Hjelp og om: tilgjengelig for alle innloggede (også rolle 1)',
+                            'Rekke-regler: siden er nå begrenset til superadmin',
+                            'Vis rekker: «Sjekk inn»-knapp vist direkte i knapp-raden',
+                            'Admin-oversikt: Hurtiglenker-blokken er fjernet',
+                        ]],
                         ['v1.8.9', '25.12.2026', [
                             'Statistikk/Kamp: bruker nå kampsekretariat-data (ekskl. demo-kamper). Utvisninger per spiller vises.',
                             'Kampsekretariat/Statistikk: siden er slått sammen med Statistikk/Kamp – gammel URL videresendes',

@@ -59,7 +59,7 @@ $tot_treninger = (int)$tot_tr_stmt->fetchColumn();
 // Per-spiller oppmøte
 $opp_stmt = $pdo->prepare(
     "SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1, ls.spillerstatus,
-            COUNT(DISTINCT d.trening_id) AS ant_deltatt
+            COUNT(DISTINCT t.id) AS ant_deltatt
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
      LEFT JOIN deltakelse d ON d.spiller_id = s.id

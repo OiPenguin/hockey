@@ -409,7 +409,6 @@ function admin_meny_lenker(): void {
     $seksjon('meny_seksjon_spillere');
     $lenke('admin/spillere', 'meny_spillerliste');
     $seksjon('meny_seksjon_oppsett');
-    $lenke('rekker/regler',  'meny_rekke_regler');
     $lenke('admin/steder',   'meny_steder');
     $lenke('admin/sesonger', 'meny_sesonger');
     $lenke('admin/del',      'meny_del');
@@ -424,6 +423,7 @@ function admin_meny_lenker(): void {
     $lenke('admin/hjelp',            'meny_hjelp');
     if (har_rolle(3)) {
         $seksjon('meny_seksjon_superadmin');
+        $lenke('rekker/regler',          'meny_rekke_regler');
         $lenke('admin/bruksstatistikk', 'meny_bruksstatistikk');
         $lenke('admin/backup',          'meny_backup');
         $lenke('admin/lag',             'meny_lag');

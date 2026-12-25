@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.0 (25.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Statistikk/Oppmøte: fikset feil der spillere i andre lag ble telt i deltakelsen</li>
+            <li>Hjelp og om: rekke-regler tilgjengelig for alle innloggede brukere</li>
+            <li>Rekke-regler: siden er nå begrenset til superadmin</li>
+            <li>Vis rekker: Sjekk inn-knapp vist direkte i knapp-raden</li>
+            <li>Admin-oversikt: Hurtiglenker-blokken fjernet</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.8.3 (25.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>i18n: fikset statisk cache-bug i t() (PHP-FPM-prosesser delte feil språk på tvers av requests)</li>

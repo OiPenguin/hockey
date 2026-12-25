@@ -177,21 +177,6 @@ require __DIR__ . '/../../includes/header.php';
             </div>
             <?php endif; ?>
 
-            <!-- Hurtiglenker -->
-            <div class="kort" style="margin-top:1.5rem">
-                <div class="kort__tittel"><?= h(t('hurtiglenker')) ?></div>
-                <div class="knapp-rad" style="margin-bottom:0.5rem">
-                    <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer"><?= h(t('ny_trening_btn')) ?></a>
-                    <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--kamp"><?= h(t('ny_kamp_btn')) ?></a>
-                </div>
-                <div class="knapp-rad">
-                    <a href="<?= url('admin/spillere') ?>" class="knapp knapp--sekunder"><?= h(t('spillere')) ?></a>
-                    <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder"><?= h(t('meny_importer')) ?></a>
-                    <?php if (!$er_ny): ?>
-                    <a href="<?= url('admin/onboarding') ?>" class="knapp knapp--sekunder"><?= h(t('oppsettsveileder')) ?></a>
-                    <?php endif; ?>
-                </div>
-            </div>
         </div>
     </div>
 </div>

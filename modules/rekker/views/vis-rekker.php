@@ -128,6 +128,7 @@ require __DIR__ . '/../../../includes/header.php';
             </button>
             <?php if ($kan_redigere): ?>
             <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--sekunder">Rediger</a>
+            <a href="<?= url('rekker/sjekkinn') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--sekunder"><?= h(t('meny_sjekkinn')) ?></a>
             <?php if ($result && $trening['spond_event_id'] && innstilling('spond_epost', '')): ?>
             <form method="post" action="<?= url('rekker/spond-del') ?>" style="display:inline">
                 <?= csrf_felt() ?>

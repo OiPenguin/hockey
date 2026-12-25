@@ -7,7 +7,7 @@ $feil   = [];
 
 // Hent alle lag bruker har spillerprofil i
 $lp_stmt = db()->prepare(
-    'SELECT l.id, l.naam, l.slug,
+    'SELECT l.id, l.navn, l.slug,
             ls.posisjon1, ls.posisjon2, ls.posisjon3, ls.draktnummer,
             ls.foretrukket_medspiller1, ls.foretrukket_medspiller2, ls.spiller_id,
             s.fornavn, s.etternavn, s.visningsnavn,
@@ -62,13 +62,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $handling = $_POST['handling'] ?? '';
 
     if ($handling === 'personalia') {
-        $naam = trim($_POST['naam'] ?? '');
-        if (!$naam) {
+        $navn = trim($_POST['navn'] ?? '');
+        if (!$navn) {
             $feil[] = 'Naam er påkrevd.';
             $aktiv_fane = 'personalia';
         } else {
-            db()->prepare('UPDATE brukere SET naam = ? WHERE id = ?')->execute([$naam, $bruker['id']]);
-            $_SESSION['bruker']['naam'] = $naam;
+            db()->prepare('UPDATE brukere SET navn = ? WHERE id = ?')->execute([$navn, $bruker['id']]);
+            $_SESSION['bruker']['navn'] = $navn;
             if ($spiller) {
                 db()->prepare('UPDATE spillere SET epost=?, telefon=?, adresse=? WHERE id=?')
                     ->execute([
@@ -195,7 +195,7 @@ require __DIR__ . '/../includes/header.php';
                 data-fane="<?= h($fane_id) ?>"
                 data-farge-primaer="<?= h($l_prim) ?>"
                 <?= $er_aktiv ? 'style="--farge-primaer:' . h($l_prim) . ';border-bottom-color:' . h($l_prim) . '"' : '' ?>>
-            <?= h($lp['naam']) ?>
+            <?= h($lp['navn']) ?>
         </button>
         <?php endforeach; ?>
     </div>
@@ -210,8 +210,8 @@ require __DIR__ . '/../includes/header.php';
                 <?= csrf_felt() ?>
                 <input type="hidden" name="handling" value="personalia">
                 <div class="felt" style="margin:0">
-                    <label for="naam">Naam i appen</label>
-                    <input type="text" id="naam" name="naam" value="<?= h($bruker['naam']) ?>" required autocomplete="name">
+                    <label for="navn">Naam i appen</label>
+                    <input type="text" id="navn" name="navn" value="<?= h($bruker['navn']) ?>" required autocomplete="name">
                     <div class="felt__hint">Innlogging: <?= h($bruker['epost']) ?></div>
                 </div>
                 <?php if ($spiller): ?>
@@ -356,7 +356,7 @@ require __DIR__ . '/../includes/header.php';
             <?= csrf_felt() ?>
             <input type="hidden" name="handling" value="lag_profil">
             <input type="hidden" name="lag_id" value="<?= (int)$lp['id'] ?>">
-            <div class="kort__tittel"><?= h($lp['naam']) ?></div>
+            <div class="kort__tittel"><?= h($lp['navn']) ?></div>
 
             <!-- Draktnummer -->
             <div class="felt-rad" style="margin-bottom:var(--gap-m)">

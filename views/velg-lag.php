@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $lager = [];
 if (!empty($lag_ids)) {
     $placeholders = implode(',', array_fill(0, count($lag_ids), '?'));
-    $stmt = db()->prepare("SELECT id, naam, slug FROM lag WHERE id IN ($placeholders) AND aktiv = 1 ORDER BY naam");
+    $stmt = db()->prepare("SELECT id, navn, slug FROM lag WHERE id IN ($placeholders) AND aktiv = 1 ORDER BY navn");
     $stmt->execute($lag_ids);
     $lager = $stmt->fetchAll();
 }
@@ -61,7 +61,7 @@ $bg = innstilling('farge_bakgrunn', '#f4f6f8');
         <div class="logg-inn-kort__tittel"><?= h($sitenavn) ?></div>
         <div class="logg-inn-kort__undertittel">Velg lag</div>
         <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1.25rem">
-            Hei <?= h($bruker['naam'] ?? '') ?>! Du er registrert i flere lag. Velg hvilket lag du vil gå til:
+            Hei <?= h($bruker['navn'] ?? '') ?>! Du er registrert i flere lag. Velg hvilket lag du vil gå til:
         </p>
         <?php if (empty($lager)): ?>
             <div class="melding melding--advarsel">Ingen lag funnet. Kontakt administrator.</div>
@@ -71,7 +71,7 @@ $bg = innstilling('farge_bakgrunn', '#f4f6f8');
             <?php foreach ($lager as $l): ?>
                 <button type="submit" name="lag_id" value="<?= (int)$l['id'] ?>"
                         class="knapp knapp--primaer knapp--stor" style="width:100%">
-                    <?= h($l['naam']) ?>
+                    <?= h($l['navn']) ?>
                 </button>
             <?php endforeach; ?>
         </form>

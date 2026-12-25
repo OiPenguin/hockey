@@ -53,19 +53,19 @@ if ($steg === 'passord' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $steg   = 'epost';
         $feil[] = 'Sesjonen er utløpt. Prøv igjen.';
     } else {
-        $naam  = trim($_POST['naam'] ?? '');
+        $navn  = trim($_POST['navn'] ?? '');
         $pass1 = $_POST['passord'] ?? '';
         $pass2 = $_POST['passord2'] ?? '';
 
-        if (!$naam)              $feil[] = 'Naam er påkrevd.';
+        if (!$navn)              $feil[] = 'Naam er påkrevd.';
         if (strlen($pass1) < 10) $feil[] = 'Passordet må være minst 10 tegn.';
         if ($pass1 !== $pass2)   $feil[] = 'De to passordene er ikke like.';
 
         if (empty($feil)) {
             db()->prepare(
-                'INSERT INTO brukere (naam, epost, passord_hash, rolle, lag_id, aktiv)
+                'INSERT INTO brukere (navn, epost, passord_hash, rolle, lag_id, aktiv)
                  VALUES (?, ?, ?, 1, ?, 1)'
-            )->execute([$naam, $reg_epost, password_hash($pass1, PASSWORD_BCRYPT), $lag_id]);
+            )->execute([$navn, $reg_epost, password_hash($pass1, PASSWORD_BCRYPT), $lag_id]);
 
             $bruker_id = (int)db()->lastInsertId();
 
@@ -145,9 +145,9 @@ $bg = innstilling('farge_bakgrunn', '#f4f6f8');
             <form method="POST" action="<?= url('registrer') ?>?steg=passord" novalidate>
                 <?= csrf_felt() ?>
                 <div class="felt">
-                    <label for="naam">Naam som vises i appen</label>
-                    <input type="text" id="naam" name="naam"
-                           value="<?= h($_POST['naam'] ?? $forslag) ?>"
+                    <label for="navn">Naam som vises i appen</label>
+                    <input type="text" id="navn" name="navn"
+                           value="<?= h($_POST['navn'] ?? $forslag) ?>"
                            autocomplete="name" required autofocus>
                 </div>
                 <div class="felt">

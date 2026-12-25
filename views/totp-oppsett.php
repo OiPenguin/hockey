@@ -26,7 +26,7 @@ if (!$bruker) {
 
 // Allerede satt opp og via_admin uten tving-flagg → vis info og send tilbake
 if (!empty($bruker['totp_secret']) && $via_admin && ($_GET['retur'] ?? '') !== 'tving') {
-    flash_sett('info', 'Tofaktorautentisering er allerede satt opp. Bruk «Generer nye backup-koder» for å starte på nytt.');
+    flash_sett('info', t('totp_allerede_oppsatt'));
     redirect('min-profil');
 }
 
@@ -42,13 +42,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $handling = $_POST['handling'] ?? '';
 
     if (!csrf_valider()) {
-        $feil[] = 'Ugyldig forespørsel. Prøv igjen.';
+        $feil[] = t('ugyldig_foresporsel');
     } elseif ($handling === 'bekreft') {
         $kode = preg_replace('/\s+/', '', $_POST['totp_kode'] ?? '');
         if (!preg_match('/^\d{6}$/', $kode)) {
-            $feil[] = 'Skriv inn den 6-sifrede koden fra appen.';
+            $feil[] = t('totp_kode_6_siffer');
         } elseif (!totp_verifiser($temp_secret, $kode)) {
-            $feil[] = 'Feil kode. Kontroller at telefonen har riktig tid og prøv igjen.';
+            $feil[] = t('totp_kode_feil_tid');
         } else {
             $backup_koder  = totp_generer_backup_koder();
             $backup_hashes = json_encode(array_map('totp_hash_backup', $backup_koder));
@@ -75,10 +75,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($data['husk_meg'] ?? false) {
                 husket_innlogging_sett($bruker_id);
             }
-            flash_sett('ok', 'Tofaktorautentisering er aktivert. Velkommen!');
+            flash_sett('ok', t('totp_aktivert_velkommen'));
             redirect('admin');
         } else {
-            flash_sett('ok', 'Tofaktorautentisering er aktivert.');
+            flash_sett('ok', t('totp_aktivert'));
             redirect('min-profil');
         }
     }
@@ -86,17 +86,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $fase     = $_SESSION['totp_oppsett_fase'][$bruker_id] ?? 'qr';
 $otpauth  = totp_otpauth_uri($temp_secret, $bruker['epost'], innstilling('sitenavn', 'Hockey-app'));
-$sidetittel = 'Aktiver tofaktorautentisering';
+$sidetittel = t('aktiver_totp_btn');
 require __DIR__ . '/../includes/header.php';
 ?>
 <div class="side-innhold">
     <div class="logg-inn-kort" style="max-width:480px;margin:3rem auto">
 
         <?php if ($fase === 'backup'): ?>
-        <h1 class="sidetopp__tittel" style="margin-bottom:0.5rem">Lagre backup-koder</h1>
+        <h1 class="sidetopp__tittel" style="margin-bottom:0.5rem"><?= h(t('totp_lagre_backup_tittel')) ?></h1>
         <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1.25rem">
-            Disse kodene kan brukes én gang hver hvis du mister tilgang til autentiserings-appen.
-            <strong>Lagre dem et trygt sted nå – de vises bare én gang.</strong>
+            <?= t('totp_backup_advarsel') ?>
         </p>
 
         <?php $backup_koder = $_SESSION['totp_oppsett_backup'][$bruker_id] ?? []; ?>
@@ -112,19 +111,18 @@ require __DIR__ . '/../includes/header.php';
             <div class="felt felt--rad" style="margin-bottom:1.25rem">
                 <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer">
                     <input type="checkbox" name="bekreft_lagret" required>
-                    Jeg har lagret backup-kodene
+                    <?= h(t('totp_lagret_bekreft')) ?>
                 </label>
             </div>
             <button type="submit" class="knapp knapp--primaer knapp--stor" style="width:100%">
-                Fullfør og aktiver
+                <?= h(t('totp_fullfor_aktiver')) ?>
             </button>
         </form>
 
         <?php else: ?>
-        <h1 class="sidetopp__tittel" style="margin-bottom:0.5rem">Aktiver tofaktorautentisering</h1>
+        <h1 class="sidetopp__tittel" style="margin-bottom:0.5rem"><?= h(t('aktiver_totp_btn')) ?></h1>
         <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1.25rem">
-            Skann QR-koden med en autentiserings-app som
-            <strong>Google Authenticator</strong>, <strong>Authy</strong> eller <strong>Microsoft Authenticator</strong>.
+            <?= t('totp_skann_qr_hint') ?>
         </p>
 
         <?php if (!empty($feil)): ?>
@@ -138,9 +136,9 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <details style="margin-bottom:1rem;font-size:0.875rem">
-            <summary style="cursor:pointer;color:var(--farge-primaer);user-select:none">Kan ikke skanne? Skriv inn manuelt</summary>
+            <summary style="cursor:pointer;color:var(--farge-primaer);user-select:none"><?= h(t('totp_manuell_kode')) ?></summary>
             <div style="margin-top:0.75rem;background:var(--gra-100);border-radius:var(--radius-s);padding:0.75rem 1rem">
-                <div style="font-size:0.8rem;color:var(--gra-500);margin-bottom:0.375rem">Nøkkel (Base32)</div>
+                <div style="font-size:0.8rem;color:var(--gra-500);margin-bottom:0.375rem"><?= h(t('totp_nokkel_base32')) ?></div>
                 <code style="font-size:0.9375rem;letter-spacing:0.1em;word-break:break-all"><?= h(chunk_split($temp_secret, 4, ' ')) ?></code>
             </div>
         </details>
@@ -149,7 +147,7 @@ require __DIR__ . '/../includes/header.php';
             <?= csrf_felt() ?>
             <input type="hidden" name="handling" value="bekreft">
             <div class="felt">
-                <label for="totp_kode">Bekreft med kode fra appen</label>
+                <label for="totp_kode"><?= h(t('totp_bekreft_kode_label')) ?></label>
                 <input type="text" id="totp_kode" name="totp_kode"
                        inputmode="numeric" pattern="\d{6}" maxlength="6"
                        autocomplete="one-time-code"
@@ -158,13 +156,13 @@ require __DIR__ . '/../includes/header.php';
                        autofocus required>
             </div>
             <button type="submit" class="knapp knapp--primaer knapp--stor" style="width:100%">
-                Bekreft og aktiver
+                <?= h(t('totp_bekreft_aktiver_btn')) ?>
             </button>
         </form>
 
         <?php if (!$via_innlogging): ?>
         <div style="text-align:center;margin-top:1rem;font-size:0.875rem">
-            <a href="<?= url('min-profil') ?>">← Avbryt</a>
+            <a href="<?= url('min-profil') ?>">← <?= h(t('avbryt')) ?></a>
         </div>
         <?php endif; ?>
 

@@ -41,7 +41,7 @@ $ant_kamper_stmt = $pdo->prepare(
 $ant_kamper_stmt->execute([$lag_id]);
 $ant_kamper_total = (int)$ant_kamper_stmt->fetchColumn();
 
-$sidetittel = 'Kampstatistikk';
+$sidetittel = t('kampstatistikk');
 require __DIR__ . '/../../../includes/header.php';
 ?>
 <div class="side-innhold side-innhold--bred">
@@ -49,26 +49,26 @@ require __DIR__ . '/../../../includes/header.php';
         <?php require __DIR__ . '/../../../views/admin/sidemeny.php'; ?>
         <div>
             <div class="sidetopp">
-                <h1 class="sidetopp__tittel">Kampstatistikk</h1>
-                <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">← Kampsekretariat</a>
+                <h1 class="sidetopp__tittel"><?= h(t('kampstatistikk')) ?></h1>
+                <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">← <?= h(t('ks_tittel')) ?></a>
             </div>
 
             <?php if ($ant_kamper_total === 0): ?>
-                <div class="melding melding--info">Ingen avsluttede kamper ennå. Statistikk vises etter at kamper er spilt og avsluttet.</div>
+                <div class="melding melding--info"><?= h(t('ingen_avsluttede_kamper')) ?></div>
             <?php else: ?>
             <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1rem">
-                Basert på <?= $ant_kamper_total ?> avsluttet<?= $ant_kamper_total === 1 ? '' : 'e' ?> kamp<?= $ant_kamper_total === 1 ? '' : 'er' ?>.
+                <?= h(t('kampstat_basert_paa', ['ant' => $ant_kamper_total])) ?>
             </p>
             <div class="tabell-wrapper">
                 <table class="tabell">
                     <thead>
                         <tr>
-                            <th>Spiller</th>
-                            <th>Pos.</th>
-                            <th title="Kamper der spilleren har scoret eller gitt assist">K</th>
-                            <th>Mål</th>
-                            <th>Assist</th>
-                            <th title="Mål + assist">Poeng</th>
+                            <th><?= h(t('spiller')) ?></th>
+                            <th><?= h(t('posisjon_kort')) ?></th>
+                            <th title="<?= h(t('kamper')) ?>">K</th>
+                            <th><?= h(t('maal_header')) ?></th>
+                            <th><?= h(t('assist_header')) ?></th>
+                            <th title="<?= h(t('maal_header')) ?> + <?= h(t('assist_header')) ?>"><?= h(t('poeng_header')) ?></th>
                         </tr>
                     </thead>
                     <tbody>

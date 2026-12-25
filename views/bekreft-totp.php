@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($forsok >= 5) {
         unset($_SESSION['totp_ventende'], $_SESSION[$rl_nokkel]);
-        flash_sett('feil', 'For mange feil forsøk. Logg inn på nytt.');
+        flash_sett('feil', t('totp_for_mange_forsok'));
         redirect('logg-inn');
     }
 
@@ -48,14 +48,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                ->execute([json_encode($ny_liste), $bruker_id]);
             $ok = true;
             if (count($ny_liste) <= 2) {
-                flash_sett('adv', 'Du har ' . count($ny_liste) . ' backup-kode(r) igjen. Generer nye under Min profil.');
+                flash_sett('adv', t('totp_backup_lav_adv', ['ant' => count($ny_liste)]));
             }
         }
     }
 
     if (!$ok) {
         $_SESSION[$rl_nokkel] = $forsok + 1;
-        $feil[] = 'Feil kode. Sjekk at telefonen har riktig tid, eller bruk en backup-kode.';
+        $feil[] = t('totp_kode_feil');
     } else {
         unset($_SESSION['totp_ventende'], $_SESSION[$rl_nokkel]);
         logg_inn_bruker($bruker);
@@ -73,15 +73,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $sitenavn   = innstilling('sitenavn', 'Hockey-app');
-$sidetittel = 'Bekreft innlogging';
+$_lang      = aktiv_spraak();
+$sidetittel = t('totp_bekreft_tittel');
 ?>
 <!DOCTYPE html>
-<html lang="nb">
+<html lang="<?= h($_lang) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
-    <title>Bekreft innlogging – <?= h($sitenavn) ?></title>
+    <title><?= h($sidetittel) ?> – <?= h($sitenavn) ?></title>
     <link rel="stylesheet" href="<?= asset_url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
     <?php
     $p = innstilling('farge_primaer', '#1a5276');
@@ -94,21 +95,21 @@ $sidetittel = 'Bekreft innlogging';
 <main class="hoved-innhold logg-inn-side">
     <div class="logg-inn-kort">
         <div class="logg-inn-kort__tittel"><?= h($sitenavn) ?></div>
-        <div class="logg-inn-kort__undertittel">Bekreft innlogging</div>
+        <div class="logg-inn-kort__undertittel"><?= h(t('totp_bekreft_tittel')) ?></div>
 
         <?php if (!empty($feil)): ?>
             <div class="melding melding--feil"><?= h($feil[0]) ?></div>
         <?php endif; ?>
 
         <p style="font-size:0.875rem;color:var(--gra-600);margin-bottom:1rem">
-            Skriv inn koden fra autentiserings-appen for
+            <?= h(t('totp_kode_fra_app_for')) ?>
             <strong><?= h($epost_vis) ?></strong>.
         </p>
 
         <form method="POST" novalidate>
             <?= csrf_felt() ?>
             <div class="felt">
-                <label for="totp_kode">Engangskode</label>
+                <label for="totp_kode"><?= h(t('kode_felt')) ?></label>
                 <input type="text" id="totp_kode" name="totp_kode"
                        inputmode="text" maxlength="9"
                        autocomplete="one-time-code"
@@ -118,20 +119,19 @@ $sidetittel = 'Bekreft innlogging';
             </div>
 
             <details style="margin-bottom:1rem;font-size:0.875rem">
-                <summary style="cursor:pointer;color:var(--farge-primaer);user-select:none">Har du ikke tilgang til appen?</summary>
+                <summary style="cursor:pointer;color:var(--farge-primaer);user-select:none"><?= h(t('totp_ingen_app')) ?></summary>
                 <div style="margin-top:0.75rem;background:var(--gra-100);border-radius:var(--radius-s);padding:0.75rem;color:var(--gra-700);font-size:0.875rem;line-height:1.6">
-                    Skriv inn en av backup-kodene du fikk da du satte opp tofaktorautentisering, f.eks. <code>ABCDEFGH</code>.
-                    Hver kode kan kun brukes én gang.
+                    <?= t('totp_bruk_backup_hint') ?>
                 </div>
             </details>
 
             <button type="submit" class="knapp knapp--primaer knapp--stor" style="width:100%">
-                Bekreft
+                <?= h(t('totp_bekreft_btn')) ?>
             </button>
         </form>
 
         <div class="logg-inn-lenker">
-            <a href="<?= url('logg-inn') ?>">← Tilbake</a>
+            <a href="<?= url('logg-inn') ?>">← <?= h(t('tilbake')) ?></a>
         </div>
     </div>
 </main>

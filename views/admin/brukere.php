@@ -19,7 +19,7 @@ if ($er_superadmin) {
     $brukere = $stmt->fetchAll();
 }
 
-$sidetittel = 'Adminbrukere';
+$sidetittel = t('meny_adminbrukere');
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="side-innhold side-innhold--bred">
@@ -27,9 +27,9 @@ require __DIR__ . '/../../includes/header.php';
         <?php require __DIR__ . '/sidemeny.php'; ?>
         <div>
             <div class="sidetopp">
-                <h1 class="sidetopp__tittel">Adminbrukere</h1>
+                <h1 class="sidetopp__tittel"><?= h(t('meny_adminbrukere')) ?></h1>
                 <?php if ($er_superadmin): ?>
-                <a href="<?= url('admin/brukere/rediger') ?>" class="knapp knapp--primaer">+ Ny bruker</a>
+                <a href="<?= url('admin/brukere/rediger') ?>" class="knapp knapp--primaer"><?= h(t('ny_bruker')) ?></a>
                 <?php endif; ?>
             </div>
 
@@ -37,12 +37,12 @@ require __DIR__ . '/../../includes/header.php';
                 <table class="tabell">
                     <thead>
                         <tr>
-                            <th>Navn</th>
-                            <th>E-post</th>
-                            <th>Rolle</th>
-                            <th>Lag</th>
-                            <th>Status</th>
-                            <th>Registrert</th>
+                            <th><?= h(t('navn')) ?></th>
+                            <th><?= h(t('epost')) ?></th>
+                            <th><?= h(t('rolle')) ?></th>
+                            <th><?= h(t('lag')) ?></th>
+                            <th><?= h(t('spillerstatus')) ?></th>
+                            <th><?= h(t('registrert')) ?></th>
                             <th></th>
                         </tr>
                     </thead>
@@ -52,18 +52,18 @@ require __DIR__ . '/../../includes/header.php';
                             <td><strong><?= h($b['navn']) ?></strong></td>
                             <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="<?= h($b['epost']) ?>"><?= h($b['epost']) ?></td>
                             <td><span class="merke merke--primaer"><?= h(rollenavn((int)$b['rolle'])) ?></span></td>
-                            <td><?= $b['lag_navn'] ? h($b['lag_navn']) : '<span style="color:var(--gra-400)">Alle lag</span>' ?></td>
+                            <td><?= $b['lag_navn'] ? h($b['lag_navn']) : '<span style="color:var(--gra-400)">' . h(t('alle_lag')) . '</span>' ?></td>
                             <td>
                                 <?php if ($b['aktiv']): ?>
-                                    <span class="merke merke--ok">Aktiv</span>
+                                    <span class="merke merke--ok"><?= h(t('aktiv')) ?></span>
                                 <?php else: ?>
-                                    <span class="merke merke--gra">Inaktiv</span>
+                                    <span class="merke merke--gra"><?= h(t('inaktiv')) ?></span>
                                 <?php endif; ?>
                             </td>
                             <td><?= h(dato_no($b['opprettet'])) ?></td>
                             <td>
                                 <?php if ($er_superadmin): ?>
-                                <a href="<?= url('admin/brukere/rediger') ?>?id=<?= $b['id'] ?>" class="knapp knapp--sekunder knapp--liten">Rediger</a>
+                                <a href="<?= url('admin/brukere/rediger') ?>?id=<?= $b['id'] ?>" class="knapp knapp--sekunder knapp--liten"><?= h(t('rediger')) ?></a>
                                 <?php endif; ?>
                             </td>
                         </tr>

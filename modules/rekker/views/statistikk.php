@@ -36,12 +36,12 @@ if (!in_array($aktiv_fane, $gyldige_faner, true)) $aktiv_fane = 'oppmoete';
 
 // ── Felles hjelper ────────────────────────────────────────────────────────────
 $pos_labels = [
-    'keeper'       => 'Keeper',
-    'venstre_wing' => 'Venstre wing',
-    'hoeyre_wing'  => 'Høyre wing',
-    'senter'       => 'Senter',
-    'venstre_back' => 'Venstre back',
-    'hoeyre_back'  => 'Høyre back',
+    'keeper'       => t('pos_keeper'),
+    'venstre_wing' => t('pos_venstre_wing'),
+    'hoeyre_wing'  => t('pos_hoeyre_wing'),
+    'senter'       => t('pos_senter'),
+    'venstre_back' => t('pos_venstre_back'),
+    'hoeyre_back'  => t('pos_hoeyre_back'),
     ''             => '–',
 ];
 
@@ -275,7 +275,7 @@ if ($er_superadmin) {
     } catch (Exception $e) {}
 }
 
-$sidetittel = 'Statistikk';
+$sidetittel = t('statistikk_tittel');
 require __DIR__ . '/../../../includes/header.php';
 
 // Hjelpefunksjon: SVG søylediagram
@@ -316,15 +316,15 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 <?php endif; ?>
 
 <div class="sidetopp" style="flex-wrap:wrap;gap:0.5rem">
-    <h1 class="sidetopp__tittel">Statistikk</h1>
+    <h1 class="sidetopp__tittel"><?= h(t('statistikk_tittel')) ?></h1>
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
         <?php if (!empty($alle_sesonger)): ?>
         <form method="GET" action="" style="display:flex;gap:0.5rem;align-items:center">
-            <label style="font-size:0.85rem;color:var(--gra-600)">Sesong:</label>
+            <label style="font-size:0.85rem;color:var(--gra-600)"><?= h(t('sesong')) ?>:</label>
             <select name="sesong" onchange="this.form.submit()" style="font-size:0.85rem;padding:0.3rem 0.5rem">
                 <?php foreach ($alle_sesonger as $s): ?>
                 <option value="<?= $s['id'] ?>" <?= (int)$s['id'] === (int)($sesong['id'] ?? 0) ? 'selected' : '' ?>>
-                    <?= h($s['navn']) ?><?= $s['aktiv'] ? ' (aktiv)' : '' ?>
+                    <?= h($s['navn']) ?><?= $s['aktiv'] ? ' ' . h(t('aktiv_parentes')) : '' ?>
                 </option>
                 <?php endforeach; ?>
             </select>
@@ -332,7 +332,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         </form>
         <?php endif; ?>
         <?php if ($er_admin): ?>
-        <a href="<?= url('admin/sesonger') ?>" class="knapp knapp--sekunder knapp--liten">Administrer sesonger</a>
+        <a href="<?= url('admin/sesonger') ?>" class="knapp knapp--sekunder knapp--liten"><?= h(t('administrer_sesonger')) ?></a>
         <?php endif; ?>
     </div>
 </div>
@@ -340,9 +340,9 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 <!-- Fanemeny -->
 <div class="fane-nav" style="display:flex;gap:0;border-bottom:2px solid var(--gra-200);margin-bottom:1.5rem;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none">
     <?php
-    $faner = ['oppmoete' => 'Oppmøte', 'trening' => 'Trening', 'kamp' => 'Kamp'];
-    if ($er_admin)      $faner['besok'] = 'Besøk';
-    if ($er_superadmin) $faner['bruk']  = 'Bruksstatistikk';
+    $faner = ['oppmoete' => t('fane_oppmoete'), 'trening' => t('trening'), 'kamp' => t('kamp_type')];
+    if ($er_admin)      $faner['besok'] = t('fane_besok');
+    if ($er_superadmin) $faner['bruk']  = t('fane_bruk');
     foreach ($faner as $id => $navn):
     ?>
     <button class="fane-knapp<?= $aktiv_fane === $id ? ' fane-knapp--aktiv' : '' ?>"
@@ -356,11 +356,11 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     <div class="statistikk-rad" style="margin-bottom:1.5rem">
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= $tot_treninger ?></span>
-            <span class="statistikk-kort__etikett">Treninger i sesongen</span>
+            <span class="statistikk-kort__etikett"><?= h(t('treninger_i_sesongen')) ?></span>
         </div>
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= count($oppmoete_alle) ?></span>
-            <span class="statistikk-kort__etikett">Aktive spillere</span>
+            <span class="statistikk-kort__etikett"><?= h(t('aktive_spillere')) ?></span>
         </div>
         <?php
         $snitt_oppm = $tot_treninger > 0 && count($oppmoete_alle) > 0
@@ -368,16 +368,16 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         ?>
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= number_format($snitt_oppm, 1, ',', '') ?></span>
-            <span class="statistikk-kort__etikett">Snitt treninger per spiller</span>
+            <span class="statistikk-kort__etikett"><?= h(t('snitt_treninger_per_sp')) ?></span>
         </div>
     </div>
 
     <!-- Fremmøte per spiller -->
     <div style="margin-bottom:1.5rem">
         <div class="kort">
-            <div class="kort__tittel">Fremmøte per spiller</div>
+            <div class="kort__tittel"><?= h(t('fremmote_per_spiller')) ?></div>
             <?php if (empty($oppmoete)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">Ingen data.</p>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_data')) ?></p>
             <?php else: ?>
             <div style="margin-top:0.75rem;display:flex;flex-direction:column;gap:0.4rem">
                 <?php foreach ($oppmoete as $sp):
@@ -399,16 +399,16 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 
         <!-- Fremmøte per måned -->
         <div class="kort" style="margin-top:1.5rem">
-            <div class="kort__tittel">Deltakere per måned</div>
+            <div class="kort__tittel"><?= h(t('deltakere_per_maaned')) ?></div>
             <?php if (empty($mnd_data)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">Ingen data.</p>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_data')) ?></p>
             <?php else:
                 $mnd_chart = array_map(function($r) {
                     return ['label' => date('M', strtotime($r['mnd'].'-01')), 'val' => $r['ant_treninger'] > 0 ? round($r['ant_deltakelser'] / $r['ant_treninger'], 1) : 0];
                 }, $mnd_data);
             ?>
             <div style="margin-top:0.75rem"><?= svg_bars($mnd_chart, 'label', 'val', 140) ?></div>
-            <p style="font-size:0.75rem;color:var(--gra-500);margin-top:0.25rem">Snitt deltakere per trening per måned</p>
+            <p style="font-size:0.75rem;color:var(--gra-500);margin-top:0.25rem"><?= h(t('snitt_deltakere_forklaring')) ?></p>
             <?php endif; ?>
         </div>
     </div>
@@ -420,24 +420,24 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     <div class="statistikk-rad" style="margin-bottom:1.5rem">
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= (int)$trening_tot['ant_treninger'] ?></span>
-            <span class="statistikk-kort__etikett">Treningsøkter</span>
+            <span class="statistikk-kort__etikett"><?= h(t('treningsoekter')) ?></span>
         </div>
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= number_format((float)$trening_tot['snitt_deltakere'], 1, ',', '') ?></span>
-            <span class="statistikk-kort__etikett">Snitt deltakere</span>
+            <span class="statistikk-kort__etikett"><?= h(t('snitt_deltakere')) ?></span>
         </div>
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= (int)$trening_tot['tot_deltakelser'] ?></span>
-            <span class="statistikk-kort__etikett">Totalt deltakelser</span>
+            <span class="statistikk-kort__etikett"><?= h(t('totalt_deltakelser')) ?></span>
         </div>
     </div>
 
     <div class="to-kol" style="margin-bottom:1.5rem">
         <!-- Treninger per måned -->
         <div class="kort" style="max-width:100%">
-            <div class="kort__tittel">Treninger per måned</div>
+            <div class="kort__tittel"><?= h(t('treninger_per_maaned')) ?></div>
             <?php if (empty($mnd_data)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">Ingen data.</p>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_data')) ?></p>
             <?php else:
                 $tr_chart = array_map(fn($r) => ['label' => date('M', strtotime($r['mnd'].'-01')), 'val' => $r['ant_treninger']], $mnd_data);
             ?>
@@ -447,16 +447,16 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 
         <!-- Aktive spillere per posisjon -->
         <div class="kort">
-            <div class="kort__tittel">Spillere per posisjon</div>
+            <div class="kort__tittel"><?= h(t('spillere_per_posisjon')) ?></div>
             <?php if (empty($per_posisjon)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">Ingen data.</p>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_data')) ?></p>
             <?php else: ?>
             <div style="display:flex;gap:0.75rem;font-size:0.75rem;color:var(--gra-500);margin-top:0.75rem;margin-bottom:0.75rem">
                 <span style="display:flex;align-items:center;gap:0.3rem">
-                    <span style="width:10px;height:10px;border-radius:2px;background:var(--farge-primaer);display:inline-block"></span>Lag
+                    <span style="width:10px;height:10px;border-radius:2px;background:var(--farge-primaer);display:inline-block"></span><?= h(t('lag')) ?>
                 </span>
                 <span style="display:flex;align-items:center;gap:0.3rem">
-                    <span style="width:10px;height:10px;border-radius:2px;background:var(--farge-aksent);opacity:0.6;display:inline-block"></span>Gjest
+                    <span style="width:10px;height:10px;border-radius:2px;background:var(--farge-aksent);opacity:0.6;display:inline-block"></span><?= h(t('status_gjest')) ?>
                 </span>
             </div>
             <?php
@@ -487,13 +487,13 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 
     <!-- Treningsliste -->
     <div class="kort">
-        <div class="kort__tittel">Treningsoversikt (siste 10)</div>
+        <div class="kort__tittel"><?= h(t('treningsoversikt_siste10')) ?></div>
         <?php if (empty($siste_treninger)): ?>
-            <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">Ingen treninger registrert.</p>
+            <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_treninger_reg')) ?></p>
         <?php else: ?>
         <div class="tabell-wrapper" style="margin-top:0.75rem">
             <table class="tabell tabell--kompakt">
-                <thead><tr><th>Dato</th><th>Sted</th><th>Deltakere</th></tr></thead>
+                <thead><tr><th><?= h(t('dato')) ?></th><th><?= h(t('sted')) ?></th><th><?= h(t('deltakere')) ?></th></tr></thead>
                 <tbody>
                     <?php foreach ($siste_treninger as $t): ?>
                     <tr>
@@ -515,11 +515,11 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     <div class="statistikk-rad" style="margin-bottom:1.5rem">
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= $ant_kamper ?></span>
-            <span class="statistikk-kort__etikett">Kamper totalt</span>
+            <span class="statistikk-kort__etikett"><?= h(t('kamper_totalt')) ?></span>
         </div>
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= $ant_maal_totalt ?></span>
-            <span class="statistikk-kort__etikett">Registrerte mål</span>
+            <span class="statistikk-kort__etikett"><?= h(t('registrerte_maal')) ?></span>
         </div>
         <?php
         $med_res = array_filter($kamp_resultater, fn($r) => $r['lag_a_maal'] !== null);
@@ -527,20 +527,20 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         ?>
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= $seire_ant ?>/<?= count($med_res) ?></span>
-            <span class="statistikk-kort__etikett">Seire / med resultat</span>
+            <span class="statistikk-kort__etikett"><?= h(t('seire_med_resultat')) ?></span>
         </div>
     </div>
 
     <div class="to-kol" style="margin-bottom:1.5rem">
         <!-- Kampresultater -->
         <div class="kort">
-            <div class="kort__tittel">Kampresultater</div>
+            <div class="kort__tittel"><?= h(t('kampresultater')) ?></div>
             <?php if (empty($kamp_resultater)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">Ingen kamper registrert.</p>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_kamper_reg')) ?></p>
             <?php else: ?>
             <div class="tabell-wrapper" style="margin-top:0.75rem">
                 <table class="tabell tabell--kompakt">
-                    <thead><tr><th>Dato</th><th>Mot</th><th>Resultat</th></tr></thead>
+                    <thead><tr><th><?= h(t('dato')) ?></th><th><?= h(t('mot')) ?></th><th><?= h(t('ks_resultat')) ?></th></tr></thead>
                     <tbody>
                         <?php foreach ($kamp_resultater as $k):
                             $seier = $k['lag_a_maal'] !== null && $k['lag_a_maal'] > $k['lag_b_maal'];
@@ -556,7 +556,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                                     <?= $seier ? 'S' : ($tap ? 'T' : 'U') ?>
                                 </span>
                                 <?php else: ?>
-                                    <span style="color:var(--gra-400)">Ikke registrert</span>
+                                    <span style="color:var(--gra-400)"><?= h(t('ikke_registrert')) ?></span>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -569,14 +569,14 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 
         <!-- Scoringsliste -->
         <div class="kort">
-            <div class="kort__tittel">Toppscoreliste</div>
+            <div class="kort__tittel"><?= h(t('toppscoreliste')) ?></div>
             <?php if (empty($kamp_spillere)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">Ingen kampdata.</p>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_kampdata')) ?></p>
             <?php else: ?>
             <div class="tabell-wrapper" style="margin-top:0.75rem">
                 <table class="tabell tabell--kompakt">
                     <thead>
-                        <tr><th>#</th><th>Spiller</th><th>Kamper</th><th>Mål</th><th>Ast</th><th>P</th></tr>
+                        <tr><th>#</th><th><?= h(t('spiller')) ?></th><th><?= h(t('kamper')) ?></th><th><?= h(t('maal_header')) ?></th><th><?= h(t('ast_header')) ?></th><th><?= h(t('poeng_kort')) ?></th></tr>
                     </thead>
                     <tbody>
                         <?php foreach ($kamp_spillere as $i => $sp):
@@ -603,10 +603,10 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     <!-- Seier/tap per spiller -->
     <?php if (!empty($seiertap)): ?>
     <div class="kort">
-        <div class="kort__tittel">Seier/tap per spiller (basert på rekker)</div>
+        <div class="kort__tittel"><?= h(t('seier_tap_per_spiller')) ?></div>
         <div class="tabell-wrapper" style="margin-top:0.75rem">
             <table class="tabell tabell--kompakt">
-                <thead><tr><th>#</th><th>Spiller</th><th>Kamper</th><th>Seire</th><th>Uavgjort</th><th>Tap</th><th>%</th></tr></thead>
+                <thead><tr><th>#</th><th><?= h(t('spiller')) ?></th><th><?= h(t('kamper')) ?></th><th><?= h(t('seire')) ?></th><th><?= h(t('uavgjort')) ?></th><th><?= h(t('tap')) ?></th><th>%</th></tr></thead>
                 <tbody>
                     <?php $i = 0; foreach ($seiertap as $sp_id => $st):
                         // Finn spiller-info fra kamp_spillere-lista
@@ -649,42 +649,42 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     <div class="statistikk-rad" style="margin-bottom:1.5rem">
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= array_sum(array_column($besok_data, 'ant')) ?></span>
-            <span class="statistikk-kort__etikett">Sidevisninger (30 dager)</span>
+            <span class="statistikk-kort__etikett"><?= h(t('sidevisninger_30d')) ?></span>
         </div>
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= $ant_unike_brukere ?></span>
-            <span class="statistikk-kort__etikett">Unike brukere (30 dager)</span>
+            <span class="statistikk-kort__etikett"><?= h(t('unike_brukere_30d')) ?></span>
         </div>
         <div class="statistikk-kort">
             <span class="statistikk-kort__tall"><?= count($besok_data) ?></span>
-            <span class="statistikk-kort__etikett">Aktive dager (30 dager)</span>
+            <span class="statistikk-kort__etikett"><?= h(t('aktive_dager_30d')) ?></span>
         </div>
     </div>
 
     <?php if (empty($besok_data)): ?>
-        <div class="kort"><p style="color:var(--gra-500)">Ingen besøksdata ennå. Logging startet fra og med denne versjonen.</p></div>
+        <div class="kort"><p style="color:var(--gra-500)"><?= h(t('ingen_besok_data')) ?></p></div>
     <?php else: ?>
     <div style="margin-bottom:1.5rem">
         <div class="kort" style="margin-bottom:1.5rem">
-            <div class="kort__tittel">Sidevisninger per dag (siste 30 dager)</div>
+            <div class="kort__tittel"><?= h(t('sidevisninger_per_dag')) ?></div>
             <?php
             $besok_chart = array_map(fn($r) => ['label' => date('d.m', strtotime($r['dag'])), 'val' => $r['ant']], $besok_data);
             echo '<div style="margin-top:0.75rem">' . svg_bars($besok_chart, 'label', 'val', 140, 'var(--farge-primaer)') . '</div>';
             ?>
         </div>
         <div class="kort">
-            <div class="kort__tittel">Mest besøkte sider (30 dager)</div>
+            <div class="kort__tittel"><?= h(t('mest_besoke_sider')) ?></div>
             <?php if (empty($topp_sider)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem">Ingen data.</p>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_data')) ?></p>
             <?php else: ?>
             <div class="tabell-wrapper" style="margin-top:0.75rem">
                 <table class="tabell tabell--kompakt">
-                    <thead><tr><th>Side</th><th>Visninger</th></tr></thead>
+                    <thead><tr><th><?= h(t('side_header')) ?></th><th><?= h(t('visninger')) ?></th></tr></thead>
                     <tbody>
                         <?php $maks_side = max(array_column($topp_sider, 'ant')) ?: 1; ?>
                         <?php foreach ($topp_sider as $s): ?>
                         <tr>
-                            <td style="font-family:var(--font-mono);font-size:0.8rem"><?= h($s['rute'] ?: '(forside)') ?></td>
+                            <td style="font-family:var(--font-mono);font-size:0.8rem"><?= h($s['rute'] ?: t('forside_parentes')) ?></td>
                             <td>
                                 <div style="display:flex;align-items:center;gap:0.5rem">
                                     <div style="width:60px;background:var(--gra-100);border-radius:3px;height:10px;overflow:hidden">
@@ -713,16 +713,16 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         <div class="kort"><p style="color:var(--gra-500)">Ingen data.</p></div>
     <?php else: ?>
     <div class="kort">
-        <div class="kort__tittel">Bruk per lag – siste 30 dager</div>
+        <div class="kort__tittel"><?= h(t('bruk_per_lag_siste30')) ?></div>
         <div class="tabell-wrapper" style="margin-top:0.75rem">
             <table class="tabell">
                 <thead>
                     <tr>
-                        <th>Lag</th>
-                        <th>Spillere</th>
-                        <th>Treninger (30d)</th>
-                        <th>Sidevisn. (30d)</th>
-                        <th>Aktive brukere (7d)</th>
+                        <th><?= h(t('lag')) ?></th>
+                        <th><?= h(t('spillere')) ?></th>
+                        <th><?= h(t('treninger_30d_kort')) ?></th>
+                        <th><?= h(t('sidevisn_30d_kort')) ?></th>
+                        <th><?= h(t('aktive_brukere_7d')) ?></th>
                     </tr>
                 </thead>
                 <tbody>

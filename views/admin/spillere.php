@@ -6,12 +6,12 @@ $pdo = db();
 
 $pos_labels = [
     ''             => '–',
-    'keeper'       => 'Keeper',
-    'venstre_wing' => 'V-ving',
-    'senter'       => 'Senter',
-    'hoeyre_wing'  => 'H-ving',
-    'venstre_back' => 'V-back',
-    'hoeyre_back'  => 'H-back',
+    'keeper'       => t('pos_keeper'),
+    'venstre_wing' => t('pos_v_wing'),
+    'senter'       => t('pos_senter'),
+    'hoeyre_wing'  => t('pos_h_wing'),
+    'venstre_back' => t('pos_v_back'),
+    'hoeyre_back'  => t('pos_h_back'),
 ];
 
 $sorter_felt = in_array($_GET['sorter'] ?? '', ['etternavn', 'fornavn', 'nivaa', 'spillerstatus', 'posisjon1', 'draktnummer'])
@@ -70,7 +70,7 @@ $tilbake_qs = http_build_query(array_filter([
     'pos'      => $_GET['pos']      ?? '',
 ]));
 
-$sidetittel = 'Spillere';
+$sidetittel = t('spillere');
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="side-innhold side-innhold--bred">
@@ -78,11 +78,11 @@ require __DIR__ . '/../../includes/header.php';
         <?php require __DIR__ . '/sidemeny.php'; ?>
         <div>
             <div class="sidetopp">
-                <h1 class="sidetopp__tittel">Spillere (<?= count($spillere) ?>)</h1>
+                <h1 class="sidetopp__tittel"><?= h(t('spillere')) ?> (<?= count($spillere) ?>)</h1>
                 <div class="knapp-rad" style="margin-top:0">
-                    <a href="<?= url('admin/spillere/rediger') ?>" class="knapp knapp--primaer">+ Ny spiller</a>
-                    <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder">Importer</a>
-                    <a href="<?= url('admin/spillere/auto-passiv') ?>" class="knapp knapp--sekunder" title="Sett fraværende spillere til passiv">Auto-passiv</a>
+                    <a href="<?= url('admin/spillere/rediger') ?>" class="knapp knapp--primaer"><?= h(t('ny_spiller')) ?></a>
+                    <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder"><?= h(t('meny_importer')) ?></a>
+                    <a href="<?= url('admin/spillere/auto-passiv') ?>" class="knapp knapp--sekunder" title="<?= h(t('auto_passiv_tittel')) ?>"><?= h(t('auto_passiv')) ?></a>
                 </div>
             </div>
 
@@ -104,19 +104,19 @@ require __DIR__ . '/../../includes/header.php';
             }
             ?>
             <div style="margin-bottom:var(--gap-s)">
-                <input type="text" id="spiller-sok" placeholder="Søk på navn…"
+                <input type="text" id="spiller-sok" placeholder="<?= h(t('sok_paa_navn')) ?>"
                        style="width:100%;max-width:280px;padding:0.4rem 0.75rem;border:1px solid var(--gra-200);border-radius:var(--radius-s);font-size:0.875rem">
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:var(--gap-m);align-items:center">
-                <span style="font-size:0.8rem;color:var(--gra-500)">Status:</span>
-                <?php foreach (['' => 'Alle', 'lag' => 'Lag', 'gjest' => 'Gjest', 'lagledelse' => 'Lagledelse', 'passiv' => 'Passiv'] as $val => $lbl): ?>
+                <span style="font-size:0.8rem;color:var(--gra-500)"><?= h(t('spillerstatus')) ?>:</span>
+                <?php foreach (['' => t('alle'), 'lag' => t('lag'), 'gjest' => t('status_gjest'), 'lagledelse' => t('status_lagledelse'), 'passiv' => t('status_passiv')] as $val => $lbl): ?>
                     <a href="<?= filter_url('status', $val) ?>"
                        class="knapp knapp--liten <?= $filter_status === $val ? 'knapp--primaer' : 'knapp--sekunder' ?>">
                         <?= h($lbl) ?>
                     </a>
                 <?php endforeach; ?>
-                <span style="font-size:0.8rem;color:var(--gra-500);margin-left:0.5rem">Posisjon:</span>
-                <?php foreach (['' => 'Alle', 'keeper' => 'Keeper', 'venstre_wing' => 'V-ving', 'senter' => 'Senter', 'hoeyre_wing' => 'H-ving', 'venstre_back' => 'V-back', 'hoeyre_back' => 'H-back'] as $val => $lbl): ?>
+                <span style="font-size:0.8rem;color:var(--gra-500);margin-left:0.5rem"><?= h(t('posisjon')) ?>:</span>
+                <?php foreach (['' => t('alle'), 'keeper' => t('pos_keeper'), 'venstre_wing' => t('pos_v_wing'), 'senter' => t('pos_senter'), 'hoeyre_wing' => t('pos_h_wing'), 'venstre_back' => t('pos_v_back'), 'hoeyre_back' => t('pos_h_back')] as $val => $lbl): ?>
                     <a href="<?= filter_url('pos', $val) ?>"
                        class="knapp knapp--liten <?= $filter_posisjon === $val ? 'knapp--primaer' : 'knapp--sekunder' ?>">
                         <?= h($lbl) ?>
@@ -125,7 +125,7 @@ require __DIR__ . '/../../includes/header.php';
                 <span style="color:var(--gra-200);margin-left:0.25rem">|</span>
                 <a href="<?= filter_url('inaktive', $vis_inaktive ? '' : '1') ?>"
                    class="knapp knapp--liten <?= $vis_inaktive ? 'knapp--primaer' : 'knapp--sekunder' ?>">
-                    Vis inaktive
+                    <?= h(t('vis_inaktive')) ?>
                 </a>
             </div>
 
@@ -138,21 +138,21 @@ require __DIR__ . '/../../includes/header.php';
                                 return $akt_felt === $felt ? ($akt_ret === 'asc' ? ' ▲' : ' ▼') : '';
                             }
                             ?>
-                            <th><a href="<?= filter_url(['sorter'=>'etternavn','ret'=>$sorter_felt==='etternavn'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Navn<?= sort_pil('etternavn',$sorter_felt,$sorter_ret) ?></a></th>
-                            <th>Visningsnavn</th>
+                            <th><a href="<?= filter_url(['sorter'=>'etternavn','ret'=>$sorter_felt==='etternavn'&&$sorter_ret==='asc'?'desc':'asc']) ?>"><?= h(t('navn')) ?><?= sort_pil('etternavn',$sorter_felt,$sorter_ret) ?></a></th>
+                            <th><?= h(t('visningsnavn')) ?></th>
                             <th><a href="<?= filter_url(['sorter'=>'draktnummer','ret'=>$sorter_felt==='draktnummer'&&$sorter_ret==='asc'?'desc':'asc']) ?>">#<?= sort_pil('draktnummer',$sorter_felt,$sorter_ret) ?></a></th>
-                            <th><a href="<?= filter_url(['sorter'=>'posisjon1','ret'=>$sorter_felt==='posisjon1'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Posisjon<?= sort_pil('posisjon1',$sorter_felt,$sorter_ret) ?></a></th>
-                            <th><a href="<?= filter_url(['sorter'=>'nivaa','ret'=>$sorter_felt==='nivaa'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Nivå<?= sort_pil('nivaa',$sorter_felt,$sorter_ret) ?></a></th>
-                            <th><a href="<?= filter_url(['sorter'=>'spillerstatus','ret'=>$sorter_felt==='spillerstatus'&&$sorter_ret==='asc'?'desc':'asc']) ?>">Status<?= sort_pil('spillerstatus',$sorter_felt,$sorter_ret) ?></a></th>
-                            <th>Medspiller 1</th>
+                            <th><a href="<?= filter_url(['sorter'=>'posisjon1','ret'=>$sorter_felt==='posisjon1'&&$sorter_ret==='asc'?'desc':'asc']) ?>"><?= h(t('posisjon')) ?><?= sort_pil('posisjon1',$sorter_felt,$sorter_ret) ?></a></th>
+                            <th><a href="<?= filter_url(['sorter'=>'nivaa','ret'=>$sorter_felt==='nivaa'&&$sorter_ret==='asc'?'desc':'asc']) ?>"><?= h(t('nivaa')) ?><?= sort_pil('nivaa',$sorter_felt,$sorter_ret) ?></a></th>
+                            <th><a href="<?= filter_url(['sorter'=>'spillerstatus','ret'=>$sorter_felt==='spillerstatus'&&$sorter_ret==='asc'?'desc':'asc']) ?>"><?= h(t('spillerstatus')) ?><?= sort_pil('spillerstatus',$sorter_felt,$sorter_ret) ?></a></th>
+                            <th><?= h(t('medspiller_1')) ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($spillere)): ?>
                             <tr><td colspan="7" style="color:var(--gra-400);text-align:center;padding:2rem">
-                                Ingen spillere registrert ennå.
-                                <a href="<?= url('admin/import') ?>">Importer spillere</a> eller
-                                <a href="<?= url('admin/spillere/rediger') ?>">legg til manuelt</a>.
+                                <?= h(t('ingen_spillere')) ?>
+                                <a href="<?= url('admin/import') ?>"><?= h(t('importer_spillere')) ?></a> <?= h(t('eller')) ?>
+                                <a href="<?= url('admin/spillere/rediger') ?>"><?= h(t('legg_til_manuelt')) ?></a>.
                             </td></tr>
                         <?php endif; ?>
                         <?php foreach ($spillere as $s): ?>
@@ -165,7 +165,7 @@ require __DIR__ . '/../../includes/header.php';
                                         <?php endif; ?>
                                     </span>
                                     <?php if (!$s['aktiv']): ?>
-                                        <span class="merke merke--gra" style="font-size:0.65rem;vertical-align:middle">Inaktiv</span>
+                                        <span class="merke merke--gra" style="font-size:0.65rem;vertical-align:middle"><?= h(t('inaktiv')) ?></span>
                                     <?php endif; ?>
                                     <div class="spiller-actions">
                                         <form method="POST" action="<?= $hurtig_url ?>" style="display:inline">
@@ -174,11 +174,11 @@ require __DIR__ . '/../../includes/header.php';
                                             <input type="hidden" name="felt" value="aktiv">
                                             <input type="hidden" name="verdi" value="<?= $s['aktiv'] ? '0' : '1' ?>">
                                             <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
-                                            <button type="submit" class="spiller-toggle-aktiv" title="<?= $s['aktiv'] ? 'Deaktiver spiller' : 'Aktiver spiller' ?>">
-                                                <?= $s['aktiv'] ? 'deaktiver' : 'aktiver' ?>
+                                            <button type="submit" class="spiller-toggle-aktiv" title="<?= $s['aktiv'] ? h(t('deaktiver_spiller')) : h(t('aktiver_spiller')) ?>">
+                                                <?= $s['aktiv'] ? h(t('deaktiver')) : h(t('aktiver')) ?>
                                             </button>
                                         </form>
-                                        <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $s['id'] ?><?= $tilbake_qs ? '&tilbake=' . urlencode($tilbake_qs) : '' ?><?= $ids_param ? '&ids=' . urlencode($ids_param) : '' ?>" class="spiller-rediger-lenke">Rediger</a>
+                                        <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $s['id'] ?><?= $tilbake_qs ? '&tilbake=' . urlencode($tilbake_qs) : '' ?><?= $ids_param ? '&ids=' . urlencode($ids_param) : '' ?>" class="spiller-rediger-lenke"><?= h(t('rediger')) ?></a>
                                     </div>
                                 </td>
                                 <td>
@@ -248,10 +248,10 @@ require __DIR__ . '/../../includes/header.php';
                                         <input type="hidden" name="felt" value="spillerstatus">
                                         <input type="hidden" name="tilbake_qs" value="<?= h($tilbake_qs) ?>">
                                         <select name="verdi" onchange="this.form.submit()" class="hurtig-select hurtig-select--<?= h($s['spillerstatus']) ?>">
-                                            <option value="lag" <?= $s['spillerstatus']==='lag' ? 'selected' : '' ?>>Lag</option>
-                                            <option value="gjest" <?= $s['spillerstatus']==='gjest' ? 'selected' : '' ?>>Gjest</option>
-                                            <option value="lagledelse" <?= $s['spillerstatus']==='lagledelse' ? 'selected' : '' ?>>Lagledelse</option>
-                                            <option value="passiv" <?= $s['spillerstatus']==='passiv' ? 'selected' : '' ?>>Passiv</option>
+                                            <option value="lag" <?= $s['spillerstatus']==='lag' ? 'selected' : '' ?>><?= h(t('lag')) ?></option>
+                                            <option value="gjest" <?= $s['spillerstatus']==='gjest' ? 'selected' : '' ?>><?= h(t('status_gjest')) ?></option>
+                                            <option value="lagledelse" <?= $s['spillerstatus']==='lagledelse' ? 'selected' : '' ?>><?= h(t('status_lagledelse')) ?></option>
+                                            <option value="passiv" <?= $s['spillerstatus']==='passiv' ? 'selected' : '' ?>><?= h(t('status_passiv')) ?></option>
                                         </select>
                                     </form>
                                 </td>

@@ -31,7 +31,7 @@ $treninger = $pdo->prepare(
 $treninger->execute([$lag_id, $per_s, $offset]);
 $treninger = $treninger->fetchAll();
 
-$sidetittel = 'Treningsarkiv';
+$sidetittel = t('treningsarkiv');
 require __DIR__ . '/../../../includes/header.php';
 ?>
 <div class="side-innhold side-innhold--bred">
@@ -39,19 +39,19 @@ require __DIR__ . '/../../../includes/header.php';
         <?php require __DIR__ . '/../../../views/admin/sidemeny.php'; ?>
         <div>
     <div class="sidetopp">
-        <h1 class="sidetopp__tittel">Treningsarkiv (<?= $totalt ?>)</h1>
-        <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
+        <h1 class="sidetopp__tittel"><?= h(t('treningsarkiv')) ?> (<?= $totalt ?>)</h1>
+        <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer"><?= h(t('ny_trening_btn')) ?></a>
     </div>
 
     <div class="tabell-wrapper">
         <table class="tabell">
             <thead>
                 <tr>
-                    <th>Dato</th>
-                    <th>Tid</th>
-                    <th>Sted</th>
-                    <th>Deltakere</th>
-                    <th>Rekker</th>
+                    <th><?= h(t('dato')) ?></th>
+                    <th><?= h(t('starttid')) ?></th>
+                    <th><?= h(t('sted')) ?></th>
+                    <th><?= h(t('deltakere')) ?></th>
+                    <th><?= h(t('rekker_tittel')) ?></th>
                     <th></th>
                 </tr>
             </thead>
@@ -64,18 +64,18 @@ require __DIR__ . '/../../../includes/header.php';
                     <td><?= (int)$t['ant_deltakere'] ?></td>
                     <td>
                         <?php if ($t['ant_rekker'] > 0): ?>
-                            <span class="merke merke--ok">Ja</span>
+                            <span class="merke merke--ok"><?= h(t('ja')) ?></span>
                         <?php else: ?>
-                            <span class="merke merke--gra">Nei</span>
+                            <span class="merke merke--gra"><?= h(t('nei')) ?></span>
                         <?php endif; ?>
                     </td>
                     <td>
-                        <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">Åpne</a>
+                        <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten"><?= h(t('aapne')) ?></a>
                     </td>
                 </tr>
                 <?php endforeach; ?>
                 <?php if (empty($treninger)): ?>
-                    <tr><td colspan="6" style="text-align:center;color:var(--gra-400);padding:2rem">Ingen treninger registrert ennå.</td></tr>
+                    <tr><td colspan="6" style="text-align:center;color:var(--gra-400);padding:2rem"><?= h(t('ingen_treninger')) ?></td></tr>
                 <?php endif; ?>
             </tbody>
         </table>

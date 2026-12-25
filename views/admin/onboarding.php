@@ -27,62 +27,62 @@ $standard_sted_ok = (int)innstilling('standard_sted_id', '0') > 0;
 
 $steg = [
     [
-        'nr' => 1,
-        'tittel' => 'Legg til spillere',
+        'nr'     => 1,
+        'tittel' => t('onb_legg_til_spillere'),
         'ferdig' => $ant_spillere > 0,
-        'info' => $ant_spillere > 0 ? "$ant_spillere spillere registrert." : 'Ingen spillere registrert ennå.',
+        'info'   => $ant_spillere > 0 ? t('onb_spillere_ferdig', ['ant' => $ant_spillere]) : t('ingen_spillere'),
         'lenker' => [
-            ['url' => 'admin/import',   'tekst' => 'Importer fra Spond (xlsx/tekst)'],
-            ['url' => 'admin/spillere', 'tekst' => 'Se og rediger spillerliste'],
+            ['url' => 'admin/import',   'tekst' => t('onb_importer_spond')],
+            ['url' => 'admin/spillere', 'tekst' => t('onb_se_spillerliste')],
         ],
-        'hint' => 'Importer spillerlisten fra Spond (xlsx) eller lim inn navn. Legg til nivå (1–10) og posisjon for best mulig rekker.',
+        'hint'   => t('onb_spillere_hint'),
     ],
     [
-        'nr' => 2,
-        'tittel' => 'Legg til treningssted',
+        'nr'     => 2,
+        'tittel' => t('onb_legg_til_sted'),
         'ferdig' => $ant_steder > 0,
-        'info' => $ant_steder > 0 ? "$ant_steder sted(er) registrert." : 'Ingen steder registrert ennå.',
+        'info'   => $ant_steder > 0 ? t('onb_steder_ferdig', ['ant' => $ant_steder]) : t('onb_steder_tom'),
         'lenker' => [
-            ['url' => 'admin/steder', 'tekst' => 'Treningssteder'],
+            ['url' => 'admin/steder', 'tekst' => t('onb_steder_meny')],
         ],
-        'hint' => 'Legg til ishallen eller anlegget dere bruker. Sett den som standard så forhåndsvelges stedet ved nye treninger.',
+        'hint'   => t('onb_steder_hint'),
     ],
     [
-        'nr' => 3,
-        'tittel' => 'Sett standard treningssted',
+        'nr'     => 3,
+        'tittel' => t('onb_standard_sted'),
         'ferdig' => $standard_sted_ok,
-        'info' => $standard_sted_ok ? 'Standard sted er satt.' : 'Ingen standard satt ennå.',
+        'info'   => $standard_sted_ok ? t('onb_standard_ok') : t('onb_standard_tom'),
         'lenker' => $ant_steder > 0 ? [
-            ['url' => 'admin/steder', 'tekst' => 'Treningssteder – sett standard'],
+            ['url' => 'admin/steder', 'tekst' => t('onb_standard_meny')],
         ] : [],
-        'hint' => 'Klikk "Sett standard" på ditt vanligste treningssted. Det forhåndsvelges da automatisk ved nye treninger og kamper.',
+        'hint'   => t('onb_standard_hint'),
     ],
     [
-        'nr' => 4,
-        'tittel' => 'Opprett første trening',
+        'nr'     => 4,
+        'tittel' => t('onb_forste_trening'),
         'ferdig' => $ant_treninger > 0,
-        'info' => $ant_treninger > 0 ? "$ant_treninger trening(er) registrert." : 'Ingen treninger ennå.',
+        'info'   => $ant_treninger > 0 ? t('onb_treninger_ferdig', ['ant' => $ant_treninger]) : t('onb_treninger_tom'),
         'lenker' => [
-            ['url' => 'rekker/ny', 'tekst' => 'Ny trening'],
+            ['url' => 'rekker/ny', 'tekst' => t('onb_ny_trening_meny')],
         ],
-        'hint' => 'Opprett en trening med dato og sted. Lim inn deltakerlisten fra Spond direkte – spillerne matches automatisk.',
+        'hint'   => t('onb_treninger_hint'),
     ],
     [
-        'nr' => 5,
-        'tittel' => 'Sett opp rekker',
+        'nr'     => 5,
+        'tittel' => t('sett_opp_rekker'),
         'ferdig' => $ant_rekker > 0,
-        'info' => $ant_rekker > 0 ? 'Rekker er satt opp for minst én trening.' : 'Ingen lagrede rekker ennå.',
+        'info'   => $ant_rekker > 0 ? t('onb_rekker_ferdig') : t('onb_rekker_tom'),
         'lenker' => [
-            ['url' => 'rekker', 'tekst' => 'Treningsoversikt'],
+            ['url' => 'rekker', 'tekst' => t('onb_treningsoversikt')],
         ],
-        'hint' => 'Åpne en trening og klikk "Sett opp rekker". Rekker genereres automatisk – du kan justere ved å dra spillere mellom posisjoner.',
+        'hint'   => t('onb_rekker_hint'),
     ],
 ];
 
-$ant_ferdig = count(array_filter(array_column($steg, 'ferdig')));
+$ant_ferdig  = count(array_filter(array_column($steg, 'ferdig')));
 $alle_ferdig = $ant_ferdig === count($steg);
 
-$sidetittel = 'Kom i gang';
+$sidetittel = t('kom_i_gang');
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="side-innhold side-innhold--bred">
@@ -92,17 +92,17 @@ require __DIR__ . '/../../includes/header.php';
 
         <div>
             <div class="sidetopp">
-                <h1 class="sidetopp__tittel">Kom i gang</h1>
-                <span class="merke merke--gra"><?= $ant_ferdig ?>/<?= count($steg) ?> steg fullført</span>
+                <h1 class="sidetopp__tittel"><?= h(t('kom_i_gang')) ?></h1>
+                <span class="merke merke--gra"><?= h(t('steg_fullfort', ['ant' => $ant_ferdig, 'total' => count($steg)])) ?></span>
             </div>
 
             <?php if ($alle_ferdig): ?>
             <div class="melding melding--ok" style="margin-bottom:1.5rem">
-                Alt er satt opp. Laget er klart til bruk!
-                <a href="<?= url('rekker') ?>" style="margin-left:0.75rem" class="knapp knapp--sekunder knapp--liten">Åpne treninger</a>
+                <?= h(t('alt_satt_opp')) ?>
+                <a href="<?= url('rekker') ?>" style="margin-left:0.75rem" class="knapp knapp--sekunder knapp--liten"><?= h(t('apne_treninger')) ?></a>
             </div>
             <?php else: ?>
-            <p style="color:var(--gra-600);margin-bottom:1.5rem">Følg stegene nedenfor for å sette opp <strong><?= h($lag['navn'] ?? 'laget') ?></strong>.</p>
+            <p style="color:var(--gra-600);margin-bottom:1.5rem"><?= h(t('folg_stegene', ['lag' => $lag['navn'] ?? ''])) ?></p>
             <?php endif; ?>
 
             <?php foreach ($steg as $s): ?>
@@ -138,10 +138,10 @@ require __DIR__ . '/../../includes/header.php';
             <?php endforeach; ?>
 
             <div class="kort" style="margin-top:1.5rem;background:var(--gra-50)">
-                <div class="kort__tittel">Hjelp og veiledning</div>
+                <div class="kort__tittel"><?= h(t('hjelp_veiledning')) ?></div>
                 <div class="knapp-rad" style="margin-top:0.5rem">
-                    <a href="<?= url('admin/hjelp') ?>" class="knapp knapp--sekunder">Hjelp og dokumentasjon</a>
-                    <a href="<?= url('rekker/regler') ?>" class="knapp knapp--sekunder">Rekke-regler</a>
+                    <a href="<?= url('admin/hjelp') ?>" class="knapp knapp--sekunder"><?= h(t('hjelp_og_dok')) ?></a>
+                    <a href="<?= url('rekker/regler') ?>" class="knapp knapp--sekunder"><?= h(t('meny_rekke_regler')) ?></a>
                 </div>
             </div>
 

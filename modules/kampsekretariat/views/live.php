@@ -33,17 +33,22 @@ $alle_maal = $maal_stmt->fetchAll();
 $maal_hjemme = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'hjemme'));
 $maal_borte  = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'borte'));
 
-// Utvisninger
-$utv_stmt = $pdo->prepare(
-    "SELECT u.*, s.visningsnavn AS spiller_navn, ls.draktnummer
-     FROM kampsekretariat_utvisninger u
-     LEFT JOIN spillere s ON s.id = u.spiller_id
-     LEFT JOIN lag_spillere ls ON ls.spiller_id = u.spiller_id AND ls.lag_id = ?
-     WHERE u.kamp_id = ?
-     ORDER BY u.periode, u.tid_sek, u.id"
-);
-$utv_stmt->execute([$lag_id, $kamp_id]);
-$alle_utvisninger = $utv_stmt->fetchAll();
+// Utvisninger (try/catch i tilfelle tabellen ikke er migrert ennå)
+$alle_utvisninger = [];
+try {
+    $utv_stmt = $pdo->prepare(
+        "SELECT u.*, s.visningsnavn AS spiller_navn, ls.draktnummer
+         FROM kampsekretariat_utvisninger u
+         LEFT JOIN spillere s ON s.id = u.spiller_id
+         LEFT JOIN lag_spillere ls ON ls.spiller_id = u.spiller_id AND ls.lag_id = ?
+         WHERE u.kamp_id = ?
+         ORDER BY u.periode, u.tid_sek, u.id"
+    );
+    $utv_stmt->execute([$lag_id, $kamp_id]);
+    $alle_utvisninger = $utv_stmt->fetchAll();
+} catch (\Exception $e) {
+    // Tabellen finnes ikke ennå – kjør migrering.php
+}
 
 // Aktiv periode
 $per_stmt = $pdo->prepare(

@@ -56,17 +56,54 @@ $dato_vis      = $kamp['dato'] ? date('d.m.Y', strtotime($kamp['dato'])) : '';
 
 $er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
 
-// Utvisninger for denne kampen
-$utv_stmt = $pdo->prepare(
-    "SELECT u.*, s.visningsnavn AS spiller_navn, ls.draktnummer
-     FROM kampsekretariat_utvisninger u
-     LEFT JOIN spillere s ON s.id = u.spiller_id
-     LEFT JOIN lag_spillere ls ON ls.spiller_id = u.spiller_id AND ls.lag_id = ?
-     WHERE u.kamp_id = ?
-     ORDER BY u.periode, u.tid_sek, u.id"
-);
-$utv_stmt->execute([$lag_id, $kamp_id]);
-$alle_utvisninger = $utv_stmt->fetchAll();
+// Utvisninger (try/catch i tilfelle tabellen ikke er migrert ennå)
+$alle_utvisninger = [];
+try {
+    $utv_stmt = $pdo->prepare(
+        "SELECT u.*, s.visningsnavn AS spiller_navn, ls.draktnummer
+         FROM kampsekretariat_utvisninger u
+         LEFT JOIN spillere s ON s.id = u.spiller_id
+         LEFT JOIN lag_spillere ls ON ls.spiller_id = u.spiller_id AND ls.lag_id = ?
+         WHERE u.kamp_id = ?
+         ORDER BY u.periode, u.tid_sek, u.id"
+    );
+    $utv_stmt->execute([$lag_id, $kamp_id]);
+    $alle_utvisninger = $utv_stmt->fetchAll();
+} catch (\Exception $e) {
+    // Tabellen finnes ikke ennå – kjør migrering.php
+}
+
+function utv_etikett_pub(string $type, int $min): string {
+    return match($type) {
+        'match'      => 'Match',
+        'dobbel_3_9' => '3+9',
+        'tilpasss'   => $min . ' min',
+        default      => $type . ' min',
+    };
+}
+
+function utv_klokke_pub(array $u, int $forloept): string {
+    $nr   = $u['draktnummer'] ? '#' . $u['draktnummer'] : '';
+    $navn = $u['spiller_navn'] ?? '';
+    $visn = trim("$nr $navn") ?: 'Ukjent';
+    $etikett = utv_etikett_pub($u['varighet_type'], (int)$u['varighet_min']);
+    if ($u['varighet_type'] === 'match') {
+        $tid    = 'Match';
+        $ferdig = false;
+    } else {
+        $remaining = (int)$u['varighet_min'] * 60 - max(0, $forloept - (int)$u['tid_sek']);
+        $ferdig    = $remaining <= 0;
+        $tid       = $ferdig
+            ? 'Inn'
+            : sprintf('%02d:%02d', intdiv(max(0, $remaining), 60), max(0, $remaining) % 60);
+    }
+    $klass = $ferdig ? ' pub-utv-ferdig' : '';
+    return '<div class="pub-utv-klokke' . $klass . '">'
+        . '<span class="pub-utv-spiller">' . h($visn) . '</span>'
+        . '<span class="pub-utv-tid">' . $tid . '</span>'
+        . '<span class="pub-utv-type">' . h($etikett) . '</span>'
+        . '</div>';
+}
 ?>
 <!DOCTYPE html>
 <html lang="nb">
@@ -163,28 +200,6 @@ $alle_utvisninger = $utv_stmt->fetchAll();
     $utv_hjemme = array_filter($alle_utvisninger, fn($u) => $u['lag'] === 'hjemme' && (int)$u['periode'] === $periode_nr);
     $utv_borte  = array_filter($alle_utvisninger, fn($u) => $u['lag'] === 'borte'  && (int)$u['periode'] === $periode_nr);
     if ($utv_hjemme || $utv_borte):
-    function utv_etikett_pub(string $type, int $min): string {
-        return match($type) {
-            'match'      => 'Match',
-            'dobbel_3_9' => '3+9',
-            'tilpasss'   => $min . ' min',
-            default      => $type . ' min',
-        };
-    }
-    function utv_klokke_pub(array $u, int $forloept): string {
-        $navn = $u['draktnummer'] ? '#'.$u['draktnummer'] : ($u['spiller_navn'] ?? '');
-        $etikett = utv_etikett_pub($u['varighet_type'], (int)$u['varighet_min']);
-        if ($u['varighet_type'] === 'match') {
-            $tid = 'Match';
-            $ferdig = false;
-        } else {
-            $remaining = (int)$u['varighet_min'] * 60 - max(0, $forloept - (int)$u['tid_sek']);
-            $ferdig = $remaining <= 0;
-            $tid = $ferdig ? 'Inn' : sprintf('%02d:%02d', intdiv(max(0,$remaining),60), max(0,$remaining)%60);
-        }
-        $klass = $ferdig ? ' pub-utv-ferdig' : '';
-        return "<div class=\"pub-utv-klokke{$klass}\"><span class=\"pub-utv-spiller\">" . h($navn ?: 'Ukjent') . "</span><span class=\"pub-utv-tid\">{$tid}</span><span class=\"pub-utv-type\">{$etikett}</span></div>";
-    }
     ?>
     <div class="pub-kort" style="padding-bottom:0.5rem">
         <div class="pub-utv-rad">

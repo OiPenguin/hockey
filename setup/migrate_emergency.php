@@ -419,6 +419,22 @@ if ($db_versjon < 160) {
     echo "Migrering 1.6.0 ferdig.\n";
 }
 
+// --- Migrering 1.8.5 (versjon 185) ---
+if ($db_versjon < 185) {
+    if (!$kolonne_finnes('brukere', 'velkommen_vist')) {
+        $run('brukere.velkommen_vist', 'ALTER TABLE brukere ADD COLUMN velkommen_vist INTEGER NOT NULL DEFAULT 1');
+    } else {
+        $kjort[] = 'brukere.velkommen_vist finnes allerede';
+    }
+    $lag_rs = $db->query('SELECT id FROM lag WHERE aktiv = 1');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR IGNORE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'modul_spond', '1')");
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '185')");
+    }
+    $db_versjon = 185;
+    echo "Migrering 1.8.5 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

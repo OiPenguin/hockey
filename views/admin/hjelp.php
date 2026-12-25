@@ -4,13 +4,14 @@ krev_rolle(2);
 
 $seksjon = $_GET['s'] ?? 'oversikt';
 $seksjoner = [
-    'oversikt'    => 'Oversikt',
-    'spillere'    => 'Spillere',
-    'treninger'   => 'Treninger og rekker',
-    'kamper'      => 'Kamper',
-    'spond'       => 'Spond-integrasjon',
-    'innstilling' => 'Innstillinger',
-    'systeminfo'  => 'Systeminformasjon',
+    'oversikt'     => 'Oversikt',
+    'spillere'     => 'Spillere',
+    'treninger'    => 'Treninger og rekker',
+    'kamper'       => 'Kamper',
+    'spond'        => 'Spond-integrasjon',
+    'innstilling'  => 'Innstillinger',
+    'oversettelse' => 'Oversettelse',
+    'systeminfo'   => 'Systeminformasjon',
     'endringslogg' => 'Endringslogg',
 ];
 
@@ -403,6 +404,67 @@ require __DIR__ . '/../../includes/header.php';
                         </div>
                     </div>
                     <?php endif; ?>
+
+                <?php elseif ($seksjon === 'oversettelse'): ?>
+
+                    <div class="kort">
+                        <div class="kort__tittel">Slik fungerer oversettelsessystemet</div>
+                        <p>Alle tekster i appen hentes via funksjonen <code>t('nøkkel')</code>. Tekstene er definert i to språkfiler:</p>
+                        <table class="tabell tabell--kompakt" style="margin-top:0.75rem">
+                            <thead><tr><th>Fil</th><th>Språk</th><th>Rolle</th></tr></thead>
+                            <tbody>
+                                <tr><td><code>lang/nb.php</code></td><td>Norsk bokmål</td><td>Kilde – alltid komplett</td></tr>
+                                <tr><td><code>lang/en.php</code></td><td>Engelsk</td><td>Oversettelse – alle nøkler skal finnes</td></tr>
+                            </tbody>
+                        </table>
+                        <p style="margin-top:0.75rem;font-size:0.9rem">Hvert språk er en PHP-fil som returnerer et nøkkel/verdi-array.
+                        Brukere velger språk fra <a href="<?= url('min-profil') ?>">Min profil</a>. Admin kan sette standardspråk for laget i Innstillinger.</p>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Nøkkelformat og parametere</div>
+                        <p style="font-size:0.9rem">Nøkler er <code>snake_case</code>. Parametre skrives som <code>{nøkkelnavn}</code> i strengen:</p>
+                        <pre style="background:var(--gra-50);border:1px solid var(--gra-200);border-radius:6px;padding:0.75rem;font-size:0.82rem;margin-top:0.75rem;overflow-x:auto">'lagre'               =&gt; 'Lagre',
+'spiller_ikke_funnet' =&gt; 'Spilleren ble ikke funnet',
+'kampstat_basert_paa' =&gt; 'Basert på {ant} avsluttede kamper',</pre>
+                        <p style="font-size:0.9rem;margin-top:0.75rem">Kallet <code>t('kampstat_basert_paa', ['ant' =&gt; 5])</code> gir: <em>«Basert på 5 avsluttede kamper»</em></p>
+                        <p style="font-size:0.9rem;margin-top:0.5rem"><strong>Viktig:</strong> Endre kun verdiene – aldri nøklene. Alle nøkler fra <code>nb.php</code> må finnes i oversettelsen. Mangler en nøkkel, faller appen tilbake til norsk for den strengen.</p>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Legge til et nytt språk – steg for steg</div>
+                        <div style="display:flex;flex-direction:column;gap:1rem;margin-top:0.75rem">
+                            <?php foreach ([
+                                ['Fork repoet på GitHub', 'Gå til github.com/OiPenguin/hockey og klikk «Fork».', null],
+                                ['Kopier en eksisterende språkfil', 'Kopier <code>lang/en.php</code> til <code>lang/XX.php</code> der XX er ISO 639-1-koden (f.eks. <code>sv</code> for svensk).', null],
+                                ['Oversett alle strenger', 'Endre kun tekstene (høyresiden av =&gt;). Ikke endre nøklene (venstresiden), ikke fjern PHP-strukturen.', null],
+                                ['Legg til språket i koden', 'Legg til XX i <code>aktiv_spraak()</code> i <code>includes/funksjoner.php</code> og i dropdown-listen i <code>views/min-profil.php</code>.', null],
+                                ['Test syntaksen', 'Kjør <code>php -l lang/XX.php</code> i terminalen. Kontroller også at alle nøkler fra nb.php er med.', null],
+                                ['Send inn pull request', 'Push til din fork og åpne en pull request mot <code>main</code> på GitHub.', null],
+                            ] as $i => $st): ?>
+                            <div style="display:flex;gap:0.75rem;padding:0.75rem;background:var(--gra-50);border-radius:6px">
+                                <div style="width:28px;height:28px;border-radius:50%;background:var(--farge-primaer);color:#fff;font-size:0.85rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:0.1rem"><?= $i + 1 ?></div>
+                                <div style="flex:1">
+                                    <strong style="display:block;margin-bottom:0.2rem"><?= h($st[0]) ?></strong>
+                                    <span style="font-size:0.875rem;color:var(--gra-600)"><?= $st[1] ?></span>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <div style="margin-top:1rem">
+                            <a href="https://github.com/OiPenguin/hockey" target="_blank" rel="noopener" class="knapp knapp--sekunder">Se repoet på GitHub</a>
+                        </div>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Last ned språkfiler</div>
+                        <p style="font-size:0.9rem">Bruk disse som utgangspunkt for en ny oversettelse:</p>
+                        <div class="knapp-rad" style="margin-top:0.75rem">
+                            <a href="https://raw.githubusercontent.com/OiPenguin/hockey/main/lang/nb.php" target="_blank" rel="noopener" class="knapp knapp--sekunder">nb.php (norsk)</a>
+                            <a href="https://raw.githubusercontent.com/OiPenguin/hockey/main/lang/en.php" target="_blank" rel="noopener" class="knapp knapp--sekunder">en.php (engelsk)</a>
+                        </div>
+                        <p style="font-size:0.85rem;color:var(--gra-500);margin-top:0.75rem">På Ubuntu: åpne filene i <strong>Gedit</strong>, <strong>VS Code</strong> eller en hvilken som helst teksteditor. Lagre med UTF-8-koding.</p>
+                    </div>
 
                 <?php elseif ($seksjon === 'endringslogg'): ?>
 

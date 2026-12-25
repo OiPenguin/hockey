@@ -102,6 +102,13 @@ $er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
     .pub-scoreboard-link { display: block; text-align: center; margin-top: 0.5rem; font-size: 0.8rem; color: #888; text-decoration: none; }
     .pub-scoreboard-link:hover { color: #555; }
     .pub-tom { color: #bbb; font-size: 0.9rem; }
+    .wakelock-rad { display: flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.5rem 0; font-size: 0.82rem; color: #888; }
+    .wakelock-toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .wakelock-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .wakelock-spor { position: absolute; cursor: pointer; inset: 0; background: #ccc; border-radius: 22px; transition: background 0.2s; }
+    .wakelock-spor:before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: transform 0.2s; }
+    .wakelock-toggle input:checked + .wakelock-spor { background: #2ecc71; }
+    .wakelock-toggle input:checked + .wakelock-spor:before { transform: translateX(18px); }
     </style>
 </head>
 <body>
@@ -167,6 +174,13 @@ $er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
     </a>
 
     <?php if (!$er_avsluttet): ?>
+    <div class="wakelock-rad" id="wakelock-rad">
+        <label class="wakelock-toggle">
+            <input type="checkbox" id="wakelock-cb">
+            <span class="wakelock-spor"></span>
+        </label>
+        <span>Behold skjermen på under kampen</span>
+    </div>
     <p class="pub-auto">Siden oppdateres automatisk hvert 20. sekund</p>
     <?php endif; ?>
 </div>
@@ -193,6 +207,27 @@ if (ER_AKTIV) {
         visTid();
     }, 500);
 }
+
+(function () {
+    const rad = document.getElementById('wakelock-rad');
+    if (!rad || !('wakeLock' in navigator)) { if (rad) rad.style.display = 'none'; return; }
+    const cb = document.getElementById('wakelock-cb');
+    let wakeLock = null;
+    async function aktiverWakeLock() {
+        try { wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
+    }
+    function deaktiverWakeLock() {
+        if (wakeLock) { wakeLock.release(); wakeLock = null; }
+    }
+    cb.addEventListener('change', () => {
+        if (cb.checked) { aktiverWakeLock(); localStorage.setItem('hockey_wakelock', '1'); }
+        else { deaktiverWakeLock(); localStorage.removeItem('hockey_wakelock'); }
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && cb.checked) aktiverWakeLock();
+    });
+    if (localStorage.getItem('hockey_wakelock') === '1') { cb.checked = true; aktiverWakeLock(); }
+})();
 </script>
 </body>
 </html>

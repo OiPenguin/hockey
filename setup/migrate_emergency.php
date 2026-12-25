@@ -435,6 +435,21 @@ if ($db_versjon < 185) {
     echo "Migrering 1.8.5 ferdig.\n";
 }
 
+// --- Migrering 1.8.7 (versjon 187) ---
+if ($db_versjon < 187) {
+    if (!$kolonne_finnes('kampsekretariat_utvisninger', 'grunn')) {
+        $run('kampsekretariat_utvisninger.grunn', "ALTER TABLE kampsekretariat_utvisninger ADD COLUMN grunn TEXT NOT NULL DEFAULT ''");
+    } else {
+        $kjort[] = 'kampsekretariat_utvisninger.grunn finnes allerede';
+    }
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '187')");
+    }
+    $db_versjon = 187;
+    echo "Migrering 1.8.7 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

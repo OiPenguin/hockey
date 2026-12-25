@@ -55,6 +55,18 @@ $farge_primaer = innstilling('farge_primaer', '#1a5276');
 $dato_vis      = $kamp['dato'] ? date('d.m.Y', strtotime($kamp['dato'])) : '';
 
 $er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
+
+// Utvisninger for denne kampen
+$utv_stmt = $pdo->prepare(
+    "SELECT u.*, s.visningsnavn AS spiller_navn, ls.draktnummer
+     FROM kampsekretariat_utvisninger u
+     LEFT JOIN spillere s ON s.id = u.spiller_id
+     LEFT JOIN lag_spillere ls ON ls.spiller_id = u.spiller_id AND ls.lag_id = ?
+     WHERE u.kamp_id = ?
+     ORDER BY u.periode, u.tid_sek, u.id"
+);
+$utv_stmt->execute([$lag_id, $kamp_id]);
+$alle_utvisninger = $utv_stmt->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="nb">
@@ -109,6 +121,17 @@ $er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
     .wakelock-spor:before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: transform 0.2s; }
     .wakelock-toggle input:checked + .wakelock-spor { background: #2ecc71; }
     .wakelock-toggle input:checked + .wakelock-spor:before { transform: translateX(18px); }
+    .pub-fs-knapp { position: fixed; bottom: 0.75rem; right: 0.75rem; background: rgba(0,0,0,0.12); border: 1px solid rgba(0,0,0,0.15); color: #666; padding: 0.35rem 0.65rem; border-radius: 5px; font-size: 0.75rem; cursor: pointer; touch-action: manipulation; }
+    .pub-fs-knapp:hover { background: rgba(0,0,0,0.2); color: #333; }
+    .pub-utv-rad { display: flex; justify-content: space-between; gap: 0.5rem; }
+    .pub-utv-kolonne { flex: 1; display: flex; flex-direction: column; gap: 0.3rem; }
+    .pub-utv-kolonne--borte { align-items: flex-end; }
+    .pub-utv-klokke { background: #fff0f0; border: 1px solid #f5c6c6; border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 0.82rem; display: flex; align-items: center; gap: 0.5rem; }
+    .pub-utv-spiller { font-weight: 600; color: #c0392b; }
+    .pub-utv-tid { font-variant-numeric: tabular-nums; color: #c0392b; font-weight: 700; min-width: 36px; }
+    .pub-utv-type { color: #aaa; font-size: 0.72rem; }
+    .pub-utv-ferdig { background: #f0fff4; border-color: #a8e6b8; }
+    .pub-utv-ferdig .pub-utv-spiller, .pub-utv-ferdig .pub-utv-tid { color: #27ae60; }
     </style>
 </head>
 <body>
@@ -136,6 +159,49 @@ $er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
 </div>
 
 <div class="pub-innhold">
+    <?php
+    $utv_hjemme = array_filter($alle_utvisninger, fn($u) => $u['lag'] === 'hjemme' && (int)$u['periode'] === $periode_nr);
+    $utv_borte  = array_filter($alle_utvisninger, fn($u) => $u['lag'] === 'borte'  && (int)$u['periode'] === $periode_nr);
+    if ($utv_hjemme || $utv_borte):
+    function utv_etikett_pub(string $type, int $min): string {
+        return match($type) {
+            'match'      => 'Match',
+            'dobbel_3_9' => '3+9',
+            'tilpasss'   => $min . ' min',
+            default      => $type . ' min',
+        };
+    }
+    function utv_klokke_pub(array $u, int $forloept): string {
+        $navn = $u['draktnummer'] ? '#'.$u['draktnummer'] : ($u['spiller_navn'] ?? '');
+        $etikett = utv_etikett_pub($u['varighet_type'], (int)$u['varighet_min']);
+        if ($u['varighet_type'] === 'match') {
+            $tid = 'Match';
+            $ferdig = false;
+        } else {
+            $remaining = (int)$u['varighet_min'] * 60 - max(0, $forloept - (int)$u['tid_sek']);
+            $ferdig = $remaining <= 0;
+            $tid = $ferdig ? 'Inn' : sprintf('%02d:%02d', intdiv(max(0,$remaining),60), max(0,$remaining)%60);
+        }
+        $klass = $ferdig ? ' pub-utv-ferdig' : '';
+        return "<div class=\"pub-utv-klokke{$klass}\"><span class=\"pub-utv-spiller\">" . h($navn ?: 'Ukjent') . "</span><span class=\"pub-utv-tid\">{$tid}</span><span class=\"pub-utv-type\">{$etikett}</span></div>";
+    }
+    ?>
+    <div class="pub-kort" style="padding-bottom:0.5rem">
+        <div class="pub-utv-rad">
+            <div class="pub-utv-kolonne">
+                <div style="font-size:0.72rem;color:#aaa;margin-bottom:0.2rem"><?= h($hjemme_navn) ?></div>
+                <?php foreach ($utv_hjemme as $u): echo utv_klokke_pub($u, $forloept_sek); endforeach; ?>
+                <?php if (!$utv_hjemme): ?><div style="font-size:0.8rem;color:#ccc">–</div><?php endif; ?>
+            </div>
+            <div class="pub-utv-kolonne pub-utv-kolonne--borte">
+                <div style="font-size:0.72rem;color:#aaa;margin-bottom:0.2rem;text-align:right"><?= h($borte_navn) ?></div>
+                <?php foreach ($utv_borte as $u): echo utv_klokke_pub($u, $forloept_sek); endforeach; ?>
+                <?php if (!$utv_borte): ?><div style="font-size:0.8rem;color:#ccc;text-align:right">–</div><?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <div class="pub-kort">
         <div class="pub-kort__tittel">Mållogg</div>
         <?php if ($alle_maal): ?>
@@ -185,6 +251,8 @@ $er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
     <?php endif; ?>
 </div>
 
+<button class="pub-fs-knapp" onclick="toggleFs()">⛶ Fullskjerm</button>
+
 <script>
 const PERIODE_MIN = <?= (int)$kamp['periode_min'] ?>;
 const ER_AKTIV    = <?= $periode_aktiv ? 'true' : 'false' ?>;
@@ -228,6 +296,14 @@ if (ER_AKTIV) {
     });
     if (localStorage.getItem('hockey_wakelock') === '1') { cb.checked = true; aktiverWakeLock(); }
 })();
+
+function toggleFs() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+        document.exitFullscreen();
+    }
+}
 </script>
 </body>
 </html>

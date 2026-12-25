@@ -294,15 +294,16 @@ require __DIR__ . '/../../includes/header.php';
 }
 .spiller-toggle-aktiv {
     background: none;
-    border: none;
-    padding: 0;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    padding: 0.1rem 0.4rem;
     font-size: 0.65rem;
-    color: var(--gra-300);
+    color: var(--gra-500);
     cursor: pointer;
-    text-decoration: underline;
     vertical-align: middle;
 }
-.spiller-toggle-aktiv:hover { color: var(--gra-600); }
+.spiller-toggle-aktiv:hover { color: var(--farge-primaer); border-color: var(--farge-primaer); }
+.rad--inaktiv .spiller-toggle-aktiv { color: var(--farge-primaer); border-color: var(--farge-primaer); font-weight: 600; }
 .spiller-actions { display:flex; align-items:center; gap:0.5rem; margin-top:0.2rem; }
 .spiller-rediger-lenke {
     display:inline-block;
@@ -316,7 +317,9 @@ require __DIR__ . '/../../includes/header.php';
     white-space:nowrap;
 }
 .spiller-rediger-lenke:hover { background:var(--farge-primaer); color:#fff; text-decoration:none; }
-.rad--inaktiv td { opacity: 0.55; }
+.rad--inaktiv td { color: var(--gra-400, #aaa); }
+.rad--inaktiv td select, .rad--inaktiv td input { opacity: 0.5; }
+.rad--inaktiv .nivaa-stolper__stav--aktiv { opacity: 0.4; }
 .tabell td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
 </style>
 <script>

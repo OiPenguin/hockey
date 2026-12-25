@@ -9,6 +9,20 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.8.1 (25.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: utvisningsregistrering med nedtellingsklokke synkronisert med kampklokke</li>
+            <li>Kampsekretariat: lagnavn vises i live-visning (inkl. rekke-lagnavn for treningskamper)</li>
+            <li>Kampsekretariat: fullskjerm-knapp i live-admin og live-pub</li>
+            <li>Kampsekretariat: Del kamp-lenker flyttes til under mållogg</li>
+            <li>Kampsekretariat: scorer-tekst i mållogg gjort større</li>
+            <li>Kampsekretariat: resultavtavle bruker lag-navn (ikke sitenavn), sitenavn som diskret vannmerke</li>
+            <li>Kampsekretariat: utvisninger vises i live-pub med nedtellingsklokke</li>
+            <li>Spillerliste: «aktiver»-knapp for inaktive spillere er nå tydeligere visuelt</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.8.0 (25.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kampsekretariat: «Behold skjermen på»-toggle i admin live-visning (Wake Lock)</li>

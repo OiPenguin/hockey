@@ -452,6 +452,25 @@ $migreringer = [
             }
         }
     ],
+    '1.8.1' => [
+        'Kampsekretariat: utvisningsregistrering med nedtellingsklokke',
+        function(HockeyDb $pdo): void {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS kampsekretariat_utvisninger (
+                    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                    kamp_id       INTEGER NOT NULL REFERENCES kampsekretariat_kamper(id) ON DELETE CASCADE,
+                    spiller_id    INTEGER REFERENCES spillere(id) ON DELETE SET NULL,
+                    lag           TEXT    NOT NULL CHECK(lag IN ('hjemme','borte')),
+                    periode       INTEGER NOT NULL DEFAULT 1,
+                    tid_sek       INTEGER NOT NULL DEFAULT 0,
+                    varighet_type TEXT    NOT NULL DEFAULT '2',
+                    varighet_min  INTEGER NOT NULL DEFAULT 2,
+                    opprettet     TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+                )
+            ");
+            $pdo->exec("CREATE INDEX IF NOT EXISTS idx_utv_kamp ON kampsekretariat_utvisninger(kamp_id)");
+        }
+    ],
 ];
 
 $pdo = db();

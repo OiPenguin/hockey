@@ -33,6 +33,18 @@ $alle_maal = $maal_stmt->fetchAll();
 $maal_hjemme = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'hjemme'));
 $maal_borte  = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'borte'));
 
+// Utvisninger
+$utv_stmt = $pdo->prepare(
+    "SELECT u.*, s.visningsnavn AS spiller_navn, ls.draktnummer
+     FROM kampsekretariat_utvisninger u
+     LEFT JOIN spillere s ON s.id = u.spiller_id
+     LEFT JOIN lag_spillere ls ON ls.spiller_id = u.spiller_id AND ls.lag_id = ?
+     WHERE u.kamp_id = ?
+     ORDER BY u.periode, u.tid_sek, u.id"
+);
+$utv_stmt->execute([$lag_id, $kamp_id]);
+$alle_utvisninger = $utv_stmt->fetchAll();
+
 // Aktiv periode
 $per_stmt = $pdo->prepare(
     'SELECT * FROM kampsekretariat_perioder WHERE kamp_id = ? ORDER BY periode DESC LIMIT 1'
@@ -68,7 +80,8 @@ $spillere_hjemme  = $spillerliste;
 $spillere_borte   = [];
 
 $er_avsluttet = $kamp['status'] === 'avsluttet';
-$lag_navn     = innstilling('sitenavn', 'Hjemmelaget');
+$lag_obj      = aktiv_lag();
+$lag_navn     = $lag_obj['navn'] ?? innstilling('sitenavn', 'Hjemmelaget');
 $motstander   = $kamp['motstander'] ?: 'Intern';
 $hjemme_navn  = $kamp['hjemme'] ? $lag_navn : $motstander;
 $borte_navn   = $kamp['hjemme'] ? $motstander : $lag_navn;
@@ -100,7 +113,6 @@ if ($kamp['trening_id']) {
 
         if (isset($lag_navn_map[1])) $hjemme_navn = $lag_navn_map[1];
         if (isset($lag_navn_map[2])) $borte_navn  = $lag_navn_map[2];
-        // $er_intern settes kun fra motstander-sjekken, ikke overstyr til false her
     }
 }
 
@@ -113,6 +125,16 @@ if (!($kamp['deling_token'] ?? '')) {
 }
 $pub_url = url('kampsekretariat/live-pub') . '?t=' . urlencode($kamp['deling_token']);
 $sb_url  = url('kampsekretariat/scoreboard') . '?t=' . urlencode($kamp['deling_token']);
+
+// Utvisningslogg-hjelpefunksjoner
+function utv_etikett(string $type, int $min): string {
+    return match($type) {
+        'match'      => 'Matchstraff',
+        'dobbel_3_9' => 'Dobbeltstraff 3+9',
+        'tilpasss'   => $min . ' min',
+        default      => $type . ' min',
+    };
+}
 
 $sidetittel = t('ks_tittel') . ' — ' . ($er_intern ? "$hjemme_navn vs $borte_navn" : $motstander);
 require __DIR__ . '/../../../includes/header.php';
@@ -131,15 +153,16 @@ require __DIR__ . '/../../../includes/header.php';
     background: var(--farge-primaer, #1a5276);
     color: #fff;
     border-radius: var(--radius-m, 8px);
-    padding: 1.5rem 1rem 1rem;
+    padding: 1.25rem 1rem 1rem;
     text-align: center;
+    position: relative;
 }
 .ks-scoreboard__lag {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.4rem;
 }
 .ks-scoreboard__navn {
     font-size: 0.9rem;
@@ -168,6 +191,71 @@ require __DIR__ . '/../../../includes/header.php';
     margin-top: 0.25rem;
     letter-spacing: 0.04em;
 }
+/* Utvisningsklokker i scoreboard */
+.ks-utv-rad {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin: 0.4rem 0 0;
+    min-height: 1.2rem;
+}
+.ks-utv-kolonne {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: flex-start;
+}
+.ks-utv-kolonne--borte { align-items: flex-end; }
+.ks-utv-klokke {
+    background: rgba(231,76,60,0.3);
+    border: 1px solid rgba(231,76,60,0.5);
+    border-radius: 4px;
+    padding: 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 100%;
+}
+.ks-utv-klokke.utv-ferdig {
+    background: rgba(46,204,113,0.35);
+    border-color: rgba(46,204,113,0.6);
+}
+.utv-tid {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 0.85rem;
+    min-width: 32px;
+}
+.utv-spiller { opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80px; }
+.utv-slett-sb {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.6);
+    cursor: pointer;
+    font-size: 0.7rem;
+    padding: 0;
+    line-height: 1;
+    touch-action: manipulation;
+}
+.utv-slett-sb:hover { color: #fff; }
+/* Fullskjerm-knapp */
+.ks-fs-knapp {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: rgba(255,255,255,0.7);
+    border-radius: 4px;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.72rem;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.ks-fs-knapp:hover { background: rgba(255,255,255,0.25); color: #fff; }
 .ks-maal-knapper {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -186,6 +274,24 @@ require __DIR__ . '/../../../includes/header.php';
 .ks-maal-knapp:active { opacity: 0.75; }
 .ks-maal-knapp--hjemme { background: var(--farge-primaer, #1a5276); color: #fff; }
 .ks-maal-knapp--borte  { background: var(--farge-primaer, #1a5276); color: #fff; }
+.ks-utv-knapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap-s);
+}
+.ks-utv-knapp {
+    padding: 0.75rem 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: 2px solid #c0392b;
+    border-radius: var(--radius-m, 8px);
+    cursor: pointer;
+    touch-action: manipulation;
+    background: none;
+    color: #c0392b;
+    transition: background 0.1s, color 0.1s;
+}
+.ks-utv-knapp:hover, .ks-utv-knapp:active { background: #c0392b; color: #fff; }
 .ks-kontroller {
     display: flex;
     gap: var(--gap-s);
@@ -199,7 +305,7 @@ require __DIR__ . '/../../../includes/header.php';
     gap: 0.5rem;
     padding: 0.4rem 0;
     border-bottom: 1px solid var(--gra-100);
-    font-size: 0.9rem;
+    font-size: 0.95rem;
 }
 .ks-maal-liste li:last-child { border-bottom: none; }
 .ks-maal-tid {
@@ -214,6 +320,27 @@ require __DIR__ . '/../../../includes/header.php';
 }
 .ks-maal-lag--hjemme { color: var(--farge-primaer, #1a5276); }
 .ks-maal-lag--borte  { color: var(--gra-700, #333); }
+/* Utvisningslogg */
+.ks-utv-liste { list-style: none; margin: 0; padding: 0; }
+.ks-utv-liste li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--gra-100);
+    font-size: 0.88rem;
+}
+.ks-utv-liste li:last-child { border-bottom: none; }
+.ks-utv-liste .ks-maal-tid { color: var(--gra-500); }
+.ks-utv-merke {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    background: #fdecea;
+    color: #c0392b;
+    white-space: nowrap;
+}
 
 /* Wake Lock toggle */
 .ks-wakelock-rad { display: flex; align-items: center; gap: 0.6rem; padding-top: 0.5rem; border-top: 1px solid var(--gra-100); margin-top: 0.25rem; font-size: 0.82rem; color: var(--gra-500); }
@@ -224,7 +351,7 @@ require __DIR__ . '/../../../includes/header.php';
 .ks-wakelock-toggle input:checked + .ks-wakelock-spor { background: #2ecc71; }
 .ks-wakelock-toggle input:checked + .ks-wakelock-spor:before { transform: translateX(18px); }
 
-/* Mål-modal */
+/* Mål-modal og utvisning-modal */
 dialog.ks-modal {
     border: none;
     border-radius: var(--radius-m, 8px);
@@ -266,6 +393,45 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
     font-weight: 700;
     line-height: 1.2;
 }
+/* Varighets-grid for utvisning */
+.ks-varighet-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+.ks-varighet-btn {
+    padding: 0.75rem 0.3rem;
+    text-align: center;
+    border: 2px solid var(--gra-200);
+    border-radius: var(--radius-s, 4px);
+    cursor: pointer;
+    background: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    touch-action: manipulation;
+    transition: border-color 0.1s, background 0.1s, color 0.1s;
+}
+.ks-varighet-btn:hover, .ks-varighet-btn.valgt {
+    border-color: #c0392b;
+    background: #c0392b;
+    color: #fff;
+}
+.ks-varighet-btn--dobbel {
+    grid-column: 1 / -1;
+    font-size: 0.85rem;
+    padding: 0.65rem;
+    border-color: #8e44ad;
+    color: #8e44ad;
+}
+.ks-varighet-btn--dobbel:hover, .ks-varighet-btn--dobbel.valgt {
+    background: #8e44ad;
+    border-color: #8e44ad;
+    color: #fff;
+}
+.ks-tilpasss-rad { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.ks-tilpasss-rad input { width: 70px; font-size: 1rem; padding: 0.3rem 0.5rem; border: 1px solid var(--gra-300); border-radius: 4px; }
+
 @media (orientation: landscape) and (max-width: 900px) {
     .ks-live { padding: 0.5rem; gap: 0.5rem; }
     .ks-score { font-size: 2.5rem; }
@@ -279,10 +445,51 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 
         <!-- Scoretavle -->
         <div class="ks-scoreboard">
-            <div style="text-align:center;margin-bottom:0.25rem">
+            <button class="ks-fs-knapp" onclick="toggleFs()">⛶</button>
+            <div class="ks-scoreboard__lag">
+                <span class="ks-scoreboard__navn"><?= h($hjemme_navn) ?></span>
+                <span></span>
+                <span class="ks-scoreboard__navn ks-scoreboard__navn--borte"><?= h($borte_navn) ?></span>
+            </div>
+            <div style="text-align:center;margin-bottom:0.1rem">
                 <span class="ks-score" id="ks-score"><?= $maal_hjemme ?> – <?= $maal_borte ?></span>
             </div>
-            <div style="display:flex;flex-direction:column;align-items:center;gap:0.4rem;margin-top:0.25rem">
+            <!-- Utvisningsklokker -->
+            <div class="ks-utv-rad" id="ks-utv-rad">
+                <div class="ks-utv-kolonne" id="ks-utv-hjemme">
+                    <?php foreach ($alle_utvisninger as $u):
+                        if ($u['lag'] !== 'hjemme' || (int)$u['periode'] !== $periode_nr) continue;
+                        $nr   = $u['draktnummer'] ? '#'.$u['draktnummer'] : '';
+                        $navn = $u['spiller_navn'] ?? '';
+                        $visn = trim("$nr $navn") ?: 'Ukjent';
+                    ?>
+                    <div class="ks-utv-klokke" id="utv-klokke-<?= $u['id'] ?>">
+                        <span class="utv-spiller" title="<?= h($visn) ?>"><?= h($visn) ?></span>
+                        <span class="utv-tid" id="utv-tid-<?= $u['id'] ?>">--:--</span>
+                        <?php if (!$er_avsluttet && har_rolle(2)): ?>
+                        <button class="utv-slett-sb" onclick="slettUtvisning(<?= $u['id'] ?>)" title="Fjern utvisning">✕</button>
+                        <?php endif; ?>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <div class="ks-utv-kolonne ks-utv-kolonne--borte" id="ks-utv-borte">
+                    <?php foreach ($alle_utvisninger as $u):
+                        if ($u['lag'] !== 'borte' || (int)$u['periode'] !== $periode_nr) continue;
+                        $nr   = $u['draktnummer'] ? '#'.$u['draktnummer'] : '';
+                        $navn = $u['spiller_navn'] ?? '';
+                        $visn = trim("$nr $navn") ?: 'Ukjent';
+                    ?>
+                    <div class="ks-utv-klokke" id="utv-klokke-<?= $u['id'] ?>">
+                        <?php if (!$er_avsluttet && har_rolle(2)): ?>
+                        <button class="utv-slett-sb" onclick="slettUtvisning(<?= $u['id'] ?>)" title="Fjern utvisning">✕</button>
+                        <?php endif; ?>
+                        <span class="utv-tid" id="utv-tid-<?= $u['id'] ?>">--:--</span>
+                        <span class="utv-spiller" title="<?= h($visn) ?>"><?= h($visn) ?></span>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:0.4rem;margin-top:0.5rem">
                 <div class="ks-timer" id="ks-timer">00:00</div>
                 <?php if (!$er_avsluttet): ?>
                 <button id="klokke-toggle" onclick="toggleNedtelling()"
@@ -312,6 +519,16 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                     onclick="<?= $er_intern ? "aapneMaalModal('borte')" : 'registrerMaalBorte()' ?>"
                     id="knapp-maal-borte">
                 <?= h(t('ks_maal_borte')) ?>
+            </button>
+        </div>
+
+        <!-- Utvisning-knapper -->
+        <div class="ks-utv-knapper">
+            <button class="ks-utv-knapp" onclick="aapneUtvModal('hjemme')">
+                ⬛ Utvisning <?= h($hjemme_navn) ?>
+            </button>
+            <button class="ks-utv-knapp" onclick="aapneUtvModal('borte')">
+                ⬛ Utvisning <?= h($borte_navn) ?>
             </button>
         </div>
 
@@ -346,7 +563,79 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         </div>
         <?php endif; ?>
 
-        <!-- Delingslenker -->
+        <!-- Mållogg -->
+        <?php if ($alle_maal): ?>
+        <div class="kort">
+            <div class="kort__tittel">Mållogg</div>
+            <ul class="ks-maal-liste" id="ks-maal-liste">
+                <?php foreach ($alle_maal as $m): ?>
+                <?php
+                $min = intdiv((int)$m['tid_sek'], 60);
+                $sek = (int)$m['tid_sek'] % 60;
+                $tid_str = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
+                ?>
+                <li id="maal-<?= $m['id'] ?>">
+                    <span class="ks-maal-tid">P<?= (int)$m['periode'] ?> <?= h($tid_str) ?></span>
+                    <span class="ks-maal-lag ks-maal-lag--<?= h($m['lag']) ?>">
+                        <?= $m['lag'] === 'hjemme' ? h($hjemme_navn) : h($borte_navn) ?>
+                    </span>
+                    <span style="flex:1;font-size:1rem">
+                        <?php if ($m['scorer_id']): ?>
+                            <strong><?= h($m['scorer_navn'] ?? 'Ukjent') ?></strong>
+                            <?php if ($m['assist1_id']): ?>
+                                <span style="color:var(--gra-500);font-size:0.85rem">
+                                    (<?= h($m['assist1_navn'] ?? '') ?><?= $m['assist2_id'] ? ', ' . h($m['assist2_navn'] ?? '') : '' ?>)
+                                </span>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </span>
+                    <?php if (!$er_avsluttet && har_rolle(2)): ?>
+                    <div style="display:flex;gap:0.2rem">
+                    <button onclick="redigerMaal(<?= $m['id'] ?>, <?= (int)($m['scorer_id'] ?? 0) ?>, <?= (int)($m['assist1_id'] ?? 0) ?>, <?= (int)($m['assist2_id'] ?? 0) ?>, '<?= h($m['lag']) ?>', <?= (int)$m['tid_sek'] ?>)"
+                            class="knapp knapp--sekunder knapp--liten"
+                            title="Rediger mål">✎</button>
+                    <button onclick="slettMaal(<?= $m['id'] ?>)"
+                            class="knapp knapp--fare knapp--liten"
+                            title="<?= h(t('ks_slett_maal')) ?>">✕</button>
+                    </div>
+                    <?php endif; ?>
+                </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+        <?php endif; ?>
+
+        <!-- Utvisningslogg -->
+        <?php if ($alle_utvisninger): ?>
+        <div class="kort">
+            <div class="kort__tittel">Utvisninger</div>
+            <ul class="ks-utv-liste">
+                <?php foreach ($alle_utvisninger as $u):
+                    $umin = intdiv((int)$u['tid_sek'], 60);
+                    $usek = (int)$u['tid_sek'] % 60;
+                    $utid = str_pad((string)$umin, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$usek, 2, '0', STR_PAD_LEFT);
+                    $unr  = $u['draktnummer'] ? '#'.$u['draktnummer'] : '';
+                    $unavn = $u['spiller_navn'] ?? '';
+                    $uvisn = trim("$unr $unavn") ?: 'Ukjent';
+                ?>
+                <li>
+                    <span class="ks-maal-tid">P<?= (int)$u['periode'] ?> <?= h($utid) ?></span>
+                    <span class="ks-maal-lag ks-maal-lag--<?= h($u['lag']) ?>">
+                        <?= $u['lag'] === 'hjemme' ? h($hjemme_navn) : h($borte_navn) ?>
+                    </span>
+                    <span style="flex:1"><?= h($uvisn) ?></span>
+                    <span class="ks-utv-merke"><?= h(utv_etikett($u['varighet_type'], (int)$u['varighet_min'])) ?></span>
+                    <?php if (!$er_avsluttet && har_rolle(2)): ?>
+                    <button onclick="slettUtvisning(<?= $u['id'] ?>)"
+                            class="knapp knapp--fare knapp--liten" title="Fjern utvisning">✕</button>
+                    <?php endif; ?>
+                </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+        <?php endif; ?>
+
+        <!-- Delingslenker (under mållogg) -->
         <?php if (har_rolle(2)): ?>
         <div class="kort kort--kompakt" style="font-size:0.85rem">
             <div class="kort__tittel" style="margin-bottom:0.5rem">Del kamp</div>
@@ -372,52 +661,10 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         </div>
         <?php endif; ?>
 
-        <!-- Mållogg -->
-        <?php if ($alle_maal): ?>
-        <div class="kort">
-            <div class="kort__tittel">Mållogg</div>
-            <ul class="ks-maal-liste" id="ks-maal-liste">
-                <?php foreach ($alle_maal as $m): ?>
-                <?php
-                $min = intdiv((int)$m['tid_sek'], 60);
-                $sek = (int)$m['tid_sek'] % 60;
-                $tid_str = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
-                ?>
-                <li id="maal-<?= $m['id'] ?>">
-                    <span class="ks-maal-tid">P<?= (int)$m['periode'] ?> <?= h($tid_str) ?></span>
-                    <span class="ks-maal-lag ks-maal-lag--<?= h($m['lag']) ?>">
-                        <?= $m['lag'] === 'hjemme' ? 'Hjemme' : 'Borte' ?>
-                    </span>
-                    <span style="flex:1">
-                        <?php if ($m['scorer_id']): ?>
-                            <?= h($m['scorer_navn'] ?? 'Ukjent') ?>
-                            <?php if ($m['assist1_id']): ?>
-                                <span style="color:var(--gra-500);font-size:0.8rem">
-                                    (<?= h($m['assist1_navn'] ?? '') ?><?= $m['assist2_id'] ? ', ' . h($m['assist2_navn'] ?? '') : '' ?>)
-                                </span>
-                            <?php endif; ?>
-                        <?php endif; ?>
-                    </span>
-                    <?php if (!$er_avsluttet && har_rolle(2)): ?>
-                    <div style="display:flex;gap:0.2rem">
-                    <button onclick="redigerMaal(<?= $m['id'] ?>, <?= (int)($m['scorer_id'] ?? 0) ?>, <?= (int)($m['assist1_id'] ?? 0) ?>, <?= (int)($m['assist2_id'] ?? 0) ?>, '<?= h($m['lag']) ?>', <?= (int)$m['tid_sek'] ?>)"
-                            class="knapp knapp--sekunder knapp--liten"
-                            title="Rediger mål">✎</button>
-                    <button onclick="slettMaal(<?= $m['id'] ?>)"
-                            class="knapp knapp--fare knapp--liten"
-                            title="<?= h(t('ks_slett_maal')) ?>">✕</button>
-                    </div>
-                    <?php endif; ?>
-                </li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-        <?php endif; ?>
-
     </div>
 </div>
 
-<!-- Mål-modal (hjemme) -->
+<!-- Mål-modal -->
 <dialog class="ks-modal" id="maal-modal">
     <h2 id="modal-tittel"><?= h(t('ks_maal_hjemme')) ?></h2>
     <div id="modal-tid-rad" style="display:none;margin-bottom:1rem">
@@ -431,7 +678,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         <button class="knapp knapp--sekunder" onclick="velgScorer(null)" style="width:100%;margin-bottom:0.75rem">
             Ukjent scorer
         </button>
-        <button class="knapp knapp--sekunder" style="width:100%" onclick="lukkModal()">
+        <button class="knapp knapp--sekunder" style="width:100%" onclick="lukkModal('maal-modal')">
             <?= h(t('avbryt')) ?>
         </button>
     </div>
@@ -457,6 +704,45 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
     </div>
 </dialog>
 
+<!-- Utvisning-modal -->
+<dialog class="ks-modal" id="utv-modal">
+    <h2 id="utv-modal-tittel">Utvisning</h2>
+    <!-- Steg 1: spillervalg -->
+    <div id="utv-steg-spiller">
+        <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.5rem">Velg spiller</p>
+        <div class="ks-spiller-grid" id="utv-spiller-grid"></div>
+        <button class="knapp knapp--sekunder" onclick="velgUtvSpiller(null)" style="width:100%;margin-bottom:0.75rem">
+            Ukjent spiller
+        </button>
+        <button class="knapp knapp--sekunder" style="width:100%" onclick="lukkModal('utv-modal')">
+            Avbryt
+        </button>
+    </div>
+    <!-- Steg 2: varighet -->
+    <div id="utv-steg-varighet" style="display:none">
+        <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.75rem">Velg varighet</p>
+        <div class="ks-varighet-grid">
+            <button class="ks-varighet-btn" onclick="velgUtvVarighet('2')">2 min</button>
+            <button class="ks-varighet-btn" onclick="velgUtvVarighet('3')">3 min</button>
+            <button class="ks-varighet-btn" onclick="velgUtvVarighet('5')">5 min</button>
+            <button class="ks-varighet-btn" onclick="velgUtvVarighet('9')">9 min</button>
+            <button class="ks-varighet-btn" onclick="velgUtvVarighet('match')">Match</button>
+            <button class="ks-varighet-btn" onclick="visUtvTilpasss()">Tilpass</button>
+            <button class="ks-varighet-btn ks-varighet-btn--dobbel" onclick="velgUtvVarighet('dobbel_3_9')">
+                Dobbeltstraff 3+9 min (3 lag → 9 personlig)
+            </button>
+        </div>
+        <div class="ks-tilpasss-rad" id="utv-tilpasss-rad" style="display:none">
+            <label style="font-size:0.85rem;color:var(--gra-500)">Minutter:</label>
+            <input type="number" id="utv-tilpasss-min" min="1" max="60" value="2">
+            <button class="knapp knapp--primaer" onclick="bekreftUtvTilpasss()">OK</button>
+        </div>
+        <button class="knapp knapp--sekunder" style="width:100%;margin-top:0.5rem" onclick="tilbakeUtvSpiller()">
+            ← Tilbake
+        </button>
+    </div>
+</dialog>
+
 <script>
 const KAMP_ID     = <?= (int)$kamp_id ?>;
 const KS_URL      = <?= json_encode(url('api/ks-live')) ?>;
@@ -467,6 +753,7 @@ const ER_AKTIV    = <?= $periode_aktiv ? 'true' : 'false' ?>;
 const ER_INTERN     = <?= $er_intern ? 'true' : 'false' ?>;
 const TITTEL_HJEMME = <?= json_encode(t('ks_maal_hjemme')) ?>;
 const TITTEL_BORTE  = <?= json_encode(t('ks_maal_borte')) ?>;
+const PERIODE_NR_JS = <?= $periode_nr ?>;
 
 // Spillerlister
 <?php
@@ -479,6 +766,18 @@ $mapSp = fn($sp) => [
 const SPILLERE        = <?= json_encode(array_values(array_map($mapSp, $spillerliste))) ?>;
 const SPILLERE_HJEMME = <?= json_encode(array_values(array_map($mapSp, $spillere_hjemme))) ?>;
 const SPILLERE_BORTE  = <?= json_encode(array_values(array_map($mapSp, $spillere_borte))) ?>;
+
+// Utvisninger for JS
+const UTVISNINGER = <?= json_encode(array_values(array_map(fn($u) => [
+    'id'           => (int)$u['id'],
+    'lag'          => $u['lag'],
+    'periode'      => (int)$u['periode'],
+    'tid_sek'      => (int)$u['tid_sek'],
+    'varighet_type'=> $u['varighet_type'],
+    'varighet_min' => (int)$u['varighet_min'],
+], $alle_utvisninger))) ?>;
+
+let utvisningsDone = {};
 
 // ─── Timer ───────────────────────────────────────────────────
 let timerInterval = null;
@@ -513,6 +812,7 @@ function startTimer() {
     timerInterval = setInterval(() => {
         forloeptSek = Math.floor((Date.now() - startMs) / 1000);
         visTid();
+        oppdaterUtvisningsklokker();
     }, 500);
 }
 
@@ -522,7 +822,50 @@ function stoppTimer() {
 }
 
 visTid();
+oppdaterUtvisningsklokker();
 if (timerAktiv) startTimer();
+
+// ─── Utvisningsklokker ───────────────────────────────────────
+function oppdaterUtvisningsklokker() {
+    UTVISNINGER.forEach(u => {
+        if (u.periode !== PERIODE_NR_JS) return;
+        const tidEl    = document.getElementById('utv-tid-' + u.id);
+        const klokkeEl = document.getElementById('utv-klokke-' + u.id);
+        if (!tidEl || !klokkeEl) return;
+
+        if (u.varighet_type === 'match') {
+            tidEl.textContent = 'Match';
+            return;
+        }
+
+        const sonet    = forloeptSek - u.tid_sek;
+        const remaining = Math.max(0, u.varighet_min * 60 - Math.max(0, sonet));
+
+        if (remaining <= 0) {
+            if (!utvisningsDone[u.id]) {
+                utvisningsDone[u.id] = Date.now();
+                klokkeEl.classList.add('utv-ferdig');
+            }
+            tidEl.textContent = 'Inn!';
+            if (Date.now() - utvisningsDone[u.id] > 10000) {
+                klokkeEl.style.display = 'none';
+            }
+        } else {
+            tidEl.textContent = formatTid(remaining);
+            klokkeEl.classList.remove('utv-ferdig');
+            delete utvisningsDone[u.id];
+        }
+    });
+}
+
+// ─── Fullskjerm ──────────────────────────────────────────────
+function toggleFs() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+        document.exitFullscreen();
+    }
+}
 
 // ─── Wake Lock ───────────────────────────────────────────────
 (function () {
@@ -651,8 +994,8 @@ function getTidSekFraInput() {
     return redigerTidSek;
 }
 
-function lukkModal() {
-    document.getElementById('maal-modal').close();
+function lukkModal(id) {
+    document.getElementById(id).close();
 }
 
 function velgScorer(id) {
@@ -684,7 +1027,7 @@ function tilbakeAssist1() {
 }
 
 async function bekreftMaal(assist2Id) {
-    lukkModal();
+    lukkModal('maal-modal');
     const data = redigerMaalId
         ? { handling: 'maal_rediger', maal_id: redigerMaalId,
             scorer_id: valgtScorer ?? '', assist1_id: valgtAssist1 ?? '', assist2_id: assist2Id ?? '',
@@ -714,6 +1057,87 @@ async function registrerMaalBorte() {
 async function slettMaal(maalId, stille = false) {
     if (!stille && !confirm('Fjerne dette målet?')) return;
     const json = await ksPost({ handling: 'maal_slett', maal_id: maalId });
+    if (json.ok) location.reload();
+}
+
+// ─── Utvisning-modal ────────────────────────────────────────
+let utvAktivtLag    = null;
+let utvValgtSpiller = null;
+
+function aapneUtvModal(lag) {
+    utvAktivtLag    = lag;
+    utvValgtSpiller = null;
+    document.getElementById('utv-modal-tittel').textContent =
+        'Utvisning – ' + (lag === 'hjemme' ? <?= json_encode($hjemme_navn) ?> : <?= json_encode($borte_navn) ?>);
+    document.getElementById('utv-steg-spiller').style.display = '';
+    document.getElementById('utv-steg-varighet').style.display = 'none';
+    document.getElementById('utv-tilpasss-rad').style.display = 'none';
+
+    const grid = document.getElementById('utv-spiller-grid');
+    grid.innerHTML = '';
+    const liste = spillerlisteForLag(lag);
+    liste.forEach(sp => {
+        const btn = document.createElement('button');
+        btn.className = 'ks-spiller-btn';
+        btn.type = 'button';
+        btn.innerHTML = sp.nr ? `<span class="ks-nr">${sp.nr}</span>${sp.navn}` : sp.navn;
+        btn.onclick = () => velgUtvSpiller(sp.id);
+        grid.appendChild(btn);
+    });
+
+    document.getElementById('utv-modal').showModal();
+}
+
+function velgUtvSpiller(id) {
+    utvValgtSpiller = id;
+    document.getElementById('utv-steg-spiller').style.display = 'none';
+    document.getElementById('utv-steg-varighet').style.display = '';
+    document.querySelectorAll('.ks-varighet-btn').forEach(b => b.classList.remove('valgt'));
+}
+
+function tilbakeUtvSpiller() {
+    document.getElementById('utv-steg-varighet').style.display = 'none';
+    document.getElementById('utv-steg-spiller').style.display = '';
+}
+
+function visUtvTilpasss() {
+    const rad = document.getElementById('utv-tilpasss-rad');
+    rad.style.display = rad.style.display === 'none' ? 'flex' : 'none';
+}
+
+async function bekreftUtvTilpasss() {
+    const min = parseInt(document.getElementById('utv-tilpasss-min').value, 10);
+    if (isNaN(min) || min < 1) return;
+    await registrerUtvisning('tilpasss', min);
+}
+
+async function velgUtvVarighet(type) {
+    if (type === 'tilpasss') { visUtvTilpasss(); return; }
+    await registrerUtvisning(type, null);
+}
+
+async function registrerUtvisning(type, tilpasssMin) {
+    lukkModal('utv-modal');
+    const data = {
+        handling:      'utvisning',
+        lag:           utvAktivtLag,
+        spiller_id:    utvValgtSpiller ?? '',
+        tid_sek:       Math.max(0, forloeptSek),
+        varighet_type: type,
+    };
+    if (tilpasssMin !== null) data.varighet_min = tilpasssMin;
+    const json = await ksPost(data);
+    if (json.ok) {
+        if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+        location.reload();
+    } else {
+        alert('Feil ved registrering av utvisning.');
+    }
+}
+
+async function slettUtvisning(utvId) {
+    if (!confirm('Fjerne utvisningen?')) return;
+    const json = await ksPost({ handling: 'utvisning_slett', utvisning_id: utvId });
     if (json.ok) location.reload();
 }
 </script>

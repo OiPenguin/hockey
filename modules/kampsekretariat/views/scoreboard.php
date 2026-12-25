@@ -46,10 +46,22 @@ $server_tid_ms = (int)(microtime(true) * 1000);
 $start_tid_ms  = $periode_aktiv ? (int)(strtotime($periode_startet) * 1000) : 0;
 $forloept_sek  = $periode_aktiv ? max(0, (int)(($server_tid_ms - $start_tid_ms) / 1000)) : 0;
 
-$lag_navn    = innstilling('sitenavn', 'Hjemmelaget');
+$lag_obj     = aktiv_lag();
+$lag_navn    = $lag_obj['navn'] ?? innstilling('sitenavn', 'Hjemmelaget');
+$sitenavn    = innstilling('sitenavn', '');
 $motstander  = $kamp['motstander'] ?: 'Intern';
 $hjemme_navn = $kamp['hjemme'] ? $lag_navn : $motstander;
 $borte_navn  = $kamp['hjemme'] ? $motstander : $lag_navn;
+
+$er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
+if ($er_intern && $kamp['trening_id']) {
+    $rr = $pdo->prepare('SELECT lag_id, lag_navn FROM rekker WHERE trening_id = ? AND lag_navn IS NOT NULL AND lag_navn != "" GROUP BY lag_id');
+    $rr->execute([$kamp['trening_id']]);
+    foreach ($rr->fetchAll() as $r) {
+        if ((int)$r['lag_id'] === 1) $hjemme_navn = $r['lag_navn'];
+        if ((int)$r['lag_id'] === 2) $borte_navn  = $r['lag_navn'];
+    }
+}
 
 // Siste mål tekst
 $siste_maal_txt = '';
@@ -123,8 +135,8 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
         opacity: 0.85;
     }
     .sb-siste {
-        font-size: clamp(0.75rem, 2vw, 1rem);
-        opacity: 0.4;
+        font-size: clamp(0.9rem, 2.4vw, 1.3rem);
+        opacity: 0.65;
         margin-top: 0.75rem;
         letter-spacing: 0.03em;
     }
@@ -134,6 +146,14 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
         right: 1rem;
         display: flex;
         gap: 0.5rem;
+    }
+    .sb-merke {
+        position: fixed;
+        bottom: 1rem;
+        left: 1rem;
+        font-size: 0.72rem;
+        color: rgba(255,255,255,0.3);
+        letter-spacing: 0.04em;
     }
     .sb-ctrl a, .sb-ctrl button {
         background: rgba(255,255,255,0.08);
@@ -173,6 +193,7 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
     <div class="sb-siste" id="sb-siste"><?= h($siste_maal_txt) ?></div>
 </div>
 
+<?php if ($sitenavn): ?><div class="sb-merke"><?= h($sitenavn) ?></div><?php endif; ?>
 <div class="sb-ctrl">
     <a href="<?= h(url('kampsekretariat/live-pub') . '?t=' . urlencode($token)) ?>" target="_blank">↗ Detaljer</a>
     <button onclick="toggleFs()">⛶ Fullskjerm</button>

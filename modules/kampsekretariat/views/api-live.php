@@ -110,6 +110,39 @@ switch ($handling) {
         $pdo->prepare('DELETE FROM kampsekretariat_maal WHERE id = ?')->execute([$maal_id]);
         ks_ok();
 
+    case 'utvisning':
+        if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
+        $utv_lag     = ($_POST['lag'] ?? '') === 'borte' ? 'borte' : 'hjemme';
+        $utv_tid_sek = max(0, (int)($_POST['tid_sek'] ?? 0));
+        $utv_spl_id  = (int)($_POST['spiller_id'] ?? 0) ?: null;
+        $utv_type    = $_POST['varighet_type'] ?? '2';
+        $tillatt_typer = ['2','3','5','9','match','tilpasss','dobbel_3_9'];
+        if (!in_array($utv_type, $tillatt_typer, true)) $utv_type = '2';
+        $utv_min = match($utv_type) {
+            '2'         => 2,
+            '3'         => 3,
+            '5'         => 5,
+            '9'         => 9,
+            'match'     => 999,
+            'dobbel_3_9'=> 12,
+            'tilpasss'  => max(1, (int)($_POST['varighet_min'] ?? 2)),
+            default     => 2,
+        };
+        $pdo->prepare(
+            'INSERT INTO kampsekretariat_utvisninger (kamp_id, spiller_id, lag, periode, tid_sek, varighet_type, varighet_min)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$kamp_id, $utv_spl_id, $utv_lag, max(1, $periode_nr), $utv_tid_sek, $utv_type, $utv_min]);
+        ks_ok(['utvisning_id' => (int)$pdo->lastInsertId()]);
+
+    case 'utvisning_slett':
+        $utv_id = (int)($_POST['utvisning_id'] ?? 0);
+        if (!$utv_id) ks_feil('Ugyldig utvisnings-ID.');
+        $u = $pdo->prepare('SELECT id FROM kampsekretariat_utvisninger WHERE id = ? AND kamp_id = ?');
+        $u->execute([$utv_id, $kamp_id]);
+        if (!$u->fetch()) ks_feil('Utvisning ikke funnet.');
+        $pdo->prepare('DELETE FROM kampsekretariat_utvisninger WHERE id = ?')->execute([$utv_id]);
+        ks_ok();
+
     default:
         ks_feil('Ukjent handling.');
 }

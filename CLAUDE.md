@@ -356,5 +356,41 @@ Testet 18.12.2026: `validate_timestamps=1` og `revalidate_freq=2`. Mellomlageret
 
 1. Bump `APP_VERSION` i `version.php`
 2. Legg til i `data/changelog.php`
-3. Opprett ny migrasjonsfil i `setup/` ved skjemaendringer
+3. Legg til migrasjon i `setup/migrering.php` ved skjemaendringer (IKKE separat .sql-fil)
 4. Oppdater denne CLAUDE.md ved arkitekturvalg eller nye moduler
+
+## VIKTIG: Alltid fulle URLer
+
+Gi **alltid** fulle URLer til Lars — aldri relative stier:
+
+| Hva | Full URL |
+|---|---|
+| Migrering | https://lak.kvisle.no/hockey/setup/migrering.php |
+| Nødmigrering | https://lak.kvisle.no/hockey/setup/migrate_emergency.php?t=TOKEN |
+| Appen | https://lak.kvisle.no/hockey/ |
+| Kampsekretariat | https://lak.kvisle.no/hockey/{slug}/kampsekretariat |
+| Live-pub | https://lak.kvisle.no/hockey/{slug}/kampsekretariat/live-pub?t={token} |
+| Scoreboard | https://lak.kvisle.no/hockey/{slug}/kampsekretariat/scoreboard?t={token} |
+
+## Kampsekretariat – arkitektur (v1.8.1)
+
+Modul under `modules/kampsekretariat/`:
+
+| Fil | Rolle |
+|---|---|
+| `views/live.php` | Admin-kontrollside (krever rolle 2) |
+| `views/live-pub.php` | Offentlig live-visning (token-basert, ingen login) |
+| `views/scoreboard.php` | Stor skjerm/resultavtavle (token-basert, ingen login) |
+| `views/api-live.php` | POST-API for admin-handlinger (mål, utvisning, periode) |
+| `views/api-pub.php` | GET-API for scoreboard polling |
+
+**Databasetabeller:**
+- `kampsekretariat_kamper` — kamper med deling_token, hjemme/borte, perioder
+- `kampsekretariat_maal` — registrerte mål med periode/tid/scorer/assist
+- `kampsekretariat_perioder` — periodeoversikt med startet/avsluttet
+- `kampsekretariat_utvisninger` — utvisninger med varighet_type og varighet_min
+
+**varighet_type-verdier:** `2`, `3`, `5`, `9`, `match`, `tilpasss`, `dobbel_3_9`
+Dobbeltstraff 3+9 lagres som `dobbel_3_9` med varighet_min=12.
+
+**Lagnavn-logikk:** Bruk `aktiv_lag()['navn']` (ikke `innstilling('sitenavn')`) for lagnavn i kampsekretariat-visninger. `sitenavn` vises som diskret vannmerke. For intern treningskamp: rekker-tabellen gir lagnavnene.

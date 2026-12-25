@@ -236,7 +236,17 @@ return [
     'ks_tid'             => 'Time',
     'ks_resultat'        => 'Result',
     'ks_ingen_kamper'    => 'No matches registered yet.',
-    'ks_slett_maal'      => 'Remove goal',
+    'ks_slett_maal'          => 'Remove goal',
+    'ks_rediger_utvisning'   => 'Edit penalty',
+    'ks_utv_tidspunkt'       => 'Time (min:sec)',
+    'ks_utv_nullstill_tittel'=> 'Penalty after goal?',
+    'ks_utv_nullstill_tekst' => 'The opposing team has active penalties. Clear one?',
+    'ks_utv_nullstill_ja'    => 'Clear penalty',
+    'ks_utv_nullstill_nei'   => 'Keep penalty',
+    'kommende'               => 'Upcoming',
+    'tidligere'              => 'Past',
+    'innstillinger_for_lag'  => 'Settings for: {lag}',
+    'bytt_lag'               => 'Switch team',
 
     // Admin panel
     'oversikt'                  => 'Overview',

@@ -407,8 +407,7 @@ function admin_meny_lenker(): void {
         $lenke('kampsekretariat', 'meny_kampsekretariat');
     }
     $seksjon('meny_seksjon_spillere');
-    $lenke('admin/spillere',             'meny_spillerliste');
-    $lenke('admin/spillere/auto-passiv', 'meny_sett_passive');
+    $lenke('admin/spillere', 'meny_spillerliste');
     $seksjon('meny_seksjon_oppsett');
     $lenke('rekker/regler',  'meny_rekke_regler');
     $lenke('admin/steder',   'meny_steder');
@@ -520,8 +519,6 @@ function innstilling_global_sett(string $nokkel, string $verdi): void {
 // ─── Backup ──────────────────────────────────────────────────────────────────
 
 define('BACKUP_MAPPE', __DIR__ . '/../data/backups');
-define('BACKUP_BEHOLD', 10); // Antall backuper som bevares
-
 function backup_mappe(): string {
     if (!is_dir(BACKUP_MAPPE)) {
         mkdir(BACKUP_MAPPE, 0755, true);
@@ -543,9 +540,30 @@ function backup_lag(): string {
 
 function backup_rydd(): void {
     $filer = glob(BACKUP_MAPPE . '/hockey_*.sqlite') ?: [];
+    if (empty($filer)) return;
     usort($filer, fn($a, $b) => strcmp($b, $a)); // Nyeste først
-    foreach (array_slice($filer, BACKUP_BEHOLD) as $gammel) {
-        @unlink($gammel);
+
+    $behold     = [];
+    $daglige    = array_slice($filer, 0, 7);
+    foreach ($daglige as $f) $behold[$f] = true;
+
+    // Blant de resterende: behold én per uke, inntil 7 uker
+    $uker_bevart = 0;
+    $forrige_uke = '';
+    foreach (array_slice($filer, 7) as $fil) {
+        if ($uker_bevart >= 7) break;
+        preg_match('/hockey_(\d{4}-\d{2}-\d{2})_/', basename($fil), $m);
+        if (!isset($m[1])) continue;
+        $uke = (new DateTimeImmutable($m[1]))->format('oW');
+        if ($uke !== $forrige_uke) {
+            $behold[$fil] = true;
+            $forrige_uke  = $uke;
+            $uker_bevart++;
+        }
+    }
+
+    foreach ($filer as $fil) {
+        if (!isset($behold[$fil])) @unlink($fil);
     }
 }
 

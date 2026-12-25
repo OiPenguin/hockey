@@ -236,7 +236,17 @@ return [
     'ks_tid'             => 'Tid',
     'ks_resultat'        => 'Resultat',
     'ks_ingen_kamper'    => 'Ingen kamper registrert ennå.',
-    'ks_slett_maal'      => 'Fjern mål',
+    'ks_slett_maal'          => 'Fjern mål',
+    'ks_rediger_utvisning'   => 'Rediger utvisning',
+    'ks_utv_tidspunkt'       => 'Tidspunkt (min:sek)',
+    'ks_utv_nullstill_tittel'=> 'Utvisning etter mål?',
+    'ks_utv_nullstill_tekst' => 'Motstanderlaget har aktive utvisninger. Skal en nullstilles?',
+    'ks_utv_nullstill_ja'    => 'Nullstill utvisning',
+    'ks_utv_nullstill_nei'   => 'Behold utvisning',
+    'kommende'               => 'Kommende',
+    'tidligere'              => 'Tidligere',
+    'innstillinger_for_lag'  => 'Innstillinger for: {lag}',
+    'bytt_lag'               => 'Bytt lag',
 
     // Admin-panel
     'oversikt'                  => 'Oversikt',

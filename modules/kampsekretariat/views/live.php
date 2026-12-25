@@ -86,10 +86,16 @@ $spillere_borte   = [];
 
 $er_avsluttet = $kamp['status'] === 'avsluttet';
 $lag_obj      = aktiv_lag();
-$lag_navn     = $lag_obj['navn'] ?? innstilling('sitenavn', 'Hjemmelaget');
-$motstander   = $kamp['motstander'] ?: 'Intern';
-$hjemme_navn  = $kamp['hjemme'] ? $lag_navn : $motstander;
-$borte_navn   = $kamp['hjemme'] ? $motstander : $lag_navn;
+if ($er_intern) {
+    // Bruk innstilte lagnavn — overskrives av rekker-data hvis tilgjengelig
+    $hjemme_navn = innstilling('lag_a_navn', 'Lag A');
+    $borte_navn  = innstilling('lag_b_navn', 'Lag B');
+} else {
+    $lag_navn    = $lag_obj['navn'] ?? innstilling('sitenavn', 'Hjemmelaget');
+    $motstander  = $kamp['motstander'];
+    $hjemme_navn = $kamp['hjemme'] ? $lag_navn : $motstander;
+    $borte_navn  = $kamp['hjemme'] ? $motstander : $lag_navn;
+}
 
 if ($kamp['trening_id']) {
     $rr = $pdo->prepare('SELECT * FROM rekker WHERE trening_id = ?');
@@ -141,7 +147,7 @@ function utv_etikett(string $type, int $min): string {
     };
 }
 
-$sidetittel = t('ks_tittel') . ' — ' . ($er_intern ? "$hjemme_navn vs $borte_navn" : $motstander);
+$sidetittel = t('ks_tittel') . ' — ' . ($er_intern ? "$hjemme_navn vs $borte_navn" : $kamp['motstander']);
 require __DIR__ . '/../../../includes/header.php';
 ?>
 <style>
@@ -631,8 +637,12 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                     <span style="flex:1"><?= h($uvisn) ?></span>
                     <span class="ks-utv-merke"><?= h(utv_etikett($u['varighet_type'], (int)$u['varighet_min'])) ?></span>
                     <?php if (!$er_avsluttet && har_rolle(2)): ?>
+                    <div style="display:flex;gap:0.2rem">
+                    <button onclick="redigerUtvisning(<?= $u['id'] ?>, '<?= h($u['lag']) ?>', <?= (int)($u['spiller_id'] ?? 0) ?>, '<?= h($u['varighet_type']) ?>', <?= (int)$u['varighet_min'] ?>, <?= (int)$u['tid_sek'] ?>)"
+                            class="knapp knapp--sekunder knapp--liten" title="<?= h(t('ks_rediger_utvisning')) ?>">✎</button>
                     <button onclick="slettUtvisning(<?= $u['id'] ?>)"
                             class="knapp knapp--fare knapp--liten" title="Fjern utvisning">✕</button>
+                    </div>
                     <?php endif; ?>
                 </li>
                 <?php endforeach; ?>
@@ -709,7 +719,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
     </div>
 </dialog>
 
-<!-- Utvisning-modal -->
+<!-- Utvisning-modal (ny) -->
 <dialog class="ks-modal" id="utv-modal">
     <h2 id="utv-modal-tittel">Utvisning</h2>
     <!-- Steg 1: spillervalg -->
@@ -748,6 +758,51 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
     </div>
 </dialog>
 
+<!-- Rediger utvisning-modal -->
+<dialog class="ks-modal" id="rediger-utv-modal">
+    <h2><?= h(t('ks_rediger_utvisning')) ?></h2>
+    <div style="margin-bottom:0.75rem">
+        <label style="font-size:0.85rem;color:var(--gra-500);display:block;margin-bottom:0.3rem"><?= h(t('ks_utv_tidspunkt')) ?></label>
+        <input type="text" id="rediger-utv-tid" placeholder="00:00" maxlength="5"
+               style="width:80px;font-family:var(--font-mono,monospace);font-size:1rem;padding:0.3rem 0.5rem;border:1px solid var(--gra-300);border-radius:4px">
+    </div>
+    <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.5rem">Spiller</p>
+    <div class="ks-spiller-grid" id="rediger-utv-spiller-grid" style="margin-bottom:0.75rem"></div>
+    <button class="knapp knapp--sekunder" onclick="redigerUtvVelgSpiller(null)" style="width:100%;margin-bottom:1rem">
+        Ukjent spiller
+    </button>
+    <p style="font-size:0.85rem;color:var(--gra-500);margin-bottom:0.75rem">Varighet</p>
+    <div class="ks-varighet-grid" id="rediger-utv-varighet-grid">
+        <button class="ks-varighet-btn" onclick="redigerUtvVelgVarighet('2')">2 min</button>
+        <button class="ks-varighet-btn" onclick="redigerUtvVelgVarighet('3')">3 min</button>
+        <button class="ks-varighet-btn" onclick="redigerUtvVelgVarighet('5')">5 min</button>
+        <button class="ks-varighet-btn" onclick="redigerUtvVelgVarighet('9')">9 min</button>
+        <button class="ks-varighet-btn" onclick="redigerUtvVelgVarighet('match')">Match</button>
+        <button class="ks-varighet-btn" onclick="redigerUtvVisTilpasss()">Tilpass</button>
+        <button class="ks-varighet-btn ks-varighet-btn--dobbel" onclick="redigerUtvVelgVarighet('dobbel_3_9')">
+            Dobbeltstraff 3+9 min
+        </button>
+    </div>
+    <div class="ks-tilpasss-rad" id="rediger-utv-tilpasss-rad" style="display:none">
+        <label style="font-size:0.85rem;color:var(--gra-500)">Minutter:</label>
+        <input type="number" id="rediger-utv-tilpasss-min" min="1" max="60" value="2">
+        <button class="knapp knapp--primaer" onclick="redigerUtvBekreftTilpasss()">OK</button>
+    </div>
+    <button class="knapp knapp--sekunder" style="width:100%;margin-top:0.5rem" onclick="lukkModal('rediger-utv-modal')">
+        Avbryt
+    </button>
+</dialog>
+
+<!-- Penalty-nullstill-modal (etter mål) -->
+<dialog class="ks-modal" id="utv-nullstill-modal">
+    <h2><?= h(t('ks_utv_nullstill_tittel')) ?></h2>
+    <p style="font-size:0.9rem;color:var(--gra-600);margin-bottom:1rem"><?= h(t('ks_utv_nullstill_tekst')) ?></p>
+    <div id="utv-nullstill-liste" style="display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1rem"></div>
+    <button class="knapp knapp--sekunder" style="width:100%" onclick="bekreftUtvNullstill(null)">
+        <?= h(t('ks_utv_nullstill_nei')) ?>
+    </button>
+</dialog>
+
 <script>
 const KAMP_ID     = <?= (int)$kamp_id ?>;
 const KS_URL      = <?= json_encode(url('api/ks-live')) ?>;
@@ -780,6 +835,8 @@ const UTVISNINGER = <?= json_encode(array_values(array_map(fn($u) => [
     'tid_sek'      => (int)$u['tid_sek'],
     'varighet_type'=> $u['varighet_type'],
     'varighet_min' => (int)$u['varighet_min'],
+    'spiller_id'   => $u['spiller_id'] ? (int)$u['spiller_id'] : null,
+    'spiller_navn' => $u['spiller_navn'] ?? null,
 ], $alle_utvisninger))) ?>;
 
 let utvisningsDone = {};
@@ -1033,7 +1090,8 @@ function tilbakeAssist1() {
 
 async function bekreftMaal(assist2Id) {
     lukkModal('maal-modal');
-    const data = redigerMaalId
+    const erRediger = !!redigerMaalId;
+    const data = erRediger
         ? { handling: 'maal_rediger', maal_id: redigerMaalId,
             scorer_id: valgtScorer ?? '', assist1_id: valgtAssist1 ?? '', assist2_id: assist2Id ?? '',
             tid_sek: getTidSekFraInput() }
@@ -1043,7 +1101,12 @@ async function bekreftMaal(assist2Id) {
     const json = await ksPost(data);
     if (json.ok) {
         if (navigator.vibrate) navigator.vibrate(150);
-        location.reload();
+        if (!erRediger) {
+            const motstanderLag = aktivtLag === 'hjemme' ? 'borte' : 'hjemme';
+            sjekkPenaltyEtterMaal(motstanderLag, () => location.reload());
+        } else {
+            location.reload();
+        }
     } else {
         alert('Feil ved lagring av mål.');
     }
@@ -1055,8 +1118,12 @@ async function registrerMaalBorte() {
         lag:      'borte',
         tid_sek:  Math.max(0, forloeptSek),
     });
-    if (json.ok) location.reload();
-    else alert('Feil ved lagring av mål.');
+    if (json.ok) {
+        // borte scorer → sjekk utvisning hos hjemmelaget
+        sjekkPenaltyEtterMaal('hjemme', () => location.reload());
+    } else {
+        alert('Feil ved lagring av mål.');
+    }
 }
 
 async function slettMaal(maalId, stille = false) {
@@ -1144,6 +1211,150 @@ async function slettUtvisning(utvId) {
     if (!confirm('Fjerne utvisningen?')) return;
     const json = await ksPost({ handling: 'utvisning_slett', utvisning_id: utvId });
     if (json.ok) location.reload();
+}
+
+// ─── Rediger utvisning ───────────────────────────────────────
+let redigerUtvId       = null;
+let redigerUtvSpiller  = null;
+let redigerUtvLag      = null;
+
+function redigerUtvisning(utvId, lag, spillerId, varighetType, varighetMin, tidSek) {
+    redigerUtvId      = utvId;
+    redigerUtvLag     = lag;
+    redigerUtvSpiller = spillerId || null;
+
+    // Fyll inn tidspunkt
+    const m = Math.floor(tidSek / 60), s = tidSek % 60;
+    document.getElementById('rediger-utv-tid').value =
+        String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+
+    // Bygg spillergrid for aktuelt lag
+    const grid = document.getElementById('rediger-utv-spiller-grid');
+    grid.innerHTML = '';
+    const liste = spillerlisteForLag(lag);
+    liste.forEach(sp => {
+        const btn = document.createElement('button');
+        btn.className = 'ks-spiller-btn' + (redigerUtvSpiller && sp.id === redigerUtvSpiller ? ' valgt' : '');
+        btn.type = 'button';
+        btn.innerHTML = sp.nr ? `<span class="ks-nr">${sp.nr}</span>${sp.navn}` : sp.navn;
+        btn.onclick = () => redigerUtvVelgSpiller(sp.id);
+        grid.appendChild(btn);
+    });
+
+    // Merk aktiv varighetknapp
+    document.querySelectorAll('#rediger-utv-varighet-grid .ks-varighet-btn').forEach(b => b.classList.remove('valgt'));
+    const aktiv = [...document.querySelectorAll('#rediger-utv-varighet-grid .ks-varighet-btn')]
+        .find(b => b.getAttribute('onclick')?.includes("'" + varighetType + "'"));
+    if (aktiv) aktiv.classList.add('valgt');
+
+    document.getElementById('rediger-utv-tilpasss-rad').style.display = 'none';
+    if (varighetType === 'tilpasss') {
+        document.getElementById('rediger-utv-tilpasss-rad').style.display = 'flex';
+        document.getElementById('rediger-utv-tilpasss-min').value = varighetMin;
+    }
+
+    document.getElementById('rediger-utv-modal').showModal();
+}
+
+function redigerUtvVelgSpiller(id) {
+    redigerUtvSpiller = id;
+    // Rebuild grid to reflect selection
+    const grid = document.getElementById('rediger-utv-spiller-grid');
+    grid.innerHTML = '';
+    const liste = spillerlisteForLag(redigerUtvLag);
+    liste.forEach(sp => {
+        const btn = document.createElement('button');
+        btn.className = 'ks-spiller-btn' + (id !== null && sp.id === id ? ' valgt' : '');
+        btn.type = 'button';
+        btn.innerHTML = sp.nr ? `<span class="ks-nr">${sp.nr}</span>${sp.navn}` : sp.navn;
+        btn.onclick = () => redigerUtvVelgSpiller(sp.id);
+        grid.appendChild(btn);
+    });
+}
+
+function redigerUtvVisTilpasss() {
+    const rad = document.getElementById('rediger-utv-tilpasss-rad');
+    rad.style.display = rad.style.display === 'none' ? 'flex' : 'none';
+}
+
+async function redigerUtvBekreftTilpasss() {
+    const min = parseInt(document.getElementById('rediger-utv-tilpasss-min').value, 10);
+    if (isNaN(min) || min < 1) return;
+    await lagreRedigertUtvisning('tilpasss', min);
+}
+
+async function redigerUtvVelgVarighet(type) {
+    if (type === 'tilpasss') { redigerUtvVisTilpasss(); return; }
+    await lagreRedigertUtvisning(type, null);
+}
+
+async function lagreRedigertUtvisning(type, tilpasssMin) {
+    lukkModal('rediger-utv-modal');
+    const val = document.getElementById('rediger-utv-tid').value.trim();
+    const parts = val.split(':');
+    let tidSek = 0;
+    if (parts.length === 2) {
+        const mm = parseInt(parts[0], 10), ss = parseInt(parts[1], 10);
+        if (!isNaN(mm) && !isNaN(ss)) tidSek = mm * 60 + ss;
+    }
+    const data = {
+        handling:      'utvisning_rediger',
+        utvisning_id:  redigerUtvId,
+        spiller_id:    redigerUtvSpiller ?? '',
+        varighet_type: type,
+        tid_sek:       tidSek,
+    };
+    if (tilpasssMin !== null) data.varighet_min = tilpasssMin;
+    const json = await ksPost(data);
+    if (json.ok) location.reload();
+    else alert('Feil ved redigering av utvisning.');
+}
+
+// ─── Penalty-nullstilling etter mål ─────────────────────────
+let penaltyEtterMaalCb = null;
+
+function aktiveUtvisningerForLag(lag) {
+    return UTVISNINGER.filter(u => {
+        if (u.lag !== lag) return false;
+        if (u.periode !== PERIODE_NR_JS) return false;
+        if (u.varighet_type === 'match') return true;
+        const remaining = u.varighet_min * 60 - Math.max(0, forloeptSek - u.tid_sek);
+        return remaining > 0;
+    });
+}
+
+function sjekkPenaltyEtterMaal(motstanderLag, etterpaa) {
+    const aktive = aktiveUtvisningerForLag(motstanderLag);
+    if (aktive.length === 0) { etterpaa(); return; }
+
+    penaltyEtterMaalCb = etterpaa;
+    const liste = document.getElementById('utv-nullstill-liste');
+    liste.innerHTML = '';
+    aktive.forEach(u => {
+        const pool = [...SPILLERE, ...SPILLERE_HJEMME, ...SPILLERE_BORTE];
+        const sp = u.spiller_id ? pool.find(s => s.id === u.spiller_id) : null;
+        const navn = sp?.navn ?? u.spiller_navn ?? 'Ukjent spiller';
+        const etikett = u.varighet_type === 'match' ? 'Matchstraff'
+                      : u.varighet_type === 'dobbel_3_9' ? 'Dobbeltstraff 3+9'
+                      : u.varighet_min + ' min';
+        const btn = document.createElement('button');
+        btn.className = 'knapp knapp--adv';
+        btn.style.cssText = 'width:100%;justify-content:space-between;display:flex;gap:0.5rem';
+        btn.textContent = navn + ' (' + etikett + ')';
+        btn.onclick = () => bekreftUtvNullstill(u.id);
+        liste.appendChild(btn);
+    });
+
+    document.getElementById('utv-nullstill-modal').showModal();
+}
+
+async function bekreftUtvNullstill(utvId) {
+    document.getElementById('utv-nullstill-modal').close();
+    if (utvId !== null) {
+        const json = await ksPost({ handling: 'utvisning_slett', utvisning_id: utvId });
+        if (!json.ok) { alert('Feil ved fjerning av utvisning.'); }
+    }
+    if (penaltyEtterMaalCb) { penaltyEtterMaalCb(); penaltyEtterMaalCb = null; }
 }
 </script>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

@@ -482,6 +482,15 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.8.6', '25.12.2026', [
+                            'Kampsekretariat: internkamp bruker nå lagnavn fra Innstillinger (Lag A/Lag B) som fallback',
+                            'Kampsekretariat: spørsmål om å fjerne utvisning etter at mål er scoret mot lag med aktiv utvisning',
+                            'Kampsekretariat: rediger utvisning (spiller, varighet, tidspunkt) fra utvisningslogg',
+                            'Innstillinger, Logo og Moduler: viser hvilket lag som redigeres + lag-velger for superadmin',
+                            'Backup: backuplisten øverst, cron-oppsett nederst; oppbevarer 7 daglige + 7 ukentlige (maks 14, dekker 8 uker)',
+                            'Aktivitetsliste og kamperliste: «Kommende»/«Tidligere» er nå oversettbare',
+                            'Meny: «Sett passive» fjernet fra meny — funksjonen er tilgjengelig fra Spillerliste',
+                        ]],
                         ['v1.8.5', '25.12.2026', [
                             'Velkomstbanner med vilkår og personverninformasjon vises ved første innlogging for nye brukere og admins',
                             'Spond-integrasjon kan deaktiveres som modul (Admin → Moduler)',

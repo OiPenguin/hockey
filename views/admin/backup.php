@@ -66,31 +66,8 @@ require __DIR__ . '/../../includes/header.php';
                 </form>
             </div>
 
-            <!-- Info -->
-            <div class="melding melding--info" style="margin-bottom:1.5rem">
-                Backuper lagres i <code>data/backups/</code> (utilgjengelig fra nettet).
-                De <?= BACKUP_BEHOLD ?> nyeste bevares; eldre slettes automatisk.
-            </div>
-
-            <!-- Automatisk backup (cron) -->
-            <?php if ($cron_token): ?>
-            <div class="kort kort--kompakt" style="margin-bottom:1.5rem">
-                <div class="kort__tittel">Automatisk backup (cron)</div>
-                <p style="font-size:0.875rem;color:var(--gra-600);margin-bottom:0.75rem">
-                    Lim inn denne kommandoen i Plesk Scheduled Tasks (daglig kl. 02:00 anbefalt):
-                </p>
-                <div style="background:var(--gra-100);border-radius:var(--radius-s);padding:0.75rem 1rem;font-family:var(--font-mono);font-size:0.8rem;word-break:break-all">
-                    curl -s <?= h('"' . $backup_url . '"') ?>
-                </div>
-            </div>
-            <?php else: ?>
-            <div class="melding melding--adv" style="margin-bottom:1.5rem">
-                Cron-token ikke konfigurert. Gå til <a href="<?= url('admin/innstillinger') ?>">Innstillinger</a> og generer cron-token for å aktivere automatisk backup.
-            </div>
-            <?php endif; ?>
-
             <!-- Liste over backuper -->
-            <div class="kort">
+            <div class="kort" style="margin-bottom:1.5rem">
                 <div class="kort__tittel">Eksisterende backuper (<?= count($backuper) ?>)</div>
                 <?php if (empty($backuper)): ?>
                     <p style="color:var(--gra-500);font-size:0.9rem">Ingen backuper ennå. Klikk «Lag backup nå» for å opprette den første.</p>
@@ -134,6 +111,29 @@ require __DIR__ . '/../../includes/header.php';
                 </table>
                 <?php endif; ?>
             </div>
+
+            <!-- Info og cron-oppsett -->
+            <div class="melding melding--info" style="margin-bottom:1rem">
+                Backuper lagres i <code>data/backups/</code> (utilgjengelig fra nettet).
+                De 7 siste bevares daglig; i tillegg beholdes én per uke for de siste 7 ukene (maks 14 backuper totalt).
+            </div>
+
+            <!-- Automatisk backup (cron) -->
+            <?php if ($cron_token): ?>
+            <div class="kort kort--kompakt">
+                <div class="kort__tittel">Automatisk backup (cron)</div>
+                <p style="font-size:0.875rem;color:var(--gra-600);margin-bottom:0.75rem">
+                    Lim inn denne kommandoen i Plesk Scheduled Tasks (daglig kl. 02:00 anbefalt):
+                </p>
+                <div style="background:var(--gra-100);border-radius:var(--radius-s);padding:0.75rem 1rem;font-family:var(--font-mono);font-size:0.8rem;word-break:break-all">
+                    curl -s <?= h('"' . $backup_url . '"') ?>
+                </div>
+            </div>
+            <?php else: ?>
+            <div class="melding melding--adv">
+                Cron-token ikke konfigurert. Gå til <a href="<?= url('admin/innstillinger') ?>">Innstillinger</a> og generer cron-token for å aktivere automatisk backup.
+            </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

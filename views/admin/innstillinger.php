@@ -72,6 +72,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $vedlikehold_aktiv = file_exists(__DIR__ . '/../../data/.maintenance');
+$aktiv_lag_data    = aktiv_lag();
+
+// Hent alle lag for dropdown (superadmin)
+$alle_lag_liste = [];
+if (har_rolle(3)) {
+    $al = db()->query('SELECT id, navn, slug FROM lag WHERE aktiv = 1 ORDER BY navn');
+    $alle_lag_liste = $al->fetchAll();
+}
 
 $sidetittel = 'Innstillinger';
 require __DIR__ . '/../../includes/header.php';
@@ -81,6 +89,24 @@ require __DIR__ . '/../../includes/header.php';
         <?php require __DIR__ . '/sidemeny.php'; ?>
         <div>
             <h1>Innstillinger</h1>
+
+            <?php if (har_rolle(3)): ?>
+            <div class="melding melding--info" style="margin-bottom:1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+                <span><?= h(t('innstillinger_for_lag', ['lag' => $aktiv_lag_data['navn'] ?? '?'])) ?></span>
+                <?php if (count($alle_lag_liste) > 1): ?>
+                <select style="padding:0.3rem 0.5rem;border:1px solid var(--gra-300);border-radius:4px;font-size:0.875rem"
+                        onchange="location.href=this.value">
+                    <?php foreach ($alle_lag_liste as $l):
+                        $url = rtrim(APP_URL, '/') . '/' . h($l['slug']) . '/admin/innstillinger';
+                    ?>
+                    <option value="<?= $url ?>" <?= ($aktiv_lag_data['id'] ?? 0) == $l['id'] ? 'selected' : '' ?>>
+                        <?= h($l['navn']) ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
 
             <div class="kort" style="margin-bottom:var(--gap-l);border-left:4px solid <?= $vedlikehold_aktiv ? '#b91c1c' : '#15803d' ?>;">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">

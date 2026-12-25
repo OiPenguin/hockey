@@ -88,7 +88,7 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
         <?php endif; ?>
     <?php else: ?>
-        <?php foreach ([['Kommende', $kommende], ['Tidligere', $tidligere]] as [$seksjon_tittel, $liste]): ?>
+        <?php foreach ([[t('kommende'), $kommende], [t('tidligere'), $tidligere]] as [$seksjon_tittel, $liste]): ?>
         <?php if (!$liste) continue; ?>
         <h2 class="seksjonstittel"><?= h($seksjon_tittel) ?></h2>
         <div class="tabell-wrapper" style="margin-bottom:1.5rem">

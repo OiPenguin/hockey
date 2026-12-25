@@ -12,6 +12,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('admin/moduler');
 }
 
+$aktiv_lag_data = aktiv_lag();
+$alle_lag_liste = [];
+$al = db()->query('SELECT id, navn, slug FROM lag WHERE aktiv = 1 ORDER BY navn');
+$alle_lag_liste = $al->fetchAll();
+
 $sidetittel = 'Moduler';
 require __DIR__ . '/../../includes/header.php';
 ?>
@@ -20,8 +25,24 @@ require __DIR__ . '/../../includes/header.php';
         <?php require __DIR__ . '/sidemeny.php'; ?>
         <div>
             <h1>Moduler</h1>
+            <div class="melding melding--info" style="margin-bottom:1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+                <span><?= h(t('innstillinger_for_lag', ['lag' => $aktiv_lag_data['navn'] ?? '?'])) ?></span>
+                <?php if (count($alle_lag_liste) > 1): ?>
+                <select style="padding:0.3rem 0.5rem;border:1px solid var(--gra-300);border-radius:4px;font-size:0.875rem"
+                        onchange="location.href=this.value">
+                    <?php foreach ($alle_lag_liste as $l):
+                        $url = rtrim(APP_URL, '/') . '/' . h($l['slug']) . '/admin/moduler';
+                    ?>
+                    <option value="<?= $url ?>" <?= ($aktiv_lag_data['id'] ?? 0) == $l['id'] ? 'selected' : '' ?>>
+                        <?= h($l['navn']) ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+                <?php endif; ?>
+            </div>
             <p style="color:var(--gra-600);margin-bottom:1.5rem">
                 Aktiver eller deaktiver moduler. Deaktiverte moduler vises ikke i menyen og ruter er ikke tilgjengelige.
+                Innstillingene gjelder for valgt lag.
             </p>
 
             <form method="POST" class="kort">

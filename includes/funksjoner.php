@@ -345,7 +345,7 @@ function redirect(string $sti): void {
 function t(string $nokkel, array $data = []): string {
     static $strenger = null;
     if ($strenger === null) {
-        $lang = $_SESSION['bruker']['spraak'] ?? (defined('APP_LANG') ? APP_LANG : 'nb');
+        $lang = aktiv_spraak();
         $fil  = __DIR__ . '/../lang/' . $lang . '.php';
         $strenger = file_exists($fil) ? (require $fil) : [];
     }
@@ -354,6 +354,10 @@ function t(string $nokkel, array $data = []): string {
         $tekst = str_replace('{' . $k . '}', (string)$v, $tekst);
     }
     return $tekst;
+}
+
+function aktiv_spraak(): string {
+    return $_SESSION['bruker']['spraak'] ?? (defined('APP_LANG') ? APP_LANG : 'nb');
 }
 
 function dato_no(string $dato): string {
@@ -387,45 +391,45 @@ function aktiv_rute(): string {
 /** Lenkene i adminmenyen. Brukes både i sidemenyen (PC) og skuffemenyen (mobil). */
 function admin_meny_lenker(): void {
     $aktiv = aktiv_rute();
-    $lenke = function (string $rute, string $tittel) use ($aktiv): void {
+    $lenke = function (string $rute, string $nokkel) use ($aktiv): void {
         $kl = $aktiv === $rute ? ' class="aktiv" aria-current="page"' : '';
-        echo '<a href="' . h(url($rute)) . '"' . $kl . '>' . h($tittel) . '</a>';
+        echo '<a href="' . h(url($rute)) . '"' . $kl . '>' . h(t($nokkel)) . '</a>';
     };
-    $seksjon = function (string $tittel): void {
-        echo '<div class="admin-sidemeny__seksjon">' . h($tittel) . '</div>';
+    $seksjon = function (string $nokkel): void {
+        echo '<div class="admin-sidemeny__seksjon">' . h(t($nokkel)) . '</div>';
     };
 
-    $seksjon('Program');
-    $lenke('rekker',            'Aktiviteter');
-    $lenke('rekker/statistikk', 'Statistikk');
+    $seksjon('meny_seksjon_program');
+    $lenke('rekker',            'meny_aktiviteter');
+    $lenke('rekker/statistikk', 'meny_statistikk');
     if (modul_aktiv('kampsekretariat')) {
-        $lenke('kampsekretariat', 'Kampsekretariat');
+        $lenke('kampsekretariat', 'meny_kampsekretariat');
     }
-    $seksjon('Spillere');
-    $lenke('admin/spillere',             'Spillerliste');
-    $lenke('admin/spillere/auto-passiv', 'Sett inaktive passive');
-    $seksjon('Oppsett');
-    $lenke('rekker/regler',  'Rekke-regler');
-    $lenke('admin/steder',   'Steder');
-    $lenke('admin/sesonger', 'Sesonger');
-    $lenke('admin/del',      'Del med spillere');
-    $seksjon('Konto');
-    $lenke('min-profil', 'Min profil');
-    $seksjon('System');
-    $lenke('admin/import',           'Importer spillere');
-    $lenke('admin/spond',            'Spond-integrasjon');
-    $lenke('admin/brukere',          'Adminbrukere');
-    $lenke('admin/hjelp',            'Hjelp / om');
+    $seksjon('meny_seksjon_spillere');
+    $lenke('admin/spillere',             'meny_spillerliste');
+    $lenke('admin/spillere/auto-passiv', 'meny_sett_passive');
+    $seksjon('meny_seksjon_oppsett');
+    $lenke('rekker/regler',  'meny_rekke_regler');
+    $lenke('admin/steder',   'meny_steder');
+    $lenke('admin/sesonger', 'meny_sesonger');
+    $lenke('admin/del',      'meny_del');
+    $seksjon('meny_seksjon_konto');
+    $lenke('min-profil', 'min_profil');
+    $seksjon('meny_seksjon_system');
+    $lenke('admin/import',           'meny_importer');
+    $lenke('admin/spond',            'meny_spond');
+    $lenke('admin/brukere',          'meny_adminbrukere');
+    $lenke('admin/hjelp',            'meny_hjelp');
     if (har_rolle(3)) {
-        $seksjon('Superadmin');
-        $lenke('admin/bruksstatistikk', 'Bruksstatistikk');
-        $lenke('admin/backup',          'Backup');
-        $lenke('admin/lag',             'Lag');
-        $lenke('admin/innstillinger',   'Innstillinger');
-        $lenke('admin/logo',            'Logo');
-        $lenke('admin/moduler',         'Moduler');
-        $lenke('admin/migrering',       'Migrering');
-        $lenke('admin/rekker-test',     'Rekke-algoritme test');
+        $seksjon('meny_seksjon_superadmin');
+        $lenke('admin/bruksstatistikk', 'meny_bruksstatistikk');
+        $lenke('admin/backup',          'meny_backup');
+        $lenke('admin/lag',             'meny_lag');
+        $lenke('admin/innstillinger',   'innstillinger');
+        $lenke('admin/logo',            'meny_logo');
+        $lenke('admin/moduler',         'meny_moduler');
+        $lenke('admin/migrering',       'meny_migrering');
+        $lenke('admin/rekker-test',     'meny_algoritme_test');
     }
 }
 

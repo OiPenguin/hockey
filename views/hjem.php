@@ -41,11 +41,11 @@ require __DIR__ . '/../includes/header.php';
         <?php if ($slogan): ?>
             <p class="hjem-hero__slogan"><?= h($slogan) ?></p>
         <?php else: ?>
-            <p class="hjem-hero__slogan">Rekker, kamper og statistikk for amatørishockey</p>
+            <p class="hjem-hero__slogan"><?= h(t('hjem_slogan_standard')) ?></p>
         <?php endif; ?>
 
         <?php if (!er_innlogget()): ?>
-            <a href="<?= $logg_inn_url ?>" class="knapp knapp--primaer knapp--stor" style="margin-top:0.5rem">Logg inn</a>
+            <a href="<?= $logg_inn_url ?>" class="knapp knapp--primaer knapp--stor" style="margin-top:0.5rem"><?= h(t('logg_inn')) ?></a>
         <?php else: ?>
             <div class="knapp-rad" style="justify-content:center;margin-top:0.5rem">
                 <?php foreach (last_moduler() as $id => $modul): ?>
@@ -55,7 +55,7 @@ require __DIR__ . '/../includes/header.php';
                     </a>
                 <?php endforeach; ?>
                 <?php if (har_rolle(2)): ?>
-                    <a href="<?= url('admin') ?>" class="knapp knapp--sekunder">Adminpanel</a>
+                    <a href="<?= url('admin') ?>" class="knapp knapp--sekunder"><?= h(t('adminpanel')) ?></a>
                 <?php endif; ?>
             </div>
         <?php endif; ?>
@@ -70,33 +70,33 @@ require __DIR__ . '/../includes/header.php';
 
             <div class="kort" style="text-align:center">
                 <div style="font-size:2rem;margin-bottom:0.5rem">🏒</div>
-                <div style="font-weight:700;margin-bottom:0.4rem">Automatiske rekker</div>
+                <div style="font-weight:700;margin-bottom:0.4rem"><?= h(t('automatiske_rekker')) ?></div>
                 <p style="font-size:0.9rem;color:var(--gra-600);margin:0">
-                    Koble til Spond – rekker settes opp automatisk basert på nivå og foretrukket posisjon, og justeres når deltakerlisten endres.
+                    <?= h(t('automatiske_rekker_tekst')) ?>
                 </p>
             </div>
 
             <div class="kort" style="text-align:center">
                 <div style="font-size:2rem;margin-bottom:0.5rem">🔗</div>
-                <div style="font-weight:700;margin-bottom:0.4rem">Spond-integrasjon</div>
+                <div style="font-weight:700;margin-bottom:0.4rem"><?= h(t('spond_integrasjon_tittel')) ?></div>
                 <p style="font-size:0.9rem;color:var(--gra-600);margin:0">
-                    Hent treninger og deltakere direkte fra Spond. Synkroniser spillerlisten og importer kamper uten manuelt arbeid.
+                    <?= h(t('spond_integrasjon_tekst')) ?>
                 </p>
             </div>
 
             <div class="kort" style="text-align:center">
                 <div style="font-size:2rem;margin-bottom:0.5rem">⚡</div>
-                <div style="font-weight:700;margin-bottom:0.4rem">Kampregistrering</div>
+                <div style="font-weight:700;margin-bottom:0.4rem"><?= h(t('kampregistrering')) ?></div>
                 <p style="font-size:0.9rem;color:var(--gra-600);margin:0">
-                    Registrer motstander, resultat, målskårere og assists. Hold styr på kampdata sesong for sesong.
+                    <?= h(t('kampregistrering_tekst')) ?>
                 </p>
             </div>
 
             <div class="kort" style="text-align:center">
                 <div style="font-size:2rem;margin-bottom:0.5rem">📊</div>
-                <div style="font-weight:700;margin-bottom:0.4rem">Statistikk</div>
+                <div style="font-weight:700;margin-bottom:0.4rem"><?= h(t('statistikk_tittel')) ?></div>
                 <p style="font-size:0.9rem;color:var(--gra-600);margin:0">
-                    Treningsfremmøte, kampstatistikk (mål, assist, poeng) og seier/tap – per spiller og per sesong.
+                    <?= h(t('statistikk_tekst')) ?>
                 </p>
             </div>
 
@@ -106,31 +106,31 @@ require __DIR__ . '/../includes/header.php';
         <!-- Siste aktivitet -->
         <?php if (!empty($siste)): ?>
         <div class="kort" style="margin-bottom:2rem">
-            <div class="kort__tittel">Siste aktivitet</div>
+            <div class="kort__tittel"><?= h(t('siste_aktivitet')) ?></div>
             <div class="tabell-wrapper" style="margin-top:0.75rem">
                 <table class="tabell tabell--kompakt">
                     <thead>
                         <tr>
-                            <th>Dato</th>
-                            <th>Type</th>
-                            <th>Sted</th>
-                            <th>Deltakere</th>
+                            <th><?= h(t('dato')) ?></th>
+                            <th><?= h(t('type')) ?></th>
+                            <th><?= h(t('sted')) ?></th>
+                            <th><?= h(t('deltakere')) ?></th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($siste as $t): ?>
+                        <?php foreach ($siste as $t_rad): ?>
                         <tr>
-                            <td><?= h(dato_no($t['dato'])) ?></td>
+                            <td><?= h(dato_no($t_rad['dato'])) ?></td>
                             <td>
-                                <?php if ($t['type'] === 'kamp'): ?>
-                                    <span class="merke merke--adv">Kamp</span>
-                                    <?php if ($t['motstander']): ?> <?= h($t['motstander']) ?><?php endif; ?>
+                                <?php if ($t_rad['type'] === 'kamp'): ?>
+                                    <span class="merke merke--adv"><?= h(t('kamp_type')) ?></span>
+                                    <?php if ($t_rad['motstander']): ?> <?= h($t_rad['motstander']) ?><?php endif; ?>
                                 <?php else: ?>
-                                    Trening
+                                    <?= h(t('trening')) ?>
                                 <?php endif; ?>
                             </td>
-                            <td><?= $t['sted_navn'] ? h($t['sted_navn']) : '<span style="color:var(--gra-400)">–</span>' ?></td>
-                            <td><?= (int)$t['antall'] ?></td>
+                            <td><?= $t_rad['sted_navn'] ? h($t_rad['sted_navn']) : '<span style="color:var(--gra-400)">–</span>' ?></td>
+                            <td><?= (int)$t_rad['antall'] ?></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -141,8 +141,8 @@ require __DIR__ . '/../includes/header.php';
 
         <?php if (!er_innlogget()): ?>
         <div style="text-align:center;padding:2rem 0">
-            <p style="color:var(--gra-500);margin-bottom:1rem">Administrasjon krever innlogging</p>
-            <a href="<?= $logg_inn_url ?>" class="knapp knapp--primaer">Logg inn</a>
+            <p style="color:var(--gra-500);margin-bottom:1rem"><?= h(t('admin_krever_innlogging')) ?></p>
+            <a href="<?= $logg_inn_url ?>" class="knapp knapp--primaer"><?= h(t('logg_inn')) ?></a>
         </div>
         <?php endif; ?>
 

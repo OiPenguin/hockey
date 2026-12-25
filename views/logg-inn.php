@@ -20,9 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (time() - $rl['siden'] > 900) $rl = ['ant' => 0, 'siden' => time()];
 
     if ($rl['ant'] >= 5) {
-        $feil[] = 'For mange innloggingsforsøk. Vent 15 minutter eller bruk engangskode.';
+        $feil[] = t('for_mange_forsok');
     } elseif (!$epost || !$passord) {
-        $feil[] = 'Fyll inn e-postadresse og passord.';
+        $feil[] = t('fyll_inn_epost_passord');
     } else {
         $stmt = db()->prepare('SELECT * FROM brukere WHERE epost = ? AND aktiv = 1 LIMIT 1');
         $stmt->execute([$epost]);
@@ -57,20 +57,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $rl['ant']++;
             $_SESSION[$rl_nokkel] = $rl;
-            $feil[] = 'Feil e-postadresse eller passord.';
+            $feil[] = t('innlogging_feil');
         }
     }
 }
 
 $sitenavn = innstilling('sitenavn', 'Hockey-app');
+$_lang = aktiv_spraak();
 ?>
 <!DOCTYPE html>
-<html lang="nb">
+<html lang="<?= h($_lang) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
-    <title>Logg inn – <?= h($sitenavn) ?></title>
+    <title><?= h(t('logg_inn')) ?> – <?= h($sitenavn) ?></title>
     <link rel="stylesheet" href="<?= asset_url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
     <?php
     $p = innstilling('farge_primaer', '#1a5276');
@@ -83,7 +84,7 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
 <main class="hoved-innhold logg-inn-side">
     <div class="logg-inn-kort">
         <div class="logg-inn-kort__tittel"><?= h($sitenavn) ?></div>
-        <div class="logg-inn-kort__undertittel">Logg inn for å fortsette</div>
+        <div class="logg-inn-kort__undertittel"><?= h(t('logg_inn_fortsett')) ?></div>
 
         <?php if (!empty($feil)): ?>
             <div class="melding melding--feil"><?= h($feil[0]) ?></div>
@@ -92,13 +93,13 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
         <form method="POST" novalidate>
             <?= csrf_felt() ?>
             <div class="felt">
-                <label for="epost">E-postadresse</label>
+                <label for="epost"><?= h(t('epost')) ?></label>
                 <input type="email" id="epost" name="epost"
                        value="<?= h($_POST['epost'] ?? '') ?>"
                        autocomplete="username" required autofocus>
             </div>
             <div class="felt">
-                <label for="passord">Passord</label>
+                <label for="passord"><?= h(t('passord')) ?></label>
                 <div class="passord-wrapper">
                     <input type="password" id="passord" name="passord"
                            autocomplete="current-password" required>
@@ -108,20 +109,20 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
             <div class="felt felt--rad">
                 <label class="husk-meg-etikett">
                     <input type="checkbox" name="husk_meg" value="1">
-                    Husk meg i <?= REM_DAGER ?> dager
+                    <?= h(t('husk_meg_dager', ['dager' => REM_DAGER])) ?>
                 </label>
             </div>
             <button type="submit" class="knapp knapp--primaer knapp--stor" style="width:100%">
-                Logg inn
+                <?= h(t('logg_inn')) ?>
             </button>
         </form>
 
         <div class="logg-inn-lenker">
-            <a href="<?= url('glemt-passord') ?>">Glemt passord?</a>
+            <a href="<?= url('glemt-passord') ?>"><?= h(t('glemt_passord')) ?></a>
             <span>·</span>
-            <a href="<?= url('engangskode') ?>">Logg inn med engangskode</a>
+            <a href="<?= url('engangskode') ?>"><?= h(t('logg_inn_med_engangskode')) ?></a>
             <span>·</span>
-            <a href="<?= url('registrer') ?>">Registrer deg</a>
+            <a href="<?= url('registrer') ?>"><?= h(t('registrer_deg')) ?></a>
         </div>
     </div>
 </main>

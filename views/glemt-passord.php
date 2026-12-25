@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $epost = strtolower(trim($_POST['epost'] ?? ''));
 
     if (!filter_var($epost, FILTER_VALIDATE_EMAIL)) {
-        $feil[] = 'Ugyldig e-postadresse.';
+        $feil[] = t('ugyldig_epost');
     } else {
         $bruker = db()->prepare('SELECT id, navn, epost FROM brukere WHERE epost = ? AND aktiv = 1 LIMIT 1');
         $bruker->execute([$epost]);
@@ -43,14 +43,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $sitenavn = innstilling('sitenavn', 'Hockey-app');
+$_lang = aktiv_spraak();
 ?>
 <!DOCTYPE html>
-<html lang="nb">
+<html lang="<?= h($_lang) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
-    <title>Glemt passord – <?= h($sitenavn) ?></title>
+    <title><?= h(t('tilbakestill_passord')) ?> – <?= h($sitenavn) ?></title>
     <link rel="stylesheet" href="<?= asset_url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
     <?php
     $p = innstilling('farge_primaer', '#1a5276');
@@ -63,38 +64,35 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
 <main class="hoved-innhold logg-inn-side">
     <div class="logg-inn-kort">
         <div class="logg-inn-kort__tittel"><?= h($sitenavn) ?></div>
-        <div class="logg-inn-kort__undertittel">Tilbakestill passord</div>
+        <div class="logg-inn-kort__undertittel"><?= h(t('tilbakestill_passord')) ?></div>
 
         <?php if (!empty($feil)): ?>
             <div class="melding melding--feil"><?= h($feil[0]) ?></div>
         <?php endif; ?>
 
         <?php if ($sendt): ?>
-            <div class="melding melding--ok">
-                Hvis e-postadressen er registrert, er det sendt en lenke for å sette nytt passord.
-                Sjekk innboksen din (og søppelpostmappen).
-            </div>
+            <div class="melding melding--ok"><?= h(t('tilbakestill_passord_sendt')) ?></div>
             <div class="logg-inn-lenker">
-                <a href="<?= url('logg-inn') ?>">← Tilbake til innlogging</a>
+                <a href="<?= url('logg-inn') ?>"><?= h(t('tilbake_til_innlogging')) ?></a>
             </div>
         <?php else: ?>
             <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1.25rem">
-                Skriv inn e-postadressen din, så sender vi en lenke for å sette nytt passord.
+                <?= h(t('skriv_inn_epost_reset')) ?>
             </p>
             <form method="POST" novalidate>
                 <?= csrf_felt() ?>
                 <div class="felt">
-                    <label for="epost">E-postadresse</label>
+                    <label for="epost"><?= h(t('epost')) ?></label>
                     <input type="email" id="epost" name="epost"
                            value="<?= h($_POST['epost'] ?? '') ?>"
                            autocomplete="email" required autofocus>
                 </div>
                 <button type="submit" class="knapp knapp--primaer knapp--stor" style="width:100%">
-                    Send tilbakestillingslenke
+                    <?= h(t('send_tilbakestillingslenke')) ?>
                 </button>
             </form>
             <div class="logg-inn-lenker">
-                <a href="<?= url('logg-inn') ?>">← Tilbake til innlogging</a>
+                <a href="<?= url('logg-inn') ?>"><?= h(t('tilbake_til_innlogging')) ?></a>
             </div>
         <?php endif; ?>
     </div>

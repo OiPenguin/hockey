@@ -9,9 +9,10 @@ $_primaerfarge  = innstilling('farge_primaer',  '#1a5276');
 $_aksentfarge   = innstilling('farge_aksent',   '#e74c3c');
 $_bakgrunn      = innstilling('farge_bakgrunn', '#f4f6f8');
 $_logo_url      = logo_url();
+$_lang          = aktiv_spraak();
 ?>
 <!DOCTYPE html>
-<html lang="nb">
+<html lang="<?= h($_lang) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,7 +43,7 @@ $_logo_url      = logo_url();
 <header class="toppmeny">
     <div class="toppmeny__indre">
         <button class="toppmeny__hamburger" id="mobilmeny-knapp"
-                aria-label="Meny" aria-expanded="false" aria-controls="mobilmeny">
+                aria-label="<?= h(t('meny')) ?>" aria-expanded="false" aria-controls="mobilmeny">
             <span class="toppmeny__hamburger-strek"></span>
             <span class="toppmeny__hamburger-strek"></span>
             <span class="toppmeny__hamburger-strek"></span>
@@ -57,7 +58,7 @@ $_logo_url      = logo_url();
             </div>
         </a>
 
-        <nav class="toppmeny__nav" aria-label="Hovednavigasjon">
+        <nav class="toppmeny__nav" aria-label="<?= h(t('hoved_navigasjon')) ?>">
             <?php foreach (last_moduler() as $id => $modul): ?>
                 <?php if (!modul_aktiv($id)) continue; ?>
                 <?php if (!isset($modul['nav']) || ($modul['nav']['toppmeny'] ?? true) === false) continue; ?>
@@ -74,13 +75,13 @@ $_logo_url      = logo_url();
                 <?php if (har_rolle(2)): ?>
                     <a href="<?= url('admin') ?>"
                        class="toppmeny__lenke<?= str_starts_with(($_GET['rute'] ?? ''), 'admin') ? ' toppmeny__lenke--aktiv' : '' ?>">
-                        Admin
+                        <?= h(t('admin')) ?>
                     </a>
                 <?php endif; ?>
                 <a href="<?= url('min-profil') ?>" class="toppmeny__brukernavn"><?= h(innlogget_bruker()['navn'] ?? '') ?></a>
-                <a href="<?= url('logg-ut') ?>" class="toppmeny__loggut">Logg ut</a>
+                <a href="<?= url('logg-ut') ?>" class="toppmeny__loggut"><?= h(t('logg_ut')) ?></a>
             <?php else: ?>
-                <a href="<?= url('logg-inn') ?>" class="toppmeny__lenke">Logg inn</a>
+                <a href="<?= url('logg-inn') ?>" class="toppmeny__lenke"><?= h(t('logg_inn')) ?></a>
             <?php endif; ?>
         </div>
 
@@ -89,15 +90,15 @@ $_logo_url      = logo_url();
 </header>
 
 <div class="skuff-bakgrunn" id="mobilmeny-bakgrunn" hidden></div>
-<nav class="skuff" id="mobilmeny" aria-label="Meny" aria-hidden="true">
+<nav class="skuff" id="mobilmeny" aria-label="<?= h(t('navigasjon_meny')) ?>" aria-hidden="true">
     <div class="skuff__topp">
         <span class="skuff__tittel"><?= h($_sitenavn) ?></span>
-        <button class="skuff__lukk" id="mobilmeny-lukk" aria-label="Lukk meny">✕</button>
+        <button class="skuff__lukk" id="mobilmeny-lukk" aria-label="<?= h(t('lukk_meny')) ?>">✕</button>
     </div>
     <?php if (er_innlogget()): ?>
         <div class="skuff__bruker"><?= h(innlogget_bruker()['navn'] ?? '') ?></div>
     <?php endif; ?>
-    <a href="<?= url() ?>" class="skuff__lenke<?= aktiv_rute() === '' ? ' aktiv' : '' ?>">Hjem</a>
+    <a href="<?= url() ?>" class="skuff__lenke<?= aktiv_rute() === '' ? ' aktiv' : '' ?>"><?= h(t('hjem')) ?></a>
     <?php foreach (last_moduler() as $id => $modul): ?>
         <?php if (!modul_aktiv($id)) continue; ?>
         <?php if (!isset($modul['nav']) || ($modul['nav']['toppmeny'] ?? true) === false) continue; ?>
@@ -109,22 +110,22 @@ $_logo_url      = logo_url();
             <div class="admin-sidemeny skuff__admin"><?php admin_meny_lenker(); ?></div>
         <?php else: ?>
             <?php if (modul_aktiv('rekker')): ?>
-                <a href="<?= url('rekker') ?>" class="skuff__lenke<?= aktiv_rute() === 'rekker' ? ' aktiv' : '' ?>">Treninger</a>
-                <a href="<?= url('rekker/statistikk') ?>" class="skuff__lenke<?= aktiv_rute() === 'rekker/statistikk' ? ' aktiv' : '' ?>">Statistikk</a>
+                <a href="<?= url('rekker') ?>" class="skuff__lenke<?= aktiv_rute() === 'rekker' ? ' aktiv' : '' ?>"><?= h(t('treninger_nav')) ?></a>
+                <a href="<?= url('rekker/statistikk') ?>" class="skuff__lenke<?= aktiv_rute() === 'rekker/statistikk' ? ' aktiv' : '' ?>"><?= h(t('statistikk_nav')) ?></a>
             <?php endif; ?>
-            <a href="<?= url('min-profil') ?>" class="skuff__lenke<?= aktiv_rute() === 'min-profil' ? ' aktiv' : '' ?>">Min profil</a>
+            <a href="<?= url('min-profil') ?>" class="skuff__lenke<?= aktiv_rute() === 'min-profil' ? ' aktiv' : '' ?>"><?= h(t('min_profil')) ?></a>
         <?php endif; ?>
-        <a href="<?= url('logg-ut') ?>" class="skuff__lenke skuff__lenke--loggut">Logg ut</a>
+        <a href="<?= url('logg-ut') ?>" class="skuff__lenke skuff__lenke--loggut"><?= h(t('logg_ut')) ?></a>
     <?php else: ?>
-        <a href="<?= url('logg-inn') ?>" class="skuff__lenke">Logg inn</a>
+        <a href="<?= url('logg-inn') ?>" class="skuff__lenke"><?= h(t('logg_inn')) ?></a>
     <?php endif; ?>
 </nav>
 
 <main class="hoved-innhold">
 <?php if (file_exists(__DIR__ . '/../data/.maintenance') && har_rolle(2)): ?>
 <div style="background:#b91c1c;color:#fff;text-align:center;padding:0.5rem 1rem;font-size:0.875rem;font-weight:600;letter-spacing:0.01em;">
-    Tjenesten er satt på pause — kun administratorer har tilgang
-    <a href="<?= url('admin/innstillinger') ?>" style="color:#fecaca;margin-left:1rem;text-decoration:underline;font-weight:400;">Innstillinger</a>
+    <?= h(t('vedlikehold_banner')) ?>
+    <a href="<?= url('admin/innstillinger') ?>" style="color:#fecaca;margin-left:1rem;text-decoration:underline;font-weight:400;"><?= h(t('vedlikehold_innst')) ?></a>
 </div>
 <?php endif; ?>
 <?= flash_vis() ?>

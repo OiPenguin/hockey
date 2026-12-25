@@ -13,7 +13,7 @@ if ($steg === 'epost' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $epost = strtolower(trim($_POST['epost'] ?? ''));
 
     if (!filter_var($epost, FILTER_VALIDATE_EMAIL)) {
-        $feil[] = 'Ugyldig e-postadresse.';
+        $feil[] = t('ugyldig_epost');
     } else {
         $stmt = db()->prepare(
             'SELECT s.id, s.fornavn, s.etternavn
@@ -26,12 +26,12 @@ if ($steg === 'epost' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $spiller = $stmt->fetch();
 
         if (!$spiller) {
-            $feil[] = 'E-postadressen er ikke i spillerlisten for dette laget. Kontakt administrator.';
+            $feil[] = t('epost_ikke_registrert');
         } else {
             $eks = db()->prepare('SELECT id FROM brukere WHERE epost = ? LIMIT 1');
             $eks->execute([$epost]);
             if ($eks->fetch()) {
-                $feil[] = 'En konto med denne e-postadressen finnes allerede. Prøv å logge inn eller tilbakestill passordet.';
+                $feil[] = t('konto_finnes_allerede');
             } else {
                 $_SESSION['reg_spiller_id'] = (int)$spiller['id'];
                 $_SESSION['reg_epost']      = $epost;
@@ -51,15 +51,15 @@ if ($steg === 'passord' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$spiller_id || !$reg_epost || $reg_lag_id !== $lag_id) {
         $steg   = 'epost';
-        $feil[] = 'Sesjonen er utløpt. Prøv igjen.';
+        $feil[] = t('sesjon_utlopt_registrer');
     } else {
         $navn  = trim($_POST['navn'] ?? '');
         $pass1 = $_POST['passord'] ?? '';
         $pass2 = $_POST['passord2'] ?? '';
 
-        if (!$navn)              $feil[] = 'Naam er påkrevd.';
-        if (strlen($pass1) < 10) $feil[] = 'Passordet må være minst 10 tegn.';
-        if ($pass1 !== $pass2)   $feil[] = 'De to passordene er ikke like.';
+        if (!$navn)              $feil[] = t('navn_paakrevd');
+        if (strlen($pass1) < 10) $feil[] = t('passord_min_tegn');
+        if ($pass1 !== $pass2)   $feil[] = t('passord_mismatch');
 
         if (empty($feil)) {
             db()->prepare(
@@ -99,14 +99,15 @@ if ($steg === 'passord') {
 $p  = innstilling('farge_primaer', '#1a5276');
 $a  = innstilling('farge_aksent',  '#e74c3c');
 $bg = innstilling('farge_bakgrunn', '#f4f6f8');
+$_lang = aktiv_spraak();
 ?>
 <!DOCTYPE html>
-<html lang="nb">
+<html lang="<?= h($_lang) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
-    <title>Registrer deg – <?= h($sitenavn) ?></title>
+    <title><?= h(t('registrer_tittel')) ?> – <?= h($sitenavn) ?></title>
     <link rel="stylesheet" href="<?= asset_url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
     <style>:root { --farge-primaer: <?= h($p) ?>; --farge-aksent: <?= h($a) ?>; --farge-bakgrunn: <?= h($bg) ?>; }</style>
 </head>
@@ -114,7 +115,7 @@ $bg = innstilling('farge_bakgrunn', '#f4f6f8');
 <main class="hoved-innhold logg-inn-side">
     <div class="logg-inn-kort">
         <div class="logg-inn-kort__tittel"><?= h($sitenavn) ?></div>
-        <div class="logg-inn-kort__undertittel">Registrer deg</div>
+        <div class="logg-inn-kort__undertittel"><?= h(t('registrer_tittel')) ?></div>
 
         <?php if (!empty($feil)): ?>
             <div class="melding melding--feil"><?= h($feil[0]) ?></div>
@@ -122,36 +123,36 @@ $bg = innstilling('farge_bakgrunn', '#f4f6f8');
 
         <?php if ($steg === 'epost'): ?>
             <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1.25rem">
-                Skriv inn e-postadressen som er registrert i spillerlisten for dette laget.
+                <?= h(t('registrer_epost_hint')) ?>
             </p>
             <form method="POST" action="<?= url('registrer') ?>?steg=epost" novalidate>
                 <?= csrf_felt() ?>
                 <div class="felt">
-                    <label for="epost">E-postadresse</label>
+                    <label for="epost"><?= h(t('epost')) ?></label>
                     <input type="email" id="epost" name="epost"
                            value="<?= h($_POST['epost'] ?? '') ?>"
                            autocomplete="email" required autofocus>
                 </div>
                 <button type="submit" class="knapp knapp--primaer knapp--stor" style="width:100%">
-                    Neste
+                    <?= h(t('neste')) ?>
                 </button>
             </form>
 
         <?php else: ?>
             <?php $forslag = $reg_spiller ? trim($reg_spiller['fornavn'] . ' ' . $reg_spiller['etternavn']) : '' ?>
             <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1.25rem">
-                Kontoen opprettes for <?= h($_SESSION['reg_epost'] ?? '') ?>.
+                <?= h(t('konto_opprettes_for', ['epost' => $_SESSION['reg_epost'] ?? ''])) ?>
             </p>
             <form method="POST" action="<?= url('registrer') ?>?steg=passord" novalidate>
                 <?= csrf_felt() ?>
                 <div class="felt">
-                    <label for="navn">Naam som vises i appen</label>
+                    <label for="navn"><?= h(t('navn_i_appen')) ?></label>
                     <input type="text" id="navn" name="navn"
                            value="<?= h($_POST['navn'] ?? $forslag) ?>"
                            autocomplete="name" required autofocus>
                 </div>
                 <div class="felt">
-                    <label for="passord">Velg passord <span class="hint">(minst 10 tegn)</span></label>
+                    <label for="passord"><?= h(t('velg_passord')) ?> <span class="hint">(<?= h(t('passord_hint')) ?>)</span></label>
                     <div class="passord-wrapper">
                         <input type="password" id="passord" name="passord"
                                autocomplete="new-password" required>
@@ -159,7 +160,7 @@ $bg = innstilling('farge_bakgrunn', '#f4f6f8');
                     </div>
                 </div>
                 <div class="felt">
-                    <label for="passord2">Gjenta passord</label>
+                    <label for="passord2"><?= h(t('passord_gjenta')) ?></label>
                     <div class="passord-wrapper">
                         <input type="password" id="passord2" name="passord2"
                                autocomplete="new-password" required>
@@ -167,16 +168,16 @@ $bg = innstilling('farge_bakgrunn', '#f4f6f8');
                     </div>
                 </div>
                 <button type="submit" class="knapp knapp--primaer knapp--stor" style="width:100%">
-                    Opprett konto
+                    <?= h(t('opprett_konto')) ?>
                 </button>
             </form>
             <div class="logg-inn-lenker">
-                <a href="<?= url('registrer') ?>">← Skriv inn en annen e-post</a>
+                <a href="<?= url('registrer') ?>"><?= h(t('skriv_annen_epost')) ?></a>
             </div>
         <?php endif; ?>
 
         <div class="logg-inn-lenker">
-            <a href="<?= url('logg-inn') ?>">← Tilbake til innlogging</a>
+            <a href="<?= url('logg-inn') ?>"><?= h(t('tilbake_til_innlogging')) ?></a>
         </div>
     </div>
 </main>

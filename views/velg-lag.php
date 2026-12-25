@@ -44,14 +44,15 @@ $sitenavn = innstilling('sitenavn', 'Hockey-app');
 $p  = innstilling('farge_primaer', '#1a5276');
 $a  = innstilling('farge_aksent',  '#e74c3c');
 $bg = innstilling('farge_bakgrunn', '#f4f6f8');
+$_lang = aktiv_spraak();
 ?>
 <!DOCTYPE html>
-<html lang="nb">
+<html lang="<?= h($_lang) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
-    <title>Velg lag – <?= h($sitenavn) ?></title>
+    <title><?= h(t('velg_lag_tittel')) ?> – <?= h($sitenavn) ?></title>
     <link rel="stylesheet" href="<?= asset_url('public/css/main.css') ?>?v=<?= APP_VERSION ?>">
     <style>:root { --farge-primaer: <?= h($p) ?>; --farge-aksent: <?= h($a) ?>; --farge-bakgrunn: <?= h($bg) ?>; }</style>
 </head>
@@ -59,12 +60,12 @@ $bg = innstilling('farge_bakgrunn', '#f4f6f8');
 <main class="hoved-innhold logg-inn-side">
     <div class="logg-inn-kort">
         <div class="logg-inn-kort__tittel"><?= h($sitenavn) ?></div>
-        <div class="logg-inn-kort__undertittel">Velg lag</div>
+        <div class="logg-inn-kort__undertittel"><?= h(t('velg_lag_tittel')) ?></div>
         <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1.25rem">
-            Hei <?= h($bruker['navn'] ?? '') ?>! Du er registrert i flere lag. Velg hvilket lag du vil gå til:
+            <?= h(t('velg_lag_intro', ['navn' => $bruker['navn'] ?? ''])) ?>
         </p>
         <?php if (empty($lager)): ?>
-            <div class="melding melding--advarsel">Ingen lag funnet. Kontakt administrator.</div>
+            <div class="melding melding--advarsel"><?= h(t('ingen_lag_funnet')) ?></div>
         <?php else: ?>
         <form method="POST" style="display:grid;gap:0.75rem">
             <?= csrf_felt() ?>
@@ -77,7 +78,7 @@ $bg = innstilling('farge_bakgrunn', '#f4f6f8');
         </form>
         <?php endif; ?>
         <div class="logg-inn-lenker">
-            <a href="<?= url('logg-ut') ?>">Logg ut</a>
+            <a href="<?= url('logg-ut') ?>"><?= h(t('logg_ut')) ?></a>
         </div>
     </div>
 </main>

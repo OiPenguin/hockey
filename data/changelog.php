@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.8.2 (25.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Internasjonalisering (i18n): alle brukervendte strenger flyttes til lang/nb.php og lang/en.php</li>
+            <li>Administrasjonsmenyen, navigasjon, innloggingssider, Min profil og forsiden oversatt</li>
+            <li>Brukere kan velge visningsspråk (norsk bokmål / English) fra Min profil</li>
+            <li>HTML lang-attributt settes dynamisk basert på brukerens valgte språk</li>
+            <li>Hjelpefunksjon aktiv_spraak() lagt til</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.8.1 (25.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kampsekretariat: utvisningsregistrering med nedtellingsklokke synkronisert med kampklokke</li>

@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($handling === 'personalia') {
         $navn = trim($_POST['navn'] ?? '');
         if (!$navn) {
-            $feil[] = 'Naam er påkrevd.';
+            $feil[] = t('navn_paakrevd');
             $aktiv_fane = 'personalia';
         } else {
             db()->prepare('UPDATE brukere SET navn = ? WHERE id = ?')->execute([$navn, $bruker['id']]);
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $spiller['spillere_id'],
                     ]);
             }
-            flash_sett('ok', 'Personalia oppdatert.');
+            flash_sett('ok', t('personalia_oppdatert'));
             redirect('min-profil?fane=personalia');
         }
 
@@ -93,15 +93,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $row = $rad->fetch();
 
         if (!$row || !password_verify($gammelt, $row['passord_hash'])) {
-            $feil[] = 'Nåværende passord er feil.';
+            $feil[] = t('naavaerende_passord_feil');
         } elseif (strlen($nytt) < 10) {
-            $feil[] = 'Nytt passord må være minst 10 tegn.';
+            $feil[] = t('nytt_passord_min');
         } elseif ($nytt !== $nytt2) {
-            $feil[] = 'De to passordene er ikke like.';
+            $feil[] = t('passord_mismatch');
         } else {
             db()->prepare('UPDATE brukere SET passord_hash = ? WHERE id = ?')
                ->execute([password_hash($nytt, PASSWORD_BCRYPT), $bruker['id']]);
-            flash_sett('ok', 'Passord endret.');
+            flash_sett('ok', t('passord_endret'));
             redirect('min-profil?fane=personalia');
         }
 
@@ -127,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 (int)($_POST['medspiller2'] ?? 0) ?: null,
                 $lp_match['spiller_id'], $post_lag_id,
             ]);
-            flash_sett('ok', 'Lagprofil oppdatert.');
+            flash_sett('ok', t('lagprofil_oppdatert'));
             redirect('min-profil?fane=lag-' . $post_lag_id);
         }
 
@@ -137,13 +137,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         db()->prepare('UPDATE brukere SET spraak = ?, spraak_tilpasset = 1 WHERE id = ?')
             ->execute([$ny_spraak, $bruker['id']]);
         $_SESSION['bruker']['spraak'] = $ny_spraak;
-        flash_sett('ok', 'Språk oppdatert.');
+        flash_sett('ok', t('spraak_oppdatert'));
         redirect('min-profil?fane=personalia');
 
     } elseif ($handling === 'deaktiver_totp' && har_rolle(3)) {
         db()->prepare('UPDATE brukere SET totp_secret = NULL, totp_aktiv = 0, totp_backup_koder = NULL WHERE id = ?')
            ->execute([$bruker['id']]);
-        flash_sett('ok', 'Tofaktorautentisering deaktivert.');
+        flash_sett('ok', t('tofaktor_deaktivert'));
         redirect('min-profil?fane=personalia');
     }
 }
@@ -158,7 +158,7 @@ $p_prim = innstilling('farge_primaer', '#1a5276');
 $p_aks  = innstilling('farge_aksent',  '#e74c3c');
 $p_bg   = innstilling('farge_bakgrunn', '#f4f6f8');
 
-$sidetittel = 'Min profil';
+$sidetittel = t('min_profil_tittel');
 require __DIR__ . '/../includes/header.php';
 ?>
 <div class="side-innhold<?= har_rolle(2) ? ' side-innhold--bred' : '' ?>">
@@ -169,7 +169,7 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
     <div class="sidetopp">
-        <h1 class="sidetopp__tittel">Min profil</h1>
+        <h1 class="sidetopp__tittel"><?= h(t('min_profil_tittel')) ?></h1>
         <span class="merke merke--gra"><?= h(rollenavn((int)($_SESSION['bruker_rolle'] ?? 0))) ?></span>
     </div>
 
@@ -183,7 +183,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="fane-nav" style="display:flex;gap:0;border-bottom:2px solid var(--gra-200);margin-bottom:1.5rem;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none">
         <button class="fane-knapp<?= $aktiv_fane === 'personalia' ? ' fane-knapp--aktiv' : '' ?>"
                 data-fane="personalia">
-            Personalia
+            <?= h(t('personalia')) ?>
         </button>
         <?php foreach ($lag_profiler as $lp):
             $lf    = $lag_farger[$lp['id']] ?? [];
@@ -203,90 +203,90 @@ require __DIR__ . '/../includes/header.php';
     <!-- FANE: Personalia -->
     <div id="fane-personalia" class="fane-innhold" <?= $aktiv_fane !== 'personalia' ? 'hidden' : '' ?>>
 
-        <!-- Naam og kontakt -->
+        <!-- Navn og kontakt -->
         <div class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
-            <div class="kort__tittel">Personalia</div>
+            <div class="kort__tittel"><?= h(t('personalia')) ?></div>
             <form method="POST" style="display:grid;gap:0.75rem;max-width:480px">
                 <?= csrf_felt() ?>
                 <input type="hidden" name="handling" value="personalia">
                 <div class="felt" style="margin:0">
-                    <label for="navn">Naam i appen</label>
+                    <label for="navn"><?= h(t('navn_i_appen')) ?></label>
                     <input type="text" id="navn" name="navn" value="<?= h($bruker['navn']) ?>" required autocomplete="name">
-                    <div class="felt__hint">Innlogging: <?= h($bruker['epost']) ?></div>
+                    <div class="felt__hint"><?= h(t('innlogging_label')) ?>: <?= h($bruker['epost']) ?></div>
                 </div>
                 <?php if ($spiller): ?>
-                <div style="font-size:0.8rem;font-weight:600;color:var(--gra-600);margin-top:0.25rem">Kontaktinformasjon</div>
+                <div style="font-size:0.8rem;font-weight:600;color:var(--gra-600);margin-top:0.25rem"><?= h(t('kontaktinformasjon')) ?></div>
                 <div class="felt-rad">
                     <div class="felt" style="margin:0">
-                        <label for="spiller_epost">Kontakt-e-post</label>
+                        <label for="spiller_epost"><?= h(t('kontakt_epost')) ?></label>
                         <input type="email" id="spiller_epost" name="spiller_epost"
                                value="<?= h($spiller['spiller_epost'] ?? '') ?>" placeholder="din@epost.no" autocomplete="email">
                     </div>
                     <div class="felt" style="margin:0">
-                        <label for="telefon">Telefon</label>
+                        <label for="telefon"><?= h(t('telefon')) ?></label>
                         <input type="tel" id="telefon" name="telefon"
                                value="<?= h($spiller['telefon'] ?? '') ?>" placeholder="+47 000 00 000" autocomplete="tel">
                     </div>
                     <div class="felt" style="margin:0">
-                        <label for="adresse">Adresse</label>
+                        <label for="adresse"><?= h(t('adresse')) ?></label>
                         <input type="text" id="adresse" name="adresse"
                                value="<?= h($spiller['adresse'] ?? '') ?>" placeholder="Gateadresse, poststed">
                     </div>
                 </div>
                 <?php endif; ?>
                 <div>
-                    <button class="knapp knapp--primaer" type="submit">Lagre</button>
+                    <button class="knapp knapp--primaer" type="submit"><?= h(t('lagre')) ?></button>
                 </div>
             </form>
         </div>
 
         <!-- Passord -->
         <div class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
-            <div class="kort__tittel">Endre passord</div>
+            <div class="kort__tittel"><?= h(t('endre_passord')) ?></div>
             <form method="POST" style="display:grid;gap:0.5rem;max-width:380px">
                 <?= csrf_felt() ?>
                 <input type="hidden" name="handling" value="passord">
                 <div class="felt" style="margin:0">
-                    <label for="gammelt_passord">Nåværende passord</label>
+                    <label for="gammelt_passord"><?= h(t('naavaerende_passord')) ?></label>
                     <div class="passord-wrapper">
                         <input type="password" id="gammelt_passord" name="gammelt_passord" autocomplete="current-password">
                         <?= passord_toggle_knapp('gammelt_passord') ?>
                     </div>
                 </div>
                 <div class="felt" style="margin:0">
-                    <label for="nytt_passord">Nytt passord <span class="hint">(minst 10 tegn)</span></label>
+                    <label for="nytt_passord"><?= h(t('nytt_passord_label')) ?> <span class="hint">(<?= h(t('passord_hint')) ?>)</span></label>
                     <div class="passord-wrapper">
                         <input type="password" id="nytt_passord" name="nytt_passord" autocomplete="new-password" data-1p-ignore data-lpignore="true">
                         <?= passord_toggle_knapp('nytt_passord') ?>
                     </div>
                 </div>
                 <div class="felt" style="margin:0">
-                    <label for="nytt_passord2">Gjenta nytt passord</label>
+                    <label for="nytt_passord2"><?= h(t('gjenta_nytt_passord')) ?></label>
                     <div class="passord-wrapper">
                         <input type="password" id="nytt_passord2" name="nytt_passord2" autocomplete="new-password" data-1p-ignore data-lpignore="true">
                         <?= passord_toggle_knapp('nytt_passord2') ?>
                     </div>
                 </div>
                 <div>
-                    <button class="knapp knapp--primaer" type="submit">Endre passord</button>
+                    <button class="knapp knapp--primaer" type="submit"><?= h(t('endre_passord_btn')) ?></button>
                 </div>
             </form>
         </div>
 
         <!-- Språk -->
         <div class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
-            <div class="kort__tittel">Språk / Language</div>
+            <div class="kort__tittel"><?= h(t('spraak_language')) ?></div>
             <form method="POST" style="display:flex;gap:0.5rem;align-items:flex-end;flex-wrap:wrap">
                 <?= csrf_felt() ?>
                 <input type="hidden" name="handling" value="spraak">
                 <div class="felt" style="margin:0;flex:1;min-width:140px">
-                    <label for="spraak">Visningsspråk</label>
+                    <label for="spraak"><?= h(t('visningssprak')) ?></label>
                     <select id="spraak" name="spraak">
                         <option value="nb" <?= ($bruker['spraak'] ?? 'nb') === 'nb' ? 'selected' : '' ?>>Norsk bokmål</option>
                         <option value="en" <?= ($bruker['spraak'] ?? 'nb') === 'en' ? 'selected' : '' ?>>English</option>
                     </select>
                 </div>
-                <button class="knapp knapp--sekunder" type="submit" style="white-space:nowrap">Lagre</button>
+                <button class="knapp knapp--sekunder" type="submit" style="white-space:nowrap"><?= h(t('lagre')) ?></button>
             </form>
         </div>
 
@@ -302,37 +302,37 @@ require __DIR__ . '/../includes/header.php';
         $backup_ant = $totp_aktiv ? count(json_decode($totp_data['totp_backup_koder'] ?? '[]', true) ?: []) : 0;
         ?>
         <div class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
-            <div class="kort__tittel">Tofaktorautentisering</div>
+            <div class="kort__tittel"><?= h(t('tofaktorautentisering')) ?></div>
             <?php if ($totp_aktiv): ?>
             <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem">
-                <span class="merke merke--ok">Aktiv</span>
-                <span style="font-size:0.875rem;color:var(--gra-600)"><?= $backup_ant ?> backup-kode(r) igjen</span>
+                <span class="merke merke--ok"><?= h(t('aktiv')) ?></span>
+                <span style="font-size:0.875rem;color:var(--gra-600)"><?= h(t('backup_koder_igjen', ['ant' => $backup_ant])) ?></span>
             </div>
             <div class="knapp-rad" style="margin:0">
-                <a href="<?= url('totp-oppsett') ?>?retur=tving" class="knapp knapp--sekunder knapp--liten">Generer nye backup-koder</a>
+                <a href="<?= url('totp-oppsett') ?>?retur=tving" class="knapp knapp--sekunder knapp--liten"><?= h(t('generer_backup_koder')) ?></a>
                 <form method="POST" style="display:contents">
                     <?= csrf_felt() ?>
                     <input type="hidden" name="handling" value="deaktiver_totp">
                     <button type="submit" class="knapp knapp--fare knapp--liten"
-                            data-slett-bekreft="Deaktiver tofaktorautentisering? Du kan aktivere det igjen når som helst.">
-                        Deaktiver TOTP
+                            data-slett-bekreft="<?= h(t('deaktiver_totp_bekreft')) ?>">
+                        <?= h(t('deaktiver_totp_btn')) ?>
                     </button>
                 </form>
             </div>
             <?php else: ?>
             <p style="font-size:0.875rem;color:var(--gra-600);margin-bottom:1rem">
-                Legg til et ekstra lag sikkerhet ved innlogging. Krever en autentiserings-app på telefonen.
+                <?= h(t('totp_beskrivelse')) ?>
             </p>
-            <a href="<?= url('totp-oppsett') ?>" class="knapp knapp--primaer knapp--liten">Aktiver tofaktorautentisering</a>
+            <a href="<?= url('totp-oppsett') ?>" class="knapp knapp--primaer knapp--liten"><?= h(t('aktiver_totp_btn')) ?></a>
             <?php endif; ?>
         </div>
         <?php endif; ?>
 
         <?php if (empty($lag_profiler)): ?>
         <div class="melding melding--info">
-            Ingen spillerprofil er koblet til denne kontoen.
+            <?= h(t('ingen_spillerprofil')) ?>
             <?php if (har_rolle(2)): ?>
-                En administrator kan koble profilen under <a href="<?= url('admin/spillere') ?>">spillerredigering</a>.
+                <?= t('spillerprofil_koble_hint', ['url' => h(url('admin/spillere'))]) ?>
             <?php endif; ?>
         </div>
         <?php endif; ?>
@@ -361,7 +361,7 @@ require __DIR__ . '/../includes/header.php';
             <!-- Draktnummer -->
             <div class="felt-rad" style="margin-bottom:var(--gap-m)">
                 <div class="felt" style="margin:0;max-width:120px">
-                    <label for="draktnummer-<?= $lp['id'] ?>">Draktnummer</label>
+                    <label for="draktnummer-<?= $lp['id'] ?>"><?= h(t('draktnummer')) ?></label>
                     <input type="number" id="draktnummer-<?= $lp['id'] ?>" name="draktnummer"
                            min="1" max="99" placeholder="–"
                            value="<?= (int)($lp['draktnummer'] ?? 0) ?: '' ?>"
@@ -370,13 +370,17 @@ require __DIR__ . '/../includes/header.php';
             </div>
 
             <!-- Foretrukket posisjon -->
-            <div style="font-size:0.8rem;font-weight:600;color:var(--gra-600);margin-bottom:0.4rem">Foretrukket posisjon</div>
+            <div style="font-size:0.8rem;font-weight:600;color:var(--gra-600);margin-bottom:0.4rem"><?= h(t('foretrukket_posisjon')) ?></div>
             <div class="felt-rad" style="margin-bottom:var(--gap-m)">
-                <?php foreach (['posisjon1' => '1. valg', 'posisjon2' => '2. valg', 'posisjon3' => '3. valg'] as $felt => $etikett): ?>
+                <?php foreach ([
+                    'posisjon1' => t('posisjon_1_valg'),
+                    'posisjon2' => t('posisjon_2_valg'),
+                    'posisjon3' => t('posisjon_3_valg'),
+                ] as $felt => $etikett): ?>
                 <div class="felt" style="margin:0">
-                    <label for="<?= $felt ?>-<?= $lp['id'] ?>"><?= $etikett ?></label>
+                    <label for="<?= $felt ?>-<?= $lp['id'] ?>"><?= h($etikett) ?></label>
                     <select id="<?= $felt ?>-<?= $lp['id'] ?>" name="<?= $felt ?>">
-                        <option value="">– Ikke satt –</option>
+                        <option value=""><?= h(t('ikke_satt')) ?></option>
                         <?php foreach ($posisjon_navn as $v => $n): ?>
                             <option value="<?= h($v) ?>" <?= ($lp[$felt] ?? '') === $v ? 'selected' : '' ?>><?= h($n) ?></option>
                         <?php endforeach; ?>
@@ -386,13 +390,16 @@ require __DIR__ . '/../includes/header.php';
             </div>
 
             <!-- Foretrukket medspiller -->
-            <div style="font-size:0.8rem;font-weight:600;color:var(--gra-600);margin-bottom:0.4rem">Foretrukket medspiller</div>
+            <div style="font-size:0.8rem;font-weight:600;color:var(--gra-600);margin-bottom:0.4rem"><?= h(t('foretrukket_medspiller')) ?></div>
             <div class="felt-rad" style="margin-bottom:var(--gap-m)">
-                <?php foreach (['medspiller1' => ['1. valg', 'foretrukket_medspiller1'], 'medspiller2' => ['2. valg', 'foretrukket_medspiller2']] as $felt => [$etikett, $db_felt]): ?>
+                <?php foreach ([
+                    'medspiller1' => [t('posisjon_1_valg'), 'foretrukket_medspiller1'],
+                    'medspiller2' => [t('posisjon_2_valg'), 'foretrukket_medspiller2'],
+                ] as $felt => [$etikett, $db_felt]): ?>
                 <div class="felt" style="margin:0">
-                    <label for="<?= $felt ?>-<?= $lp['id'] ?>"><?= $etikett ?></label>
+                    <label for="<?= $felt ?>-<?= $lp['id'] ?>"><?= h($etikett) ?></label>
                     <select id="<?= $felt ?>-<?= $lp['id'] ?>" name="<?= $felt ?>">
-                        <option value="">– Ingen –</option>
+                        <option value=""><?= h(t('ingen_medspiller')) ?></option>
                         <?php foreach ($med_sp as $ms): ?>
                             <?php if ($ms['id'] === $lp['spiller_id']) continue; ?>
                             <option value="<?= $ms['id'] ?>" <?= (int)($lp[$db_felt] ?? 0) === $ms['id'] ? 'selected' : '' ?>>
@@ -404,7 +411,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php endforeach; ?>
             </div>
 
-            <button class="knapp knapp--primaer" type="submit">Lagre lagprofil</button>
+            <button class="knapp knapp--primaer" type="submit"><?= h(t('lagre_lagprofil')) ?></button>
         </form>
 
     </div><!-- /fane-lag-<?= $lp['id'] ?> -->

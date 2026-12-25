@@ -482,6 +482,10 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.8.8', '25.12.2026', [
+                            'Program: klikk på deltakertallet for å se hvem som er påmeldt, uten å starte rekke-oppsett',
+                            'Statistikk: fremtidige aktiviteter telles ikke lenger i statistikk-nevneren',
+                        ]],
                         ['v1.8.7', '25.12.2026', [
                             'Kampsekretariat: utvisningsgrunn — valgfri tekstbeskrivelse (crosscheck, holding, ...) lagres med utvisningen',
                             'Kampsekretariat: aktive utvisninger vises på resultavtavlen (scoreboard) med spillernavn, tid og grunn',

@@ -491,6 +491,10 @@ return [
     'treningsarkiv'             => 'Training archive',
     'aapne'                     => 'Open',
 
+    // Participant list modal
+    'deltakerliste_tittel'      => 'Participants – {dato}',
+    'ingen_deltakere_reg'       => 'No participants registered',
+
     // Game statistics (match secretary)
     'kampstatistikk'            => 'Game statistics',
     'ingen_avsluttede_kamper'   => 'No completed games yet. Statistics are shown after games have been played and completed.',

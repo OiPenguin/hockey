@@ -43,6 +43,23 @@ $tidligere = $stmt->fetchAll();
 
 $treninger = array_merge($kommende, $tidligere);
 
+$deltakere_per_tr = [];
+if ($treninger) {
+    $alle_ids = array_column($treninger, 'id');
+    $in_p = implode(',', array_fill(0, count($alle_ids), '?'));
+    $d_stmt = $pdo->prepare(
+        "SELECT d.trening_id, s.fornavn, s.etternavn, s.visningsnavn
+         FROM deltakelse d
+         JOIN spillere s ON s.id = d.spiller_id
+         WHERE d.trening_id IN ($in_p)
+         ORDER BY s.etternavn, s.fornavn"
+    );
+    $d_stmt->execute($alle_ids);
+    foreach ($d_stmt->fetchAll() as $d) {
+        $deltakere_per_tr[(int)$d['trening_id']][] = $d['visningsnavn'] ?: trim($d['fornavn'] . ' ' . $d['etternavn']);
+    }
+}
+
 $sidetittel = 'Program';
 require __DIR__ . '/../../../includes/header.php';
 ?>
@@ -138,7 +155,18 @@ require __DIR__ . '/../../../includes/header.php';
                                 <span style="color:var(--gra-400)">–</span>
                             <?php endif; ?>
                         </td>
-                        <td><?= $n ?></td>
+                        <td>
+                            <?php if ($n > 0): ?>
+                                <button type="button" class="vis-deltakere-knapp"
+                                        data-id="<?= $t['id'] ?>"
+                                        data-dato="<?= h(dato_no($t['dato'])) ?>"
+                                        style="background:none;border:none;padding:0;cursor:pointer;color:var(--farge-primaer);font-weight:600;text-decoration:underline;font-size:inherit">
+                                    <?= $n ?>
+                                </button>
+                            <?php else: ?>
+                                <span style="color:var(--gra-400)">0</span>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <?php if ($har_rekker): ?>
                                 <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="merke merke--ok" style="text-decoration:none">Rekker satt</a>
@@ -194,4 +222,47 @@ require __DIR__ . '/../../../includes/header.php';
     <?php endif; ?>
     <?php if ($kan_redigere): ?></div></div><?php endif; ?>
 </div>
+<div id="deltakere-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center">
+    <div style="background:white;border-radius:8px;padding:1.5rem;max-width:380px;width:90%;max-height:80vh;overflow-y:auto;position:relative;box-shadow:0 8px 32px rgba(0,0,0,.18)">
+        <button onclick="lukkDeltakereModal()" style="position:absolute;top:0.75rem;right:0.75rem;background:none;border:none;font-size:1.4rem;line-height:1;cursor:pointer;color:var(--gra-500)">&times;</button>
+        <div id="deltakere-modal-tittel" style="font-weight:700;font-size:1.05rem;margin-bottom:1rem;padding-right:2rem"></div>
+        <div id="deltakere-modal-liste"></div>
+    </div>
+</div>
+<script>
+const DELTAKERE = <?= json_encode($deltakere_per_tr, JSON_UNESCAPED_UNICODE) ?>;
+const DL_T = {
+    tittel: <?= json_encode(t('deltakerliste_tittel')) ?>,
+    ingen:  <?= json_encode(t('ingen_deltakere_reg')) ?>,
+};
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function visDeltakereModal(id, dato) {
+    const liste = DELTAKERE[id] || [];
+    document.getElementById('deltakere-modal-tittel').textContent = DL_T.tittel.replace('{dato}', dato);
+    const container = document.getElementById('deltakere-modal-liste');
+    if (!liste.length) {
+        container.innerHTML = '<p style="color:var(--gra-500)">' + esc(DL_T.ingen) + '</p>';
+    } else {
+        container.innerHTML = '<div style="display:flex;flex-direction:column;gap:0.3rem">' +
+            liste.map((n, i) => '<div style="font-size:0.9rem;padding:0.2rem 0;border-bottom:1px solid var(--gra-100)">' +
+                '<span style="color:var(--gra-400);font-size:0.78rem;margin-right:0.5rem">' + (i+1) + '</span>' + esc(n) +
+            '</div>').join('') + '</div>' +
+            '<div style="margin-top:0.75rem;font-size:0.8rem;color:var(--gra-500)">' + liste.length + ' deltakere</div>';
+    }
+    const m = document.getElementById('deltakere-modal');
+    m.style.display = 'flex';
+}
+function lukkDeltakereModal() {
+    document.getElementById('deltakere-modal').style.display = 'none';
+}
+document.getElementById('deltakere-modal').addEventListener('click', function(e) {
+    if (e.target === this) lukkDeltakereModal();
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') lukkDeltakereModal();
+});
+document.querySelectorAll('.vis-deltakere-knapp').forEach(btn => {
+    btn.addEventListener('click', () => visDeltakereModal(btn.dataset.id, btn.dataset.dato));
+});
+</script>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

@@ -24,8 +24,9 @@ foreach ($alle_sesonger as $s) {
     if ($s['aktiv'] && !$valgt_sesong_id) { $sesong = $s; }
     if ($valgt_sesong_id && (int)$s['id'] === $valgt_sesong_id) { $sesong = $s; }
 }
-$fra = $sesong['start_dato'] ?? '2000-01-01';
-$til = $sesong['slutt_dato'] ?? date('Y-12-31');
+$fra  = $sesong['start_dato'] ?? '2000-01-01';
+$idag = date('Y-m-d');
+$til  = min($sesong['slutt_dato'] ?? $idag, $idag);
 
 // ── Fane som vises ────────────────────────────────────────────────────────────
 $aktiv_fane = $_GET['fane'] ?? 'oppmoete';

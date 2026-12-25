@@ -491,6 +491,10 @@ return [
     'treningsarkiv'             => 'Treningsarkiv',
     'aapne'                     => 'Åpne',
 
+    // Deltakerliste-modal
+    'deltakerliste_tittel'      => 'Deltakere – {dato}',
+    'ingen_deltakere_reg'       => 'Ingen deltakere registrert',
+
     // Kampstatistikk (kampsekretariat)
     'kampstatistikk'            => 'Kampstatistikk',
     'ingen_avsluttede_kamper'   => 'Ingen avsluttede kamper ennå. Statistikk vises etter at kamper er spilt og avsluttet.',

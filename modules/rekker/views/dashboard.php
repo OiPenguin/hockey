@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['handling'] ?? '', 
         $pdo->prepare('DELETE FROM treninger WHERE id = ? AND lag_id = ?')
             ->execute([$slett_id, aktiv_lag_id()]);
     }
-    flash_sett('ok', 'Aktivitet slettet.');
+    flash_sett('ok', t('aktivitet_slettet'));
     redirect('rekker');
 }
 
@@ -60,7 +60,7 @@ if ($treninger) {
     }
 }
 
-$sidetittel = 'Program';
+$sidetittel = t('meny_aktiviteter');
 require __DIR__ . '/../../../includes/header.php';
 ?>
 <div class="side-innhold<?= $kan_redigere ? ' side-innhold--bred' : '' ?>">
@@ -70,16 +70,16 @@ require __DIR__ . '/../../../includes/header.php';
         <div>
     <?php endif; ?>
     <div class="sidetopp">
-        <h1 class="sidetopp__tittel">Program</h1>
+        <h1 class="sidetopp__tittel"><?= h(t('meny_seksjon_program')) ?></h1>
         <div class="knapp-rad" style="margin-top:0">
             <?php if ($kan_redigere): ?>
-                <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer">+ Ny trening</a>
-                <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--kamp">+ Ny kamp</a>
-                <a href="<?= url('rekker/sjekkinn') ?>" class="knapp knapp--sekunder">Sjekkinn</a>
+                <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer"><?= h(t('ny_trening_btn')) ?></a>
+                <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--kamp"><?= h(t('ny_kamp_btn')) ?></a>
+                <a href="<?= url('rekker/sjekkinn') ?>" class="knapp knapp--sekunder"><?= h(t('meny_sjekkinn')) ?></a>
             <?php endif; ?>
-            <a href="<?= url('rekker/statistikk') ?>" class="knapp knapp--sekunder">Statistikk</a>
+            <a href="<?= url('rekker/statistikk') ?>" class="knapp knapp--sekunder"><?= h(t('meny_statistikk')) ?></a>
             <?php if ($kan_redigere && modul_aktiv('kampsekretariat')): ?>
-                <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">Kampsekretariat</a>
+                <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder"><?= h(t('meny_kampsekretariat')) ?></a>
             <?php endif; ?>
         </div>
     </div>
@@ -89,19 +89,19 @@ require __DIR__ . '/../../../includes/header.php';
     ?>
         <?php if ($spond_konfigurert): ?>
         <div class="kort" style="margin-bottom:1.25rem;border-left:4px solid var(--farge-primaer)">
-            <div class="kort__tittel">Hent treninger fra Spond</div>
+            <div class="kort__tittel"><?= h(t('spond_importer_hent_tittel')) ?></div>
             <p style="color:var(--gra-600);font-size:0.9rem;margin:0.4rem 0 1rem">
-                Du har koblet til Spond. Importer kommende aktiviteter som treninger, eller opprett manuelt.
+                <?= h(t('spond_importer_hent_tekst')) ?>
             </p>
             <div class="knapp-rad" style="margin:0">
-                <a href="<?= url('admin/spond-aktiviteter') ?>" class="knapp knapp--primaer">Importer fra Spond</a>
-                <a href="<?= url('rekker/ny') ?>" class="knapp knapp--sekunder">Opprett manuelt</a>
+                <a href="<?= url('admin/spond-aktiviteter') ?>" class="knapp knapp--primaer"><?= h(t('importer_fra_spond')) ?></a>
+                <a href="<?= url('rekker/ny') ?>" class="knapp knapp--sekunder"><?= h(t('opprett_manuelt')) ?></a>
             </div>
         </div>
         <?php else: ?>
         <div class="kort" style="text-align:center;padding:3rem">
-            <p style="color:var(--gra-600);margin-bottom:1.5rem">Ingen treningsøkter registrert ennå.</p>
-            <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer knapp--stor">Opprett første trening</a>
+            <p style="color:var(--gra-600);margin-bottom:1.5rem"><?= h(t('ingen_aktiviteter_enda')) ?></p>
+            <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer knapp--stor"><?= h(t('opprett_forste_trening')) ?></a>
         </div>
         <?php endif; ?>
     <?php else: ?>
@@ -112,12 +112,12 @@ require __DIR__ . '/../../../includes/header.php';
             <table class="tabell">
                 <thead>
                     <tr>
-                        <th>Dato</th>
-                        <th>Tid</th>
-                        <th>Sted</th>
-                        <th>Deltakere</th>
-                        <th>Status</th>
-                        <th>Resultat</th>
+                        <th><?= h(t('dato')) ?></th>
+                        <th><?= h(t('tid')) ?></th>
+                        <th><?= h(t('sted')) ?></th>
+                        <th><?= h(t('deltakere')) ?></th>
+                        <th><?= h(t('status')) ?></th>
+                        <th><?= h(t('resultat')) ?></th>
                         <th></th>
                     </tr>
                 </thead>
@@ -169,9 +169,9 @@ require __DIR__ . '/../../../includes/header.php';
                         </td>
                         <td>
                             <?php if ($har_rekker): ?>
-                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="merke merke--ok" style="text-decoration:none">Rekker satt</a>
+                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="merke merke--ok" style="text-decoration:none"><?= h(t('rekker_satt')) ?></a>
                             <?php elseif (!$er_kamp && $n > 0): ?>
-                                <span class="merke merke--adv">Ingen rekker</span>
+                                <span class="merke merke--adv"><?= h(t('ingen_rekker')) ?></span>
                             <?php else: ?>
                                 <span style="color:var(--gra-400)">–</span>
                             <?php endif; ?>
@@ -181,7 +181,7 @@ require __DIR__ . '/../../../includes/header.php';
                                 <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>#resultat" title="Se resultat"
                                    style="font-weight:700;text-decoration:none"><?= (int)$t['lag_a_maal'] ?> – <?= (int)$t['lag_b_maal'] ?></a>
                             <?php elseif ($kan_redigere && aktivitet_startet($t['dato'], $t['starttid'])): ?>
-                                <a href="<?= $er_kamp ? url('rekker/kamp-maal').'?trening_id='.$t['id'] : url('rekker/vis').'?trening_id='.$t['id'].'#resultat' ?>" style="font-size:0.85rem">Registrer</a>
+                                <a href="<?= $er_kamp ? url('rekker/kamp-maal').'?trening_id='.$t['id'] : url('rekker/vis').'?trening_id='.$t['id'].'#resultat' ?>" style="font-size:0.85rem"><?= h(t('registrer')) ?></a>
                             <?php else: ?>
                                 <span style="color:var(--gra-400)">–</span>
                             <?php endif; ?>
@@ -190,24 +190,24 @@ require __DIR__ . '/../../../includes/header.php';
                             <?php if ($kan_redigere): ?>
                                 <div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:nowrap">
                                 <a href="<?= $rediger_url ?>" class="knapp knapp--primaer knapp--liten">
-                                    <?= $er_kamp ? 'Mål' : ($har_rekker ? 'Rekker' : 'Sett opp') ?>
+                                    <?= $er_kamp ? h(t('maal_btn')) : ($har_rekker ? h(t('rekker_btn')) : h(t('sett_opp_rekker'))) ?>
                                 </a>
-                                <?php if (modul_aktiv('kampsekretariat')): ?>
+                                <?php if (!$er_kamp && modul_aktiv('kampsekretariat')): ?>
                                 <a href="<?= url('kampsekretariat/ny') ?>?trening_id=<?= $t['id'] ?>"
-                                   class="knapp knapp--sekunder knapp--liten" title="Kampsekretariat for denne aktiviteten">🏒</a>
+                                   class="knapp knapp--sekunder knapp--liten" title="<?= h(t('meny_kampsekretariat')) ?>"><?= h(t('kampsekretariat_btn')) ?></a>
                                 <?php endif; ?>
                                 <form method="POST" style="display:contents">
                                     <?= csrf_felt() ?>
                                     <input type="hidden" name="handling" value="<?= $er_kamp ? 'slett_kamp' : 'slett_trening' ?>">
                                     <input type="hidden" name="trening_id" value="<?= $t['id'] ?>">
                                     <button type="submit" class="knapp knapp--fare knapp--liten"
-                                            data-slett-bekreft="Slett <?= $er_kamp ? 'kamp' : 'treningsøkt' ?> <?= h(dato_no($t['dato'])) ?>? Deltakere og rekker slettes også.">
-                                        Slett
+                                            data-slett-bekreft="<?= h($er_kamp ? t('slett_kamp_bekreft', ['dato' => dato_no($t['dato'])]) : t('slett_trening_bekreft', ['dato' => dato_no($t['dato'])])) ?>">
+                                        <?= h(t('slett')) ?>
                                     </button>
                                 </form>
                                 </div>
                             <?php elseif ($har_rekker): ?>
-                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten">Se rekker</a>
+                                <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>" class="knapp knapp--sekunder knapp--liten"><?= h(t('se_rekker')) ?></a>
                             <?php endif; ?>
                         </td>
                     </tr>

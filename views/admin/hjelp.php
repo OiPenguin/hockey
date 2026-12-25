@@ -482,6 +482,12 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.8.9', '25.12.2026', [
+                            'Statistikk/Kamp: bruker nå kampsekretariat-data (ekskl. demo-kamper). Utvisninger per spiller vises.',
+                            'Kampsekretariat/Statistikk: siden er slått sammen med Statistikk/Kamp – gammel URL videresendes',
+                            'Program: alle brukersynlige strenger oversatt (støtter norsk og engelsk)',
+                            'Program: «Sekr.»-knapp vises nå kun for treninger (ikke kamper) siden kamper bruker KS som primær flyt',
+                        ]],
                         ['v1.8.8', '25.12.2026', [
                             'Program: klikk på deltakertallet for å se hvem som er påmeldt, uten å starte rekke-oppsett',
                             'Statistikk: fremtidige aktiviteter telles ikke lenger i statistikk-nevneren',

@@ -58,7 +58,7 @@ require __DIR__ . '/../../../includes/header.php';
                 <h1 class="sidetopp__tittel"><?= h(t('ks_tittel')) ?></h1>
                 <div class="knapp-rad" style="margin-top:0">
                     <a href="<?= url('kampsekretariat/ny') ?>" class="knapp knapp--primaer"><?= h(t('ks_ny_kamp')) ?></a>
-                    <a href="<?= url('kampsekretariat/statistikk') ?>" class="knapp knapp--sekunder">Statistikk</a>
+                    <a href="<?= url('rekker/statistikk') ?>?fane=kamp" class="knapp knapp--sekunder"><?= h(t('meny_statistikk')) ?></a>
                     <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Aktiviteter</a>
                 </div>
             </div>

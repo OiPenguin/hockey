@@ -83,14 +83,9 @@ try {
     $utv_alle = $us->fetchAll();
 } catch (\Exception $e) {}
 
-// Aktive = i gjeldende periode, ikke utløpt
-$utv_aktive = array_filter($utv_alle, function($u) use ($periode_nr, $forloept_sek) {
-    if ((int)$u['periode'] !== $periode_nr) return false;
-    if ($u['varighet_type'] === 'match') return true;
-    return ((int)$u['varighet_min'] * 60 - max(0, $forloept_sek - (int)$u['tid_sek'])) > 0;
-});
-$utv_hjemme = array_values(array_filter($utv_aktive, fn($u) => $u['lag'] === 'hjemme'));
-$utv_borte  = array_values(array_filter($utv_aktive, fn($u) => $u['lag'] === 'borte'));
+// Vis alle utvisninger hele kampen
+$utv_hjemme = array_values(array_filter($utv_alle, fn($u) => $u['lag'] === 'hjemme'));
+$utv_borte  = array_values(array_filter($utv_alle, fn($u) => $u['lag'] === 'borte'));
 
 $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
 ?>
@@ -224,6 +219,7 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
     }
     .sb-utv-navn { opacity: 0.9; }
     .sb-utv-grunn { opacity: 0.6; font-style: italic; overflow: hidden; text-overflow: ellipsis; }
+    .sb-utv-rad--ferdig { opacity: 0.4; }
     </style>
 </head>
 <body>
@@ -248,10 +244,11 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
     <div class="sb-utv" id="sb-utv">
         <div class="sb-utv-lag" id="sb-utv-hjemme">
             <?php foreach ($utv_hjemme as $u):
-                $remaining = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek - (int)$u['tid_sek']));
-                $tidTxt = $remaining === null ? '∞' : intdiv($remaining, 60) . ':' . str_pad((string)($remaining % 60), 2, '0', STR_PAD_LEFT);
+                $rem = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek - (int)$u['tid_sek']));
+                $ferdig = $rem !== null && $rem <= 0;
+                $tidTxt = $ferdig ? 'Inn' : ($rem === null ? '∞' : intdiv($rem, 60) . ':' . str_pad((string)($rem % 60), 2, '0', STR_PAD_LEFT));
             ?>
-            <div class="sb-utv-rad">
+            <div class="sb-utv-rad<?= $ferdig ? ' sb-utv-rad--ferdig' : '' ?>">
                 <span class="sb-utv-tid"><?= h($tidTxt) ?></span>
                 <span class="sb-utv-navn"><?= h($u['spiller_navn'] ?: '?') ?></span>
                 <?php if (!empty($u['grunn'])): ?><span class="sb-utv-grunn"><?= h($u['grunn']) ?></span><?php endif; ?>
@@ -260,10 +257,11 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
         </div>
         <div class="sb-utv-lag sb-utv-lag--borte" id="sb-utv-borte">
             <?php foreach ($utv_borte as $u):
-                $remaining = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek - (int)$u['tid_sek']));
-                $tidTxt = $remaining === null ? '∞' : intdiv($remaining, 60) . ':' . str_pad((string)($remaining % 60), 2, '0', STR_PAD_LEFT);
+                $rem = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek - (int)$u['tid_sek']));
+                $ferdig = $rem !== null && $rem <= 0;
+                $tidTxt = $ferdig ? 'Inn' : ($rem === null ? '∞' : intdiv($rem, 60) . ':' . str_pad((string)($rem % 60), 2, '0', STR_PAD_LEFT));
             ?>
-            <div class="sb-utv-rad sb-utv-rad--borte">
+            <div class="sb-utv-rad sb-utv-rad--borte<?= $ferdig ? ' sb-utv-rad--ferdig' : '' ?>">
                 <span class="sb-utv-tid"><?= h($tidTxt) ?></span>
                 <span class="sb-utv-navn"><?= h($u['spiller_navn'] ?: '?') ?></span>
                 <?php if (!empty($u['grunn'])): ?><span class="sb-utv-grunn"><?= h($u['grunn']) ?></span><?php endif; ?>
@@ -275,7 +273,7 @@ $api_url = url('api/ks-pub') . '?t=' . urlencode($token);
 
 <?php if ($sitenavn): ?><div class="sb-merke"><?= h($sitenavn) ?></div><?php endif; ?>
 <div class="sb-ctrl">
-    <a href="<?= h(url('kampsekretariat/live-pub') . '?t=' . urlencode($token)) ?>" target="_blank">↗ Detaljer</a>
+    <a href="<?= h(rtrim(APP_URL, '/') . '/live?t=' . urlencode($token)) ?>" target="_blank">↗ Detaljer</a>
     <button onclick="toggleFs()">⛶ Fullskjerm</button>
 </div>
 
@@ -366,10 +364,10 @@ async function poll() {
 function lagUtvRad(u, forloept, borte) {
     const rem = u.varighet_type === 'match' ? null
               : Math.max(0, u.varighet_min * 60 - Math.max(0, forloept - u.tid_sek));
-    if (rem !== null && rem <= 0) return null;
-    const tidTxt = rem === null ? '∞' : Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0');
+    const ferdig = rem !== null && rem <= 0;
+    const tidTxt = ferdig ? 'Inn' : (rem === null ? '∞' : Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0'));
     const div = document.createElement('div');
-    div.className = 'sb-utv-rad' + (borte ? ' sb-utv-rad--borte' : '');
+    div.className = 'sb-utv-rad' + (borte ? ' sb-utv-rad--borte' : '') + (ferdig ? ' sb-utv-rad--ferdig' : '');
     const tid = document.createElement('span'); tid.className = 'sb-utv-tid'; tid.textContent = tidTxt;
     const navn = document.createElement('span'); navn.className = 'sb-utv-navn'; navn.textContent = u.spiller_navn || SB_T.ukjent;
     div.appendChild(tid); div.appendChild(navn);
@@ -385,9 +383,8 @@ function visPenalties(utvisninger, periodeNr, forloept) {
     const b = document.getElementById('sb-utv-borte');
     h.innerHTML = ''; b.innerHTML = '';
     utvisninger.forEach(u => {
-        if (u.periode !== periodeNr) return;
         const rad = lagUtvRad(u, forloept, u.lag === 'borte');
-        if (rad) (u.lag === 'hjemme' ? h : b).appendChild(rad);
+        (u.lag === 'hjemme' ? h : b).appendChild(rad);
     });
 }
 

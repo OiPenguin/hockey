@@ -127,15 +127,27 @@ if ($kamp['trening_id']) {
     }
 }
 
-// Generer deling_token hvis kamp mangler ett (eldre kamper)
-if (!($kamp['deling_token'] ?? '')) {
-    $deling_token = bin2hex(random_bytes(8));
+// Bortekamp: spillerlisten tilhører borte-laget
+if (!$er_intern && !(bool)$kamp['hjemme']) {
+    $spillere_borte  = $spillerliste;
+    $spillere_hjemme = [];
+}
+
+// Kamptoken — 6 tegn fra et lesbart alfabet; generer også ved gamle lange tokens
+function generer_kamptoken(): string {
+    $a = 'ACDEFGHJKLMNPQRTUVWXY3479';
+    $t = '';
+    for ($i = 0; $i < 6; $i++) $t .= $a[random_int(0, 24)];
+    return $t;
+}
+if (!($kamp['deling_token'] ?? '') || strlen($kamp['deling_token']) > 7) {
+    $deling_token = generer_kamptoken();
     $pdo->prepare('UPDATE kampsekretariat_kamper SET deling_token = ? WHERE id = ?')
         ->execute([$deling_token, $kamp_id]);
     $kamp['deling_token'] = $deling_token;
 }
-$pub_url = url('kampsekretariat/live-pub') . '?t=' . urlencode($kamp['deling_token']);
-$sb_url  = url('kampsekretariat/scoreboard') . '?t=' . urlencode($kamp['deling_token']);
+$pub_url = rtrim(APP_URL, '/') . '/live?t='  . urlencode($kamp['deling_token']);
+$sb_url  = rtrim(APP_URL, '/') . '/tavle?t=' . urlencode($kamp['deling_token']);
 
 // Utvisningslogg-hjelpefunksjoner
 function utv_etikett(string $type, int $min): string {
@@ -653,20 +665,32 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         <!-- Delingslenker (under mållogg) -->
         <?php if (har_rolle(2)): ?>
         <div class="kort kort--kompakt" style="font-size:0.85rem">
-            <div class="kort__tittel" style="margin-bottom:0.5rem">Del kamp</div>
-            <div style="display:flex;flex-direction:column;gap:0.35rem">
+            <div class="kort__tittel" style="margin-bottom:0.75rem">Del kamp</div>
+            <div style="text-align:center;background:var(--gra-50);border-radius:8px;padding:0.75rem 1rem;margin-bottom:1rem">
+                <div style="font-size:0.72rem;color:var(--gra-500);margin-bottom:0.25rem;letter-spacing:0.04em">KAMPKODE</div>
+                <div style="font-size:2rem;font-weight:800;letter-spacing:0.25em;font-family:var(--font-mono,monospace)"><?= h($kamp['deling_token']) ?></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.75rem">
                 <div>
                     <div style="color:var(--gra-500);font-size:0.8rem;margin-bottom:0.1rem">Live-oppdatering</div>
-                    <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.2rem">Enkel mobilvisning med mållogg — deles med tilskuere, lastes på nytt hvert 20. sekund</div>
-                    <a href="<?= h($pub_url) ?>" target="_blank" style="font-family:var(--font-mono,monospace);font-size:0.78rem;word-break:break-all"><?= h($pub_url) ?></a>
+                    <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.3rem">Enkel mobilvisning — deles med tilskuere</div>
+                    <div style="display:flex;align-items:center;gap:0.4rem">
+                        <code style="flex:1;background:var(--gra-50);padding:0.3rem 0.5rem;border-radius:4px;font-size:0.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= h($pub_url) ?></code>
+                        <button class="knapp knapp--sekunder knapp--liten" onclick="kopier('<?= h(addslashes($pub_url)) ?>', this)">Kopier</button>
+                        <a href="<?= h($pub_url) ?>" target="_blank" class="knapp knapp--sekunder knapp--liten">↗</a>
+                    </div>
                 </div>
                 <div>
                     <div style="color:var(--gra-500);font-size:0.8rem;margin-bottom:0.1rem">Resultavtavle</div>
-                    <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.2rem">Stor skjerm til rink eller vegg — JavaScript-polling hvert 5. sekund, ingen sidereload</div>
-                    <a href="<?= h($sb_url) ?>" target="_blank" style="font-family:var(--font-mono,monospace);font-size:0.78rem;word-break:break-all"><?= h($sb_url) ?></a>
+                    <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.3rem">Stor skjerm til rink eller vegg</div>
+                    <div style="display:flex;align-items:center;gap:0.4rem">
+                        <code style="flex:1;background:var(--gra-50);padding:0.3rem 0.5rem;border-radius:4px;font-size:0.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= h($sb_url) ?></code>
+                        <button class="knapp knapp--sekunder knapp--liten" onclick="kopier('<?= h(addslashes($sb_url)) ?>', this)">Kopier</button>
+                        <a href="<?= h($sb_url) ?>" target="_blank" class="knapp knapp--sekunder knapp--liten">↗</a>
+                    </div>
                 </div>
             </div>
-            <div class="ks-wakelock-rad" id="ks-wakelock-rad">
+            <div class="ks-wakelock-rad" id="ks-wakelock-rad" style="margin-top:0.75rem">
                 <label class="ks-wakelock-toggle">
                     <input type="checkbox" id="ks-wakelock-cb">
                     <span class="ks-wakelock-spor"></span>
@@ -935,6 +959,15 @@ function oppdaterUtvisningsklokker() {
             delete utvisningsDone[u.id];
         }
     });
+}
+
+// ─── Kopier til utklippstavle ─────────────────────────────────
+function kopier(tekst, el) {
+    navigator.clipboard.writeText(tekst).then(function() {
+        const orig = el.textContent;
+        el.textContent = 'Kopiert!';
+        setTimeout(function() { el.textContent = orig; }, 1500);
+    }).catch(function() { prompt('Kopier lenken:', tekst); });
 }
 
 // ─── Fullskjerm ──────────────────────────────────────────────

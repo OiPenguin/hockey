@@ -269,6 +269,28 @@ require __DIR__ . '/../../includes/header.php';
                         <a href="<?= url('rekker/kampstatistikk') ?>" class="knapp knapp--sekunder" style="margin-top:0.75rem">Se kampstatistikk</a>
                     </div>
 
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Kampsekretariat</div>
+                        <p style="font-size:0.9rem;margin-bottom:0.75rem">Kampsekretariat gir deg live-registrering av kampklokke, mål, assist og utvisninger — enten du spiller hjemme eller borte.</p>
+                        <div style="display:flex;flex-direction:column;gap:0.5rem">
+                            <?php foreach ([
+                                ['Åpne under kamp', 'Gå til Kampsekretariat fra menyen eller fra kampens side. Du kontrollerer kampklokken og registrerer mål, assist og utvisninger.'],
+                                ['Dele med tilskuere', 'Del live-lenken (hockey/live?t=KODE) med tilskuere. Siden oppdateres automatisk og trenger ingen innlogging.'],
+                                ['Stor resultavtavle', 'Åpne scoreboard-lenken (hockey/tavle?t=KODE) på en stor skjerm. Oppdateres hvert 5. sekund uten reload.'],
+                                ['Kampkoden', 'En seks-tegns kode (f.eks. ABC3TY) vises i «Del kamp»-blokken. Skriv inn hockey/live?t=KODE eller hockey/tavle?t=KODE for å åpne.'],
+                                ['Hjemmekamp og bortekamp', 'For bortekamper vises vi som bortelag (høyre side), og mål registrert for oss i borte-kolonnen teller i statistikken.'],
+                            ] as $ks): ?>
+                            <div style="display:flex;gap:0.6rem;padding:0.6rem;background:var(--gra-50);border-radius:6px">
+                                <div style="flex:1">
+                                    <strong style="display:block;margin-bottom:0.2rem"><?= h($ks[0]) ?></strong>
+                                    <span style="font-size:0.875rem;color:var(--gra-600)"><?= h($ks[1]) ?></span>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder" style="margin-top:0.75rem">Åpne Kampsekretariat</a>
+                    </div>
+
                 <?php elseif ($seksjon === 'innstilling'): ?>
 
                     <div class="kort">
@@ -526,6 +548,13 @@ require __DIR__ . '/../../includes/header.php';
                     // Hent og vis endringsloggen inline (uten header/footer)
                     // changelog.php er en selvstendig side – vi inkluderer bare innholdet
                     $changelog_data = [
+                        ['v1.9.1', '26.12.2026', [
+                            'Kampsekretariat: korte delingslenker — hockey/live?t=KODE og hockey/tavle?t=KODE',
+                            'Kampsekretariat: alle utvisninger vises hele kampen (ikke skjult etter periode eller utløp)',
+                            'Kampsekretariat: mål-logg to-kolonners layout — hjemme til venstre, borte til høyre',
+                            'Kampsekretariat: bortekamp-støtte — spillerliste og statistikk teller nå riktig',
+                            'Hjelp og om: Kampsekretariat-dokumentasjon lagt til',
+                        ]],
                         ['v1.9.0', '25.12.2026', [
                             'Statistikk/Oppmøte: fikset feil der spillere i andre lag ble telt i deltakelsen',
                             'Hjelp og om: rekke-regler (algoritme, posisjoner, spillertall) tilgjengelig for alle innloggede brukere',

@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.1 (26.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: korte delingslenker — hockey/live?t=KODE og hockey/tavle?t=KODE</li>
+            <li>Kampsekretariat: alle utvisninger vises hele kampen (ikke skjult etter periode eller utløp)</li>
+            <li>Kampsekretariat: mål-logg to-kolonners layout — hjemme til venstre, borte til høyre</li>
+            <li>Kampsekretariat: bortekamp-støtte — spillerliste og statistikk teller nå riktig</li>
+            <li>Hjelp og om: Kampsekretariat-dokumentasjon lagt til</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.0 (25.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Statistikk/Oppmøte: fikset feil der spillere i andre lag ble telt i deltakelsen</li>

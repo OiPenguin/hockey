@@ -145,7 +145,7 @@ $ks_maal_stmt = $pdo->prepare(
     "SELECT COUNT(*) FROM kampsekretariat_maal km
      JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
      WHERE k.lag_id = ? AND $ks_filter
-       AND (km.lag = 'hjemme' OR k.motstander IN ('', 'Intern'))"
+       AND (k.motstander IN ('', 'Intern') OR (k.hjemme = 1 AND km.lag = 'hjemme') OR (k.hjemme = 0 AND km.lag = 'borte'))"
 );
 $ks_maal_stmt->execute([$lag_id, $fra, $til]);
 $ant_ks_maal = (int)$ks_maal_stmt->fetchColumn();
@@ -191,7 +191,7 @@ $ks_sp_stmt = $pdo->prepare("
         LEFT JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
             AND k.lag_id = ?
             AND (k.er_demo = 0 OR k.er_demo IS NULL)
-            AND (km.lag = 'hjemme' OR k.motstander IN ('', 'Intern'))
+            AND (k.motstander IN ('', 'Intern') OR (k.hjemme = 1 AND km.lag = 'hjemme') OR (k.hjemme = 0 AND km.lag = 'borte'))
             AND k.dato BETWEEN ? AND ?
             AND k.status = 'avsluttet'
         WHERE s.aktiv = 1

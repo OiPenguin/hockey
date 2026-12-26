@@ -58,6 +58,8 @@ if (!aktiv_lag()) {
         'api/rekker-cron' => __DIR__ . '/views/admin/api-rekker-cron-global.php',
         'api/backup-cron' => __DIR__ . '/views/admin/api-backup-cron-global.php',
         'admin/migrering' => __DIR__ . '/setup/migrering.php',
+        'live'            => __DIR__ . '/views/live-global.php',
+        'tavle'           => __DIR__ . '/views/tavle-global.php',
     ];
     if (isset($_globale_ruter[$rute]) && file_exists($_globale_ruter[$rute])) {
         require $_globale_ruter[$rute];
@@ -82,7 +84,7 @@ if (!aktiv_lag()) {
 
 // Vedlikeholdsmodus: blokkerer ikke-admins med 503
 if (file_exists(__DIR__ . '/data/.maintenance') && !har_rolle(2)) {
-    $tillatt = in_array($rute, ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'totp-oppsett', 'bekreft-totp', 'registrer', 'velg-lag', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live', 'api/ks-pub', 'api/backup-cron', 'kampsekretariat/live-pub', 'kampsekretariat/scoreboard']);
+    $tillatt = in_array($rute, ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'totp-oppsett', 'bekreft-totp', 'registrer', 'velg-lag', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live', 'api/ks-pub', 'api/backup-cron', 'kampsekretariat/live-pub', 'kampsekretariat/scoreboard', 'live', 'tavle']);
     if (!$tillatt) {
         http_response_code(503);
         require __DIR__ . '/views/vedlikehold.php';

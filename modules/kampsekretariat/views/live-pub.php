@@ -160,6 +160,13 @@ function utv_klokke_pub(array $u, int $forloept): string {
     .wakelock-toggle input:checked + .wakelock-spor:before { transform: translateX(18px); }
     .pub-fs-knapp { position: fixed; bottom: 0.75rem; right: 0.75rem; background: rgba(0,0,0,0.12); border: 1px solid rgba(0,0,0,0.15); color: #666; padding: 0.35rem 0.65rem; border-radius: 5px; font-size: 0.75rem; cursor: pointer; touch-action: manipulation; }
     .pub-fs-knapp:hover { background: rgba(0,0,0,0.2); color: #333; }
+    .pub-maal-kolummer { display: flex; gap: 0.5rem; }
+    .pub-maal-kol { flex: 1; min-width: 0; }
+    .pub-maal-kol--borte { text-align: right; }
+    .pub-maal-kol-tittel { font-size: 0.72rem; color: #999; font-weight: 600; padding-bottom: 0.3rem; border-bottom: 1px solid #f0f0f0; margin-bottom: 0.4rem; }
+    .pub-maal-kol-item { font-size: 0.85rem; padding: 0.3rem 0; border-bottom: 1px solid #f5f5f5; line-height: 1.35; }
+    .pub-maal-kol-item:last-child { border-bottom: none; }
+    .pub-maal-kol-tid { font-size: 0.7rem; color: #aaa; font-variant-numeric: tabular-nums; display: block; }
     .pub-utv-rad { display: flex; justify-content: space-between; gap: 0.5rem; }
     .pub-utv-kolonne { flex: 1; display: flex; flex-direction: column; gap: 0.3rem; }
     .pub-utv-kolonne--borte { align-items: flex-end; }
@@ -197,8 +204,8 @@ function utv_klokke_pub(array $u, int $forloept): string {
 
 <div class="pub-innhold">
     <?php
-    $utv_hjemme = array_filter($alle_utvisninger, fn($u) => $u['lag'] === 'hjemme' && (int)$u['periode'] === $periode_nr);
-    $utv_borte  = array_filter($alle_utvisninger, fn($u) => $u['lag'] === 'borte'  && (int)$u['periode'] === $periode_nr);
+    $utv_hjemme = array_filter($alle_utvisninger, fn($u) => $u['lag'] === 'hjemme');
+    $utv_borte  = array_filter($alle_utvisninger, fn($u) => $u['lag'] === 'borte');
     if ($utv_hjemme || $utv_borte):
     ?>
     <div class="pub-kort" style="padding-bottom:0.5rem">
@@ -220,37 +227,50 @@ function utv_klokke_pub(array $u, int $forloept): string {
     <div class="pub-kort">
         <div class="pub-kort__tittel">Mållogg</div>
         <?php if ($alle_maal): ?>
-        <ul class="pub-maal-liste">
-            <?php foreach ($alle_maal as $m): ?>
-            <?php
-            $min = intdiv((int)$m['tid_sek'], 60);
-            $sek = (int)$m['tid_sek'] % 60;
-            $tid_str = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
-            ?>
-            <li>
-                <span class="pub-maal-tid">P<?= (int)$m['periode'] ?> <?= h($tid_str) ?></span>
-                <span class="pub-maal-lag pub-maal-lag--<?= h($m['lag']) ?>">
-                    <?= $m['lag'] === 'hjemme' ? 'Hjemme' : 'Borte' ?>
-                </span>
-                <span style="flex:1">
+        <div class="pub-maal-kolummer">
+            <div class="pub-maal-kol">
+                <div class="pub-maal-kol-tittel"><?= h($hjemme_navn) ?></div>
+                <?php foreach (array_filter($alle_maal, fn($m) => $m['lag'] === 'hjemme') as $m):
+                    $min_h = intdiv((int)$m['tid_sek'], 60);
+                    $sek_h = (int)$m['tid_sek'] % 60;
+                    $tid_h = str_pad((string)$min_h, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek_h, 2, '0', STR_PAD_LEFT);
+                ?>
+                <div class="pub-maal-kol-item">
+                    <span class="pub-maal-kol-tid">P<?= (int)$m['periode'] ?> <?= h($tid_h) ?></span>
                     <?php if ($m['scorer_id']): ?>
                         <?= h($m['scorer_navn'] ?? 'Ukjent') ?>
                         <?php if ($m['assist1_id']): ?>
-                            <span class="pub-assist">
-                                (<?= h($m['assist1_navn'] ?? '') ?><?= $m['assist2_id'] ? ', ' . h($m['assist2_navn'] ?? '') : '' ?>)
-                            </span>
+                            <span class="pub-assist">(<?= h($m['assist1_navn'] ?? '') ?><?= $m['assist2_id'] ? ', ' . h($m['assist2_navn'] ?? '') : '' ?>)</span>
                         <?php endif; ?>
                     <?php endif; ?>
-                </span>
-            </li>
-            <?php endforeach; ?>
-        </ul>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <div class="pub-maal-kol pub-maal-kol--borte">
+                <div class="pub-maal-kol-tittel"><?= h($borte_navn) ?></div>
+                <?php foreach (array_filter($alle_maal, fn($m) => $m['lag'] === 'borte') as $m):
+                    $min_b = intdiv((int)$m['tid_sek'], 60);
+                    $sek_b = (int)$m['tid_sek'] % 60;
+                    $tid_b = str_pad((string)$min_b, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek_b, 2, '0', STR_PAD_LEFT);
+                ?>
+                <div class="pub-maal-kol-item">
+                    <span class="pub-maal-kol-tid">P<?= (int)$m['periode'] ?> <?= h($tid_b) ?></span>
+                    <?php if ($m['scorer_id']): ?>
+                        <?= h($m['scorer_navn'] ?? 'Ukjent') ?>
+                        <?php if ($m['assist1_id']): ?>
+                            <span class="pub-assist">(<?= h($m['assist1_navn'] ?? '') ?><?= $m['assist2_id'] ? ', ' . h($m['assist2_navn'] ?? '') : '' ?>)</span>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
         <?php else: ?>
         <p class="pub-tom">Ingen mål registrert ennå.</p>
         <?php endif; ?>
     </div>
 
-    <a href="<?= h(url('kampsekretariat/scoreboard') . '?t=' . urlencode($token)) ?>" class="pub-scoreboard-link" target="_blank">
+    <a href="<?= h(rtrim(APP_URL, '/') . '/tavle?t=' . urlencode($token)) ?>" class="pub-scoreboard-link" target="_blank">
         ⛶ Åpne stor resultavtavle
     </a>
 

@@ -130,6 +130,51 @@ foreach ($pos_stmt->fetchAll() as $r) {
 uasort($per_posisjon, fn($a, $b) => ($b['lag'] + $b['gjest']) <=> ($a['lag'] + $a['gjest']));
 if (isset($per_posisjon[''])) { $u = $per_posisjon['']; unset($per_posisjon['']); $per_posisjon[''] = $u; }
 
+// Keeperstatistikk fra treninger (rekker-tabellen)
+$keeper_stats_trening = [];
+try {
+    $kp_tr_stmt = $pdo->prepare("
+        SELECT sub.spiller_id, sub.lag_id,
+               s.visningsnavn, s.fornavn, s.etternavn,
+               tr.lag_a_maal, tr.lag_b_maal
+        FROM (
+            SELECT MIN(r.keeper) AS spiller_id, r.trening_id, r.lag_id
+            FROM rekker r
+            JOIN treninger t ON t.id = r.trening_id
+              AND t.lag_id = ? AND t.type = 'trening' AND t.dato BETWEEN ? AND ?
+            WHERE r.keeper IS NOT NULL
+            GROUP BY r.trening_id, r.lag_id
+        ) sub
+        JOIN spillere s ON s.id = sub.spiller_id
+        JOIN lag_spillere ls ON ls.spiller_id = sub.spiller_id AND ls.lag_id = ? AND ls.aktiv = 1
+        LEFT JOIN treningsresultat tr ON tr.trening_id = sub.trening_id
+        ORDER BY sub.trening_id
+    ");
+    $kp_tr_stmt->execute([$lag_id, $fra, $til, $lag_id]);
+    foreach ($kp_tr_stmt->fetchAll() as $r) {
+        $sp_id = (int)$r['spiller_id'];
+        if (!isset($keeper_stats_trening[$sp_id])) {
+            $keeper_stats_trening[$sp_id] = [
+                'id'               => $sp_id,
+                'navn'             => $r['visningsnavn'] ?: trim($r['fornavn'] . ' ' . $r['etternavn']),
+                'ant_treninger'    => 0,
+                'ant_seire'        => 0,
+                'ant_tap'          => 0,
+                'ant_baklengsmaal' => 0,
+            ];
+        }
+        $keeper_stats_trening[$sp_id]['ant_treninger']++;
+        if ($r['lag_a_maal'] !== null) {
+            $eget = (int)($r['lag_id'] == 1 ? $r['lag_a_maal'] : $r['lag_b_maal']);
+            $mot  = (int)($r['lag_id'] == 1 ? $r['lag_b_maal'] : $r['lag_a_maal']);
+            $keeper_stats_trening[$sp_id]['ant_baklengsmaal'] += $mot;
+            if ($eget > $mot)     $keeper_stats_trening[$sp_id]['ant_seire']++;
+            elseif ($eget < $mot) $keeper_stats_trening[$sp_id]['ant_tap']++;
+        }
+    }
+    uasort($keeper_stats_trening, fn($a, $b) => $b['ant_treninger'] <=> $a['ant_treninger']);
+} catch (Exception $e) {}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // FANE 3 – KAMP (fra kampsekretariat, ekskl. demo-kamper)
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -564,6 +609,38 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         </div>
         <?php endif; ?>
     </div>
+
+    <!-- Keeperstatistikk treninger -->
+    <?php if (!empty($keeper_stats_trening)): ?>
+    <div class="kort" style="margin-top:1.5rem">
+        <div class="kort__tittel"><?= h(t('ks_keeperstat')) ?></div>
+        <div class="tabell-wrapper" style="margin-top:0.75rem">
+            <table class="tabell tabell--kompakt">
+                <thead><tr>
+                    <th>#</th>
+                    <th><?= h(t('spiller')) ?></th>
+                    <th title="<?= h(t('treningsoekter')) ?>">K</th>
+                    <th title="<?= h(t('ks_seire_tap')) ?>"><?= h(t('ks_seire_abr')) ?></th>
+                    <th title="<?= h(t('ks_seire_tap')) ?>"><?= h(t('ks_tap_abr')) ?></th>
+                    <th title="Baklengsmål"><?= h(t('ks_baklengsmaal_abr')) ?></th>
+                </tr></thead>
+                <tbody>
+                    <?php foreach (array_values($keeper_stats_trening) as $i => $kp): ?>
+                    <tr>
+                        <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
+                        <td><strong><?= h($kp['navn']) ?></strong></td>
+                        <td><?= (int)$kp['ant_treninger'] ?></td>
+                        <td style="color:var(--farge-ok,#1a7a4a);font-weight:600"><?= (int)$kp['ant_seire'] ?: '–' ?></td>
+                        <td style="color:var(--farge-feil,#c0392b)"><?= (int)$kp['ant_tap'] ?: '–' ?></td>
+                        <td style="font-weight:600"><?= (int)$kp['ant_baklengsmaal'] ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <p style="font-size:0.75rem;color:var(--gra-500);margin-top:0.5rem"><?= h(t('trening_keeperstat_tips')) ?></p>
+    </div>
+    <?php endif; ?>
 </div>
 
 <!-- ══ FANE: KAMP ══════════════════════════════════════════════════════════════ -->

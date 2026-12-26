@@ -273,6 +273,7 @@ return [
     'ks_tell_baklengsmaal'   => 'Tell baklengsmål',
     'ks_keeperstat'          => 'Keeperstatistikk',
     'ks_keeperstat_tips'     => 'S/T/BM telles kun for kamper der keeperen ikke har valgt å utelate det.',
+    'trening_keeperstat_tips'=> 'S, T og BM telles kun for treninger der resultat er registrert.',
     'ks_baklengsmaal_abr'    => 'BM',
     'ks_seire_abr'           => 'S',
     'ks_tap_abr'             => 'T',

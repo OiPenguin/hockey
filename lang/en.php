@@ -273,6 +273,7 @@ return [
     'ks_tell_baklengsmaal'   => 'Count goals against',
     'ks_keeperstat'          => 'Goalkeeper statistics',
     'ks_keeperstat_tips'     => 'W/L/GA are only counted for games where the goalkeeper has not opted out.',
+    'trening_keeperstat_tips'=> 'W, L and GA are only counted for sessions with a registered result.',
     'ks_baklengsmaal_abr'    => 'GA',
     'ks_seire_abr'           => 'W',
     'ks_tap_abr'             => 'L',

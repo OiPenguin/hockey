@@ -9,6 +9,14 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.10 (26.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Keeperstatistikk på treninger: Statistikk → Trening-fanen viser keeperstatistikk basert på rekker (K, S, T, BM)</li>
+            <li>S, T og BM telles kun for treninger der resultat er registrert</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.9 (26.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Keeperstatistikk: registrer keeper per side i kampsekretariat (ny DB-tabell ks_keeper_kamper)</li>

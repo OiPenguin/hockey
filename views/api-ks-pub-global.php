@@ -19,7 +19,13 @@ if (count($_ga_hits) >= 60) {
 }
 $_ga_hits[] = $_ga_now;
 file_put_contents($_ga_rl_file, json_encode($_ga_hits), LOCK_EX);
-unset($_ga_ip_hash, $_ga_rl_dir, $_ga_rl_file, $_ga_now, $_ga_hits);
+// Rydd opp gamle filer (1 % sjanse per request for å unngå overhead)
+if (random_int(1, 100) === 1) {
+    foreach (glob($_ga_rl_dir . '/*.json') ?: [] as $_ga_f) {
+        if (filemtime($_ga_f) < $_ga_now - 86400) @unlink($_ga_f);
+    }
+}
+unset($_ga_ip_hash, $_ga_rl_dir, $_ga_rl_file, $_ga_now, $_ga_hits, $_ga_f);
 
 $_ga_pdo   = db();
 $_ga_token = trim($_GET['t'] ?? '');

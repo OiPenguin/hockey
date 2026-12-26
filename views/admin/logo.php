@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 krev_rolle(2);
-
-$pdo    = db();
+// Funksjonaliteten er flettet inn i admin/innstillinger
+redirect('admin/innstillinger');
 $feil   = [];
 $logo_fil = innstilling('logo_fil', '');
 $logo_sti = __DIR__ . '/../../public/img/';

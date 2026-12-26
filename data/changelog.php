@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.3 (26.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Sikkerhet: HTTP-sikkerhetsheadere lagt til (X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy)</li>
+            <li>Sikkerhet: offentlig API rate-begrenset til 60 forespørsler per minutt per IP</li>
+            <li>Sikkerhet: TOTP backup-koder lagres nå med bcrypt i stedet for usaltert SHA-256</li>
+            <li>Kampsekretariat: slettet utvisning blokkeres nå om kamp er avsluttet</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.2 (26.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kampsekretariat: live-pub-side bruker nå JS-polling (10 sek) i stedet for meta-refresh — siden laster ikke på nytt</li>

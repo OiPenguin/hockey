@@ -77,16 +77,20 @@ function totp_generer_backup_koder(): array
 
 function totp_hash_backup(string $kode): string
 {
-    return hash('sha256', strtoupper(str_replace('-', '', $kode)));
+    return password_hash(strtoupper(str_replace('-', '', $kode)), PASSWORD_BCRYPT);
 }
 
 function totp_verifiser_backup(string $kode, array $lagrede_hashes): ?array
 {
-    $hash = totp_hash_backup($kode);
+    $kode_norm = strtoupper(str_replace('-', '', $kode));
     foreach ($lagrede_hashes as $i => $lagret) {
-        if (hash_equals($lagret, $hash)) {
+        // Støtter både ny bcrypt-stil og gammel plain SHA-256 (overgangskompatibilitet)
+        $ok = str_starts_with($lagret, '$')
+            ? password_verify($kode_norm, $lagret)
+            : hash_equals($lagret, hash('sha256', $kode_norm));
+        if ($ok) {
             array_splice($lagrede_hashes, $i, 1);
-            return $lagrede_hashes; // returnerer oppdatert liste (brukt kode fjernet)
+            return $lagrede_hashes;
         }
     }
     return null;

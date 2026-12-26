@@ -165,6 +165,7 @@ switch ($handling) {
         ks_ok();
 
     case 'utvisning_slett':
+        if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
         $utv_id = (int)($_POST['utvisning_id'] ?? 0);
         if (!$utv_id) ks_feil('Ugyldig utvisnings-ID.');
         $u = $pdo->prepare('SELECT id FROM kampsekretariat_utvisninger WHERE id = ? AND kamp_id = ?');

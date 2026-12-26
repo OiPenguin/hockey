@@ -4,6 +4,23 @@ declare(strict_types=1);
 header('Content-Type: application/json');
 header('Cache-Control: no-cache, no-store');
 
+// Rate limiting: 60 requests per minute per IP
+$_ga_ip_hash = hash('sha256', $_SERVER['REMOTE_ADDR'] ?? '');
+$_ga_rl_dir  = __DIR__ . '/../data/ratelimit';
+$_ga_rl_file = $_ga_rl_dir . '/' . $_ga_ip_hash . '.json';
+if (!is_dir($_ga_rl_dir)) @mkdir($_ga_rl_dir, 0750, true);
+$_ga_now  = time();
+$_ga_hits = file_exists($_ga_rl_file) ? (json_decode(file_get_contents($_ga_rl_file), true) ?? []) : [];
+$_ga_hits = array_values(array_filter($_ga_hits, fn($t) => $t > $_ga_now - 60));
+if (count($_ga_hits) >= 60) {
+    http_response_code(429);
+    echo json_encode(['ok' => false, 'feil' => 'For mange forespørsler.']);
+    exit;
+}
+$_ga_hits[] = $_ga_now;
+file_put_contents($_ga_rl_file, json_encode($_ga_hits), LOCK_EX);
+unset($_ga_ip_hash, $_ga_rl_dir, $_ga_rl_file, $_ga_now, $_ga_hits);
+
 $_ga_pdo   = db();
 $_ga_token = trim($_GET['t'] ?? '');
 if (!$_ga_token) { http_response_code(401); echo json_encode(['ok' => false]); exit; }

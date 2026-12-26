@@ -582,7 +582,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
             </div>
             <div style="display:flex;flex-direction:column;align-items:center;gap:0.4rem;margin-top:0.5rem">
                 <div class="ks-timer" id="ks-timer">00:00</div>
-                <?php if (!$er_avsluttet): ?>
+                <?php if (!$er_avsluttet && $periode_nr === 0): ?>
                 <button id="klokke-toggle" onclick="toggleNedtelling()"
                         style="font-size:0.85rem;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:5px;padding:0.35rem 1.2rem;cursor:pointer;touch-action:manipulation">
                     Tell opp

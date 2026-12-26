@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.8 (26.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Bugfiks: spillerliste for motstanderlaget i ekstern kamp viste feilaktig egne spillere</li>
+            <li>Kampstropp: ekstern kamp bruker nå deltakelse fra tilknyttet Spond-aktivitet som tropp</li>
+            <li>Ekstern kamp med rekker: rekker brukes korrekt for hjemme- og bortekamp</li>
+            <li>Kampstropp-administrasjon: admin kan legge til og fjerne spillere fra kampstropp direkte i kampledelsesvisningen (for keepere som melder seg på i kommentarfeltet)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.7 (26.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>admin/logo videresender nå til Innstillinger (funksjonalitet er flettet inn der)</li>

@@ -180,6 +180,30 @@ switch ($handling) {
             ->execute([$ny_token, $kamp_id, $lag_id]);
         ks_ok(['token' => $ny_token]);
 
+    case 'kampstropp_legg_til':
+        if (!$kamp['trening_id']) ks_feil('Kampen er ikke koblet til en treningsøkt.');
+        $sp_id = (int)($_POST['spiller_id'] ?? 0);
+        if (!$sp_id) ks_feil('Ugyldig spiller-ID.');
+        // Verifiser at spilleren tilhører laget
+        $sp_chk = $pdo->prepare('SELECT id FROM lag_spillere WHERE spiller_id = ? AND lag_id = ? AND aktiv = 1');
+        $sp_chk->execute([$sp_id, $lag_id]);
+        if (!$sp_chk->fetch()) ks_feil('Spilleren er ikke aktiv på dette laget.');
+        try {
+            $pdo->prepare('INSERT INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)')
+                ->execute([$kamp['trening_id'], $sp_id]);
+        } catch (\Exception $e) {
+            ks_feil('Spilleren er allerede i kampstropp.');
+        }
+        ks_ok();
+
+    case 'kampstropp_fjern':
+        if (!$kamp['trening_id']) ks_feil('Kampen er ikke koblet til en treningsøkt.');
+        $sp_id = (int)($_POST['spiller_id'] ?? 0);
+        if (!$sp_id) ks_feil('Ugyldig spiller-ID.');
+        $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ? AND spiller_id = ?')
+            ->execute([$kamp['trening_id'], $sp_id]);
+        ks_ok();
+
     default:
         ks_feil('Ukjent handling.');
 }

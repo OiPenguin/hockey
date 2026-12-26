@@ -83,6 +83,7 @@ $spillerliste = $spillere_stmt->fetchAll();
 $er_intern        = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
 $spillere_hjemme  = $spillerliste;
 $spillere_borte   = [];
+$kampstropp_satt  = false; // Settes til true når en tilpasset tropp er bygget
 
 $er_avsluttet = $kamp['status'] === 'avsluttet';
 $lag_obj      = aktiv_lag();
@@ -96,6 +97,9 @@ if ($er_intern) {
     $hjemme_navn = $kamp['hjemme'] ? $lag_navn : $motstander;
     $borte_navn  = $kamp['hjemme'] ? $motstander : $lag_navn;
 }
+
+$alle_deltakere            = []; // Nåværende kampstropp fra deltakelse (admin-seksjon)
+$spillerliste_ikke_i_tropp = []; // Spillere som kan legges til troppen
 
 if ($kamp['trening_id']) {
     $rr = $pdo->prepare('SELECT * FROM rekker WHERE trening_id = ?');
@@ -117,18 +121,71 @@ if ($kamp['trening_id']) {
             }
         }
 
-        $hjemme_ids      = array_keys($lag_id_spillere[1]);
-        $borte_ids       = array_keys($lag_id_spillere[2]);
-        $spillere_hjemme = array_values(array_filter($spillerliste, fn($s) => in_array((int)$s['id'], $hjemme_ids)));
-        $spillere_borte  = array_values(array_filter($spillerliste, fn($s) => in_array((int)$s['id'], $borte_ids)));
+        $hjemme_ids = array_keys($lag_id_spillere[1]);
+        $borte_ids  = array_keys($lag_id_spillere[2]);
 
-        if (isset($lag_navn_map[1])) $hjemme_navn = $lag_navn_map[1];
-        if (isset($lag_navn_map[2])) $borte_navn  = $lag_navn_map[2];
+        if ($er_intern) {
+            // Intern treningskamp: lag_id=1→hjemme, lag_id=2→borte
+            $spillere_hjemme = array_values(array_filter($spillerliste, fn($s) => in_array((int)$s['id'], $hjemme_ids)));
+            $spillere_borte  = array_values(array_filter($spillerliste, fn($s) => in_array((int)$s['id'], $borte_ids)));
+            if (isset($lag_navn_map[1])) $hjemme_navn = $lag_navn_map[1];
+            if (isset($lag_navn_map[2])) $borte_navn  = $lag_navn_map[2];
+        } else {
+            // Ekstern kamp med rekker: lag_id=1 = eget lag (hjemme eller borte)
+            $eget_lag_spillere = array_values(array_filter($spillerliste, fn($s) => in_array((int)$s['id'], $hjemme_ids)));
+            if ($kamp['hjemme']) {
+                $spillere_hjemme = $eget_lag_spillere;
+                $spillere_borte  = [];
+            } else {
+                $spillere_hjemme = [];
+                $spillere_borte  = $eget_lag_spillere;
+            }
+        }
+        $kampstropp_satt = true;
+    } elseif (!$er_intern) {
+        // Ekstern kamp uten rekker: bruk deltakelse som kampstropp
+        $d_stmt = $pdo->prepare('SELECT spiller_id FROM deltakelse WHERE trening_id = ?');
+        $d_stmt->execute([$kamp['trening_id']]);
+        $deltaker_ids = array_map('intval', array_column($d_stmt->fetchAll(), 'spiller_id'));
+        if ($deltaker_ids) {
+            $kampstropp = array_values(array_filter(
+                $spillerliste,
+                fn($s) => in_array((int)$s['id'], $deltaker_ids)
+            ));
+            if ($kamp['hjemme']) {
+                $spillere_hjemme = $kampstropp;
+                $spillere_borte  = [];
+            } else {
+                $spillere_hjemme = [];
+                $spillere_borte  = $kampstropp;
+            }
+            $kampstropp_satt = true;
+        }
+    }
+
+    // Bygg lister for kampstropp-administrasjon (ekstern kamp, admin-seksjon)
+    if (!$er_intern) {
+        $ad_stmt = $pdo->prepare(
+            'SELECT s.id, s.visningsnavn, s.fornavn, s.etternavn, ls.draktnummer
+             FROM deltakelse d
+             JOIN spillere s  ON s.id = d.spiller_id
+             JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+             WHERE d.trening_id = ? AND s.aktiv = 1
+             ORDER BY ls.draktnummer IS NULL, ls.draktnummer, s.etternavn'
+        );
+        $ad_stmt->execute([$lag_id, $kamp['trening_id']]);
+        $alle_deltakere = $ad_stmt->fetchAll();
+
+        $deltaker_sp_ids = array_map('intval', array_column($alle_deltakere, 'id'));
+        $spillerliste_ikke_i_tropp = array_values(array_filter(
+            $spillerliste,
+            fn($s) => !in_array((int)$s['id'], $deltaker_sp_ids)
+        ));
     }
 }
 
-// Bortekamp: spillerlisten tilhører borte-laget
-if (!$er_intern && !(bool)$kamp['hjemme']) {
+// Bortekamp uten egendefinert kampstropp: spillerlisten tilhører borte-laget
+if (!$er_intern && !(bool)$kamp['hjemme'] && !$kampstropp_satt) {
     $spillere_borte  = $spillerliste;
     $spillere_hjemme = [];
 }
@@ -703,6 +760,50 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         </div>
         <?php endif; ?>
 
+        <?php if (!$er_intern && $kamp['trening_id'] && har_rolle(2)): ?>
+        <!-- Kampstropp-administrasjon -->
+        <div class="kort">
+            <div class="kort__tittel"><?= h(t('ks_kampstropp')) ?></div>
+            <?php if ($alle_deltakere): ?>
+            <ul style="list-style:none;padding:0;margin:0 0 1rem;display:flex;flex-direction:column;gap:0.35rem">
+                <?php foreach ($alle_deltakere as $d): ?>
+                <li style="display:flex;align-items:center;gap:0.5rem;font-size:0.95rem">
+                    <?php if ($d['draktnummer']): ?>
+                    <span style="color:var(--gra-500);font-size:0.85rem;min-width:2rem">#<?= h($d['draktnummer']) ?></span>
+                    <?php endif; ?>
+                    <span style="flex:1"><?= h($d['visningsnavn'] ?: trim($d['fornavn'] . ' ' . $d['etternavn'])) ?></span>
+                    <?php if (!$er_avsluttet): ?>
+                    <button onclick="fjernFraTropp(<?= (int)$d['id'] ?>)"
+                            class="knapp knapp--fare knapp--liten"
+                            title="<?= h(t('ks_fjern_fra_tropp')) ?>">✕</button>
+                    <?php endif; ?>
+                </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php else: ?>
+            <p style="color:var(--gra-500);margin-bottom:1rem;font-size:0.9rem"><?= h(t('ks_ingen_i_tropp')) ?></p>
+            <?php endif; ?>
+            <?php if (!$er_avsluttet): ?>
+            <?php if ($spillerliste_ikke_i_tropp): ?>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+                <select id="legg-til-spiller"
+                        style="flex:1;min-width:0;padding:0.4rem 0.6rem;border:1px solid var(--gra-300);border-radius:4px;font-size:0.9rem">
+                    <?php foreach ($spillerliste_ikke_i_tropp as $sp): ?>
+                    <option value="<?= (int)$sp['id'] ?>">
+                        <?= $sp['draktnummer'] ? '#'.h($sp['draktnummer']).' ' : '' ?><?= h($sp['visningsnavn'] ?: trim($sp['fornavn'] . ' ' . $sp['etternavn'])) ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+                <button onclick="leggTilITropp()" class="knapp knapp--sekunder"><?= h(t('ks_legg_til_i_tropp')) ?></button>
+            </div>
+            <p style="color:var(--gra-500);font-size:0.8rem;margin-top:0.5rem"><?= h(t('ks_kampstropp_tips')) ?></p>
+            <?php else: ?>
+            <p style="color:var(--gra-500);font-size:0.85rem"><?= h(t('ks_alle_i_tropp')) ?></p>
+            <?php endif; ?>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+
     </div>
 </div>
 
@@ -1069,10 +1170,13 @@ let redigerTidSek   = 0;
 let preValgtAssist2 = null;
 
 function spillerlisteForLag(lag) {
-    if (!ER_INTERN) return SPILLERE;
-    return lag === 'hjemme'
-        ? (SPILLERE_HJEMME.length ? SPILLERE_HJEMME : SPILLERE)
-        : (SPILLERE_BORTE.length  ? SPILLERE_BORTE  : SPILLERE);
+    if (ER_INTERN) {
+        return lag === 'hjemme'
+            ? (SPILLERE_HJEMME.length ? SPILLERE_HJEMME : SPILLERE)
+            : (SPILLERE_BORTE.length  ? SPILLERE_BORTE  : SPILLERE);
+    }
+    // Ekstern kamp: kun eget lag har spillerliste, motstander returnerer tom liste
+    return lag === 'hjemme' ? SPILLERE_HJEMME : SPILLERE_BORTE;
 }
 
 function byggSpillerGrid(containerId, spillere, klikk, unntatt = [], preValgt = null) {
@@ -1442,6 +1546,22 @@ async function bekreftUtvNullstill(utvId) {
         if (!json.ok) { alert('Feil ved fjerning av utvisning.'); }
     }
     if (penaltyEtterMaalCb) { penaltyEtterMaalCb(); penaltyEtterMaalCb = null; }
+}
+
+// ─── Kampstropp-administrasjon ───────────────────────────────
+async function leggTilITropp() {
+    const sel = document.getElementById('legg-til-spiller');
+    if (!sel || !sel.value) return;
+    const json = await ksPost({ handling: 'kampstropp_legg_til', spiller_id: parseInt(sel.value, 10) });
+    if (json.ok) location.reload();
+    else alert(json.feil || 'Feil ved oppdatering av kampstropp.');
+}
+
+async function fjernFraTropp(spillerId) {
+    if (!confirm('Fjerne spilleren fra kampstropp?')) return;
+    const json = await ksPost({ handling: 'kampstropp_fjern', spiller_id: spillerId });
+    if (json.ok) location.reload();
+    else alert(json.feil || 'Feil ved fjerning fra kampstropp.');
 }
 </script>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

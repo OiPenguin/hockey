@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.9 (26.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Keeperstatistikk: registrer keeper per side i kampsekretariat (ny DB-tabell ks_keeper_kamper)</li>
+            <li>Opt-out per kamp: keeper kan ekskludere seier/tap og/eller baklengsmål fra statistikk (nyttig når keeper bytter lag underveis i trening)</li>
+            <li>Statistikk-fane Kamp: viser keeperstatistikk (kamper, seire, tap, baklengsmål) for sesongen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.8 (26.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Bugfiks: spillerliste for motstanderlaget i ekstern kamp viste feilaktig egne spillere</li>

@@ -180,6 +180,43 @@ switch ($handling) {
             ->execute([$ny_token, $kamp_id, $lag_id]);
         ks_ok(['token' => $ny_token]);
 
+    case 'keeper_sett':
+        $sp_id = (int)($_POST['spiller_id'] ?? 0);
+        if (!$sp_id) ks_feil('Ugyldig spiller-ID.');
+        $lag = ($_POST['lag'] ?? '') === 'borte' ? 'borte' : 'hjemme';
+        $sp_chk = $pdo->prepare('SELECT id FROM lag_spillere WHERE spiller_id = ? AND lag_id = ? AND aktiv = 1');
+        $sp_chk->execute([$sp_id, $lag_id]);
+        if (!$sp_chk->fetch()) ks_feil('Spilleren er ikke aktiv på dette laget.');
+        try {
+            $pdo->prepare(
+                'INSERT OR REPLACE INTO ks_keeper_kamper (kamp_id, spiller_id, lag, tel_vinn_tap, tel_baklengsmaal) VALUES (?, ?, ?, 1, 1)'
+            )->execute([$kamp_id, $sp_id, $lag]);
+        } catch (\Exception $e) {
+            ks_feil('Kunne ikke registrere keeper: ' . $e->getMessage());
+        }
+        ks_ok();
+
+    case 'keeper_fjern':
+        $lag = ($_POST['lag'] ?? '') === 'borte' ? 'borte' : 'hjemme';
+        $pdo->prepare('DELETE FROM ks_keeper_kamper WHERE kamp_id = ? AND lag = ?')
+            ->execute([$kamp_id, $lag]);
+        ks_ok();
+
+    case 'keeper_optout':
+        $lag  = ($_POST['lag'] ?? '') === 'borte' ? 'borte' : 'hjemme';
+        $type = $_POST['type'] ?? '';
+        $verdi = (int)($_POST['verdi'] ?? 1) ? 1 : 0;
+        if ($type === 'vinn_tap') {
+            $pdo->prepare('UPDATE ks_keeper_kamper SET tel_vinn_tap = ? WHERE kamp_id = ? AND lag = ?')
+                ->execute([$verdi, $kamp_id, $lag]);
+        } elseif ($type === 'baklengsmaal') {
+            $pdo->prepare('UPDATE ks_keeper_kamper SET tel_baklengsmaal = ? WHERE kamp_id = ? AND lag = ?')
+                ->execute([$verdi, $kamp_id, $lag]);
+        } else {
+            ks_feil('Ukjent type.');
+        }
+        ks_ok();
+
     case 'kampstropp_legg_til':
         if (!$kamp['trening_id']) ks_feil('Kampen er ikke koblet til en treningsøkt.');
         $sp_id = (int)($_POST['spiller_id'] ?? 0);

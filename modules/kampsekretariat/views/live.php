@@ -190,6 +190,23 @@ if (!$er_intern && !(bool)$kamp['hjemme'] && !$kampstropp_satt) {
     $spillere_hjemme = [];
 }
 
+// Keepere registrert for kampen (try/catch i tilfelle tabellen ikke er migrert)
+$keeper_liste = [];
+try {
+    $kk_stmt = $pdo->prepare(
+        'SELECT kk.lag, kk.tel_vinn_tap, kk.tel_baklengsmaal,
+                s.id, s.visningsnavn, s.fornavn, s.etternavn, ls.draktnummer
+         FROM ks_keeper_kamper kk
+         JOIN spillere s ON s.id = kk.spiller_id
+         LEFT JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+         WHERE kk.kamp_id = ?'
+    );
+    $kk_stmt->execute([$lag_id, $kamp_id]);
+    foreach ($kk_stmt->fetchAll() as $k) {
+        $keeper_liste[$k['lag']] = $k;
+    }
+} catch (\Exception $e) {}
+
 // Kamptoken — 6 tegn fra et lesbart alfabet; generer også ved gamle lange tokens
 if (!($kamp['deling_token'] ?? '') || strlen($kamp['deling_token']) > 7) {
     $deling_token = generer_kamptoken();
@@ -801,6 +818,71 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
             <p style="color:var(--gra-500);font-size:0.85rem"><?= h(t('ks_alle_i_tropp')) ?></p>
             <?php endif; ?>
             <?php endif; ?>
+        </div>
+        <?php endif; ?>
+
+        <?php if (har_rolle(2)): ?>
+        <!-- Keeper-registrering -->
+        <div class="kort">
+            <div class="kort__tittel"><?= h(t('ks_keeper')) ?></div>
+            <?php
+            // Visningssider: intern = hjemme + borte, ekstern = kun eget lag sin side
+            $keeper_sider = $er_intern
+                ? ['hjemme', 'borte']
+                : ($kamp['hjemme'] ? ['hjemme'] : ['borte']);
+            foreach ($keeper_sider as $ks_side):
+                $keeper = $keeper_liste[$ks_side] ?? null;
+                $ks_side_navn = $ks_side === 'hjemme' ? $hjemme_navn : $borte_navn;
+            ?>
+            <div style="margin-bottom:<?= count($keeper_sider) > 1 ? '1.25rem' : '0' ?>">
+                <?php if (count($keeper_sider) > 1): ?>
+                <div style="font-size:0.8rem;color:var(--gra-500);margin-bottom:0.4rem;font-weight:600"><?= h($ks_side_navn) ?></div>
+                <?php endif; ?>
+                <?php if ($keeper): ?>
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem">
+                    <span style="font-weight:600">
+                        <?= h($keeper['visningsnavn'] ?: trim($keeper['fornavn'] . ' ' . $keeper['etternavn'])) ?>
+                        <?php if ($keeper['draktnummer']): ?>
+                            <span style="color:var(--gra-500);font-size:0.85rem">(#<?= h($keeper['draktnummer']) ?>)</span>
+                        <?php endif; ?>
+                    </span>
+                    <?php if (!$er_avsluttet): ?>
+                    <button onclick="fjernKeeper('<?= $ks_side ?>')" class="knapp knapp--fare knapp--liten"><?= h(t('ks_fjern_keeper')) ?></button>
+                    <?php endif; ?>
+                </div>
+                <div style="display:flex;gap:1.25rem;flex-wrap:wrap">
+                    <label style="display:flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer">
+                        <input type="checkbox" id="keeper-vt-<?= $ks_side ?>"
+                               <?= !$er_avsluttet ? '' : 'disabled' ?>
+                               onchange="keeperOptout('<?= $ks_side ?>', 'vinn_tap', this.checked ? 1 : 0)"
+                               <?= $keeper['tel_vinn_tap'] ? 'checked' : '' ?>>
+                        <?= h(t('ks_tell_vinn_tap')) ?>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer">
+                        <input type="checkbox" id="keeper-bm-<?= $ks_side ?>"
+                               <?= !$er_avsluttet ? '' : 'disabled' ?>
+                               onchange="keeperOptout('<?= $ks_side ?>', 'baklengsmaal', this.checked ? 1 : 0)"
+                               <?= $keeper['tel_baklengsmaal'] ? 'checked' : '' ?>>
+                        <?= h(t('ks_tell_baklengsmaal')) ?>
+                    </label>
+                </div>
+                <?php elseif (!$er_avsluttet): ?>
+                <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+                    <select id="keeper-valg-<?= $ks_side ?>"
+                            style="flex:1;min-width:0;padding:0.4rem 0.6rem;border:1px solid var(--gra-300);border-radius:4px;font-size:0.9rem">
+                        <?php foreach ($spillerliste as $sp): ?>
+                        <option value="<?= (int)$sp['id'] ?>">
+                            <?= $sp['draktnummer'] ? '#'.h($sp['draktnummer']).' ' : '' ?><?= h($sp['visningsnavn'] ?: trim($sp['fornavn'] . ' ' . $sp['etternavn'])) ?>
+                        </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button onclick="settKeeper('<?= $ks_side ?>')" class="knapp knapp--sekunder"><?= h(t('ks_sett_keeper')) ?></button>
+                </div>
+                <?php else: ?>
+                <p style="color:var(--gra-500);font-size:0.85rem"><?= h(t('ks_ingen_keeper')) ?></p>
+                <?php endif; ?>
+            </div>
+            <?php endforeach; ?>
         </div>
         <?php endif; ?>
 
@@ -1546,6 +1628,27 @@ async function bekreftUtvNullstill(utvId) {
         if (!json.ok) { alert('Feil ved fjerning av utvisning.'); }
     }
     if (penaltyEtterMaalCb) { penaltyEtterMaalCb(); penaltyEtterMaalCb = null; }
+}
+
+// ─── Keeper-registrering ─────────────────────────────────────
+async function settKeeper(lag) {
+    const sel = document.getElementById('keeper-valg-' + lag);
+    if (!sel || !sel.value) return;
+    const json = await ksPost({ handling: 'keeper_sett', spiller_id: parseInt(sel.value, 10), lag });
+    if (json.ok) location.reload();
+    else alert(json.feil || 'Feil ved registrering av keeper.');
+}
+
+async function fjernKeeper(lag) {
+    if (!confirm('Fjerne keeperen?')) return;
+    const json = await ksPost({ handling: 'keeper_fjern', lag });
+    if (json.ok) location.reload();
+    else alert(json.feil || 'Feil ved fjerning av keeper.');
+}
+
+async function keeperOptout(lag, type, verdi) {
+    const json = await ksPost({ handling: 'keeper_optout', lag, type, verdi });
+    if (!json.ok) alert(json.feil || 'Feil ved oppdatering.');
 }
 
 // ─── Kampstropp-administrasjon ───────────────────────────────

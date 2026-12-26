@@ -493,6 +493,24 @@ $migreringer = [
             } catch (Exception $e) {}
         }
     ],
+    '1.9.9' => [
+        'Keeperstatistikk — ks_keeper_kamper-tabell',
+        function(HockeyDb $pdo): void {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS ks_keeper_kamper (
+                    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+                    kamp_id          INTEGER NOT NULL REFERENCES kampsekretariat_kamper(id) ON DELETE CASCADE,
+                    spiller_id       INTEGER NOT NULL REFERENCES spillere(id) ON DELETE CASCADE,
+                    lag              TEXT    NOT NULL DEFAULT 'hjemme',
+                    tel_vinn_tap     INTEGER NOT NULL DEFAULT 1,
+                    tel_baklengsmaal INTEGER NOT NULL DEFAULT 1,
+                    opprettet        TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+                    UNIQUE(kamp_id, lag)
+                )
+            ");
+            $pdo->exec('CREATE INDEX IF NOT EXISTS idx_ks_keeper_kamp ON ks_keeper_kamper (kamp_id)');
+        }
+    ],
 ];
 
 $pdo = db();

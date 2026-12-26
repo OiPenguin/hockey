@@ -1075,7 +1075,7 @@ let timerInterval = null;
 let startMs       = <?= $start_tid_ms ?>;
 let timerAktiv    = ER_AKTIV;
 let forloeptSek   = <?= $forloept_sek ?>;
-let nedtelling    = localStorage.getItem('ks_nedtelling') === '1';
+let nedtelling    = localStorage.getItem('ks_nedtelling_' + KAMP_ID) === '1';
 
 function formatTid(sek) {
     const m = Math.floor(sek / 60);
@@ -1094,7 +1094,7 @@ function visTid() {
 
 function toggleNedtelling() {
     nedtelling = !nedtelling;
-    localStorage.setItem('ks_nedtelling', nedtelling ? '1' : '0');
+    localStorage.setItem('ks_nedtelling_' + KAMP_ID, nedtelling ? '1' : '0');
     visTid();
 }
 

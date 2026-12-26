@@ -807,7 +807,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                         style="flex:1;min-width:0;padding:0.4rem 0.6rem;border:1px solid var(--gra-300);border-radius:4px;font-size:0.9rem">
                     <?php foreach ($spillerliste_ikke_i_tropp as $sp): ?>
                     <option value="<?= (int)$sp['id'] ?>">
-                        <?= $sp['draktnummer'] ? '#'.h($sp['draktnummer']).' ' : '' ?><?= h($sp['visningsnavn'] ?: trim($sp['fornavn'] . ' ' . $sp['etternavn'])) ?>
+                        <?= $sp['draktnummer'] ? '#'.(int)$sp['draktnummer'].' ' : '' ?><?= h($sp['visningsnavn'] ?: trim($sp['fornavn'] . ' ' . $sp['etternavn'])) ?>
                     </option>
                     <?php endforeach; ?>
                 </select>
@@ -872,7 +872,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                             style="flex:1;min-width:0;padding:0.4rem 0.6rem;border:1px solid var(--gra-300);border-radius:4px;font-size:0.9rem">
                         <?php foreach ($spillerliste as $sp): ?>
                         <option value="<?= (int)$sp['id'] ?>">
-                            <?= $sp['draktnummer'] ? '#'.h($sp['draktnummer']).' ' : '' ?><?= h($sp['visningsnavn'] ?: trim($sp['fornavn'] . ' ' . $sp['etternavn'])) ?>
+                            <?= $sp['draktnummer'] ? '#'.(int)$sp['draktnummer'].' ' : '' ?><?= h($sp['visningsnavn'] ?: trim($sp['fornavn'] . ' ' . $sp['etternavn'])) ?>
                         </option>
                         <?php endforeach; ?>
                     </select>

@@ -8,6 +8,14 @@ $logo_feil = [];
 $logo_fil  = innstilling('logo_fil', '');
 $logo_sti  = __DIR__ . '/../../public/img/';
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && har_rolle(3) && ($_POST['handling'] ?? '') === 'lagre_globale') {
+    csrf_verifiser();
+    $app_navn = trim($_POST['app_navn'] ?? '');
+    if ($app_navn) innstilling_global_sett('app_navn', $app_navn);
+    flash_sett('ok', 'Globale innstillinger lagret.');
+    redirect('admin/innstillinger');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && har_rolle(3) && in_array($_POST['handling'] ?? '', ['vedlikehold-aktiver', 'vedlikehold-deaktiver'])) {
     csrf_verifiser();
     $fil = __DIR__ . '/../../data/.maintenance';
@@ -205,7 +213,7 @@ require __DIR__ . '/../../includes/header.php';
                     <label for="sitenavn">Sitenavn *</label>
                     <input type="text" id="sitenavn" name="sitenavn"
                            value="<?= h($_POST['sitenavn'] ?? innstilling('sitenavn', 'Hockey-app')) ?>">
-                    <div class="hint">Vises i nettleserfane og footer.</div>
+                    <div class="hint">Vises i toppmeny og nettleserfane for dette laget.</div>
                 </div>
                 <div class="felt">
                     <label for="slogan">Slogan</label>
@@ -299,6 +307,23 @@ require __DIR__ . '/../../includes/header.php';
                     </div>
                 </form>
             </div>
+
+            <?php if (har_rolle(3)): ?>
+            <form method="POST" class="kort" style="margin-top:var(--gap-l)">
+                <?= csrf_felt() ?>
+                <input type="hidden" name="handling" value="lagre_globale">
+                <h2 style="margin-bottom:0.75rem">App-navn (globalt)</h2>
+                <div class="felt">
+                    <label for="app_navn">App-navn</label>
+                    <input type="text" id="app_navn" name="app_navn"
+                           value="<?= h(innstilling_global('app_navn', '')) ?>">
+                    <div class="hint">Vises i footer og gjelder alle lag. Uavhengig av hva det enkelte lag heter.</div>
+                </div>
+                <div class="knapp-rad">
+                    <button type="submit" class="knapp knapp--primaer">Lagre app-navn</button>
+                </div>
+            </form>
+            <?php endif; ?>
 
             <?php if (har_rolle(3)): ?>
             <?php

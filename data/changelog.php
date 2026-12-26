@@ -9,6 +9,14 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.6 (26.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Toppmeny bruker nå «Sitenavn» fra Innstillinger per lag</li>
+            <li>Footer bruker nytt globalt «App-navn» (settes av superadmin i Innstillinger)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.5 (26.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Toppmeny viser nå lagnavn i stedet for sitenavn (sitenavn beholdes i footer)</li>

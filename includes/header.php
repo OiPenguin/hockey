@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $_sitenavn = innstilling('sitenavn', 'Hockey-app');
 $_slogan   = innstilling('slogan', '');
-$_toppnavn = (aktiv_lag()['navn'] ?? null) ?: $_sitenavn;
+$_toppnavn = $_sitenavn;
 $_sidetittel = isset($sidetittel) ? h($sidetittel) . ' – ' . h($_sitenavn) : h($_sitenavn);
 
 $_primaerfarge  = innstilling('farge_primaer',  '#1a5276');

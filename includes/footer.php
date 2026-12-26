@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 <footer class="bunn">
     <div class="bunn__indre">
-        <span><?= h(innstilling('sitenavn', 'Hockey-app')) ?> v<?= h(APP_VERSION) ?></span>
+        <span><?= h(innstilling_global('app_navn', innstilling('sitenavn', 'Hockey-app'))) ?> v<?= h(APP_VERSION) ?></span>
         <span class="bunn__sep">·</span>
         <span>© <?= date('Y') ?> Lars Arnesen Termonukleære Industrier</span>
         <span class="bunn__sep">·</span>

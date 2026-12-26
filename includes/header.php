@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 $_sitenavn = innstilling('sitenavn', 'Hockey-app');
 $_slogan   = innstilling('slogan', '');
+$_toppnavn = (aktiv_lag()['navn'] ?? null) ?: $_sitenavn;
 $_sidetittel = isset($sidetittel) ? h($sidetittel) . ' – ' . h($_sitenavn) : h($_sitenavn);
 
 $_primaerfarge  = innstilling('farge_primaer',  '#1a5276');
@@ -53,7 +54,7 @@ $_lang          = aktiv_spraak();
                 <img src="<?= h($_logo_url) ?>" alt="" class="toppmeny__logo-bilde">
             <?php endif; ?>
             <div class="toppmeny__logo-tekst">
-                <span class="toppmeny__sitenavn"><?= h($_sitenavn) ?></span>
+                <span class="toppmeny__sitenavn"><?= h($_toppnavn) ?></span>
                 <?php if ($_slogan): ?><span class="toppmeny__slogan"><?= h($_slogan) ?></span><?php endif; ?>
             </div>
         </a>
@@ -92,7 +93,7 @@ $_lang          = aktiv_spraak();
 <div class="skuff-bakgrunn" id="mobilmeny-bakgrunn" hidden></div>
 <nav class="skuff" id="mobilmeny" aria-label="<?= h(t('navigasjon_meny')) ?>" aria-hidden="true">
     <div class="skuff__topp">
-        <span class="skuff__tittel"><?= h($_sitenavn) ?></span>
+        <span class="skuff__tittel"><?= h($_toppnavn) ?></span>
         <button class="skuff__lukk" id="mobilmeny-lukk" aria-label="<?= h(t('lukk_meny')) ?>">✕</button>
     </div>
     <?php if (er_innlogget()): ?>

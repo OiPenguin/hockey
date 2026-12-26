@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         innstilling_sett('logo_fil', '');
         flash_sett('ok', 'Logo slettet.');
-        redirect('admin/logo');
+        redirect('admin/innstillinger');
     }
 
     if (!empty($_FILES['logo']['name'])) {
@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (move_uploaded_file($fil['tmp_name'], $maal)) {
                 innstilling_sett('logo_fil', 'logo.' . $ext);
                 flash_sett('ok', 'Logo lastet opp.');
-                redirect('admin/logo');
+                redirect('admin/innstillinger');
             } else {
                 $feil[] = 'Klarte ikke lagre filen. Sjekk skriverettigheter på public/img/.';
             }

@@ -409,8 +409,9 @@ function admin_meny_lenker(): void {
     $seksjon('meny_seksjon_spillere');
     $lenke('admin/spillere', 'meny_spillerliste');
     $seksjon('meny_seksjon_oppsett');
-    $lenke('admin/steder',   'meny_steder');
-    $lenke('admin/sesonger', 'meny_sesonger');
+    $lenke('admin/steder',        'meny_steder');
+    $lenke('admin/sesonger',      'meny_sesonger');
+    $lenke('admin/innstillinger', 'innstillinger');
     $seksjon('meny_seksjon_konto');
     $lenke('min-profil', 'min_profil');
     $lenke('admin/hjelp', 'meny_hjelp');
@@ -429,7 +430,7 @@ function admin_meny_lenker(): void {
     echo '</details>';
 
     if (har_rolle(3)) {
-        $sa_ruter = ['rekker/regler', 'admin/bruksstatistikk', 'admin/backup', 'admin/lag', 'admin/innstillinger', 'admin/logo', 'admin/moduler', 'admin/migrering'];
+        $sa_ruter = ['rekker/regler', 'admin/bruksstatistikk', 'admin/backup', 'admin/lag', 'admin/moduler', 'admin/migrering'];
         $sa_aapen = in_array($aktiv, $sa_ruter);
         echo '<details' . ($sa_aapen ? ' open' : '') . '>';
         echo '<summary class="admin-sidemeny__seksjon admin-sidemeny__mer-toggle">' . h(t('meny_seksjon_superadmin')) . '</summary>';
@@ -437,8 +438,6 @@ function admin_meny_lenker(): void {
         $lenke('admin/bruksstatistikk', 'meny_bruksstatistikk');
         $lenke('admin/backup',          'meny_backup');
         $lenke('admin/lag',             'meny_lag');
-        $lenke('admin/innstillinger',   'innstillinger');
-        $lenke('admin/logo',            'meny_logo');
         $lenke('admin/moduler',         'meny_moduler');
         $lenke('admin/migrering',       'meny_migrering');
         echo '</details>';

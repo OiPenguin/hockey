@@ -1,11 +1,14 @@
 <?php
 declare(strict_types=1);
-krev_rolle(3);
+krev_rolle(2);
 
 $pdo  = db();
 $feil = [];
+$logo_feil = [];
+$logo_fil  = innstilling('logo_fil', '');
+$logo_sti  = __DIR__ . '/../../public/img/';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['handling'] ?? '', ['vedlikehold-aktiver', 'vedlikehold-deaktiver'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && har_rolle(3) && in_array($_POST['handling'] ?? '', ['vedlikehold-aktiver', 'vedlikehold-deaktiver'])) {
     csrf_verifiser();
     $fil = __DIR__ . '/../../data/.maintenance';
     if ($_POST['handling'] === 'vedlikehold-aktiver') {
@@ -16,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['handling'] ?? '', 
     redirect('admin/innstillinger');
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'generer_cron_token') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && har_rolle(3) && ($_POST['handling'] ?? '') === 'generer_cron_token') {
     csrf_verifiser();
     $nytt_token = bin2hex(random_bytes(16));
     innstilling_global_sett('cron_token', $nytt_token);
@@ -24,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'gen
     redirect('admin/innstillinger');
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'opcache') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && har_rolle(3) && ($_POST['handling'] ?? '') === 'opcache') {
     csrf_verifiser();
     if (function_exists('opcache_reset')) {
         opcache_reset();
@@ -35,7 +38,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'opc
     redirect('admin/innstillinger');
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['slett_logo'])) {
+    csrf_verifiser();
+    foreach (['png','jpg','jpeg','gif','webp','svg'] as $e) {
+        @unlink($logo_sti . 'logo.' . $e);
+    }
+    innstilling_sett('logo_fil', '');
+    flash_sett('ok', 'Logo slettet.');
+    redirect('admin/innstillinger');
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['logo']['name'])) {
+    csrf_verifiser();
+    $fil         = $_FILES['logo'];
+    $ext         = strtolower(pathinfo($fil['name'], PATHINFO_EXTENSION));
+    $tillatteExt = ['png','jpg','jpeg','gif','webp','svg'];
+    if ($fil['error'] !== UPLOAD_ERR_OK) {
+        $logo_feil[] = 'Opplastingsfeil (kode ' . $fil['error'] . ').';
+    } elseif (!in_array($ext, $tillatteExt)) {
+        $logo_feil[] = 'Kun PNG, JPG, GIF, WebP eller SVG er tillatt.';
+    } elseif ($fil['size'] > 2 * 1024 * 1024) {
+        $logo_feil[] = 'Filen er for stor (maks 2 MB).';
+    } elseif ($ext === 'svg' && (function() use ($fil): bool {
+        $innhold = file_get_contents($fil['tmp_name']);
+        if (stripos($innhold, '<svg') === false) return false;
+        if (preg_match('/<script[\s>]/i', $innhold)) return false;
+        if (preg_match('/\bon\w+\s*=/i', $innhold)) return false;
+        if (preg_match('/javascript:/i', $innhold)) return false;
+        return true;
+    })() === false) {
+        $logo_feil[] = 'SVG-filen er ugyldig eller inneholder forbudt kode (script/event-handlers).';
+    } elseif ($ext !== 'svg' && !getimagesize($fil['tmp_name'])) {
+        $logo_feil[] = 'Filen er ikke et gyldig bilde.';
+    } else {
+        foreach ($tillatteExt as $e) {
+            @unlink($logo_sti . 'logo.' . $e);
+        }
+        $maal = $logo_sti . 'logo.' . $ext;
+        if (move_uploaded_file($fil['tmp_name'], $maal)) {
+            innstilling_sett('logo_fil', 'logo.' . $ext);
+            flash_sett('ok', 'Logo lastet opp.');
+            redirect('admin/innstillinger');
+        } else {
+            $logo_feil[] = 'Klarte ikke lagre filen. Sjekk skriverettigheter på public/img/.';
+        }
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'lagre_innstillinger') {
     csrf_verifiser();
 
     $felter = [
@@ -73,6 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $vedlikehold_aktiv = file_exists(__DIR__ . '/../../data/.maintenance');
 $aktiv_lag_data    = aktiv_lag();
+$logo_url_now      = logo_url();
 
 // Hent alle lag for dropdown (superadmin)
 $alle_lag_liste = [];
@@ -108,6 +159,7 @@ require __DIR__ . '/../../includes/header.php';
             </div>
             <?php endif; ?>
 
+            <?php if (har_rolle(3)): ?>
             <div class="kort" style="margin-bottom:var(--gap-l);border-left:4px solid <?= $vedlikehold_aktiv ? '#b91c1c' : '#15803d' ?>;">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
                     <div>
@@ -136,6 +188,7 @@ require __DIR__ . '/../../includes/header.php';
                     </form>
                 </div>
             </div>
+            <?php endif; ?>
 
             <?php if (!empty($feil)): ?>
                 <div class="melding melding--feil">
@@ -145,13 +198,14 @@ require __DIR__ . '/../../includes/header.php';
 
             <form method="POST" class="kort">
                 <?= csrf_felt() ?>
+                <input type="hidden" name="handling" value="lagre_innstillinger">
 
                 <h2>Nettsted</h2>
                 <div class="felt">
                     <label for="sitenavn">Sitenavn *</label>
                     <input type="text" id="sitenavn" name="sitenavn"
                            value="<?= h($_POST['sitenavn'] ?? innstilling('sitenavn', 'Hockey-app')) ?>">
-                    <div class="hint">Vises i toppmeny, nettleserfane og footer.</div>
+                    <div class="hint">Vises i nettleserfane og footer.</div>
                 </div>
                 <div class="felt">
                     <label for="slogan">Slogan</label>
@@ -214,6 +268,39 @@ require __DIR__ . '/../../includes/header.php';
                 </div>
             </form>
 
+            <div class="kort" style="margin-top:var(--gap-l)">
+                <h2 style="font-size:1rem;font-weight:600;margin-bottom:0.75rem">Logo</h2>
+                <?php if (!empty($logo_feil)): ?>
+                    <div class="melding melding--feil" style="margin-bottom:1rem">
+                        <?php foreach ($logo_feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+                <div style="margin-bottom:1rem">
+                    <?php if ($logo_url_now): ?>
+                        <img src="<?= h($logo_url_now) ?>" alt="Logo" class="logo-forhandsvisning">
+                        <form method="POST" style="margin-top:0.75rem">
+                            <?= csrf_felt() ?>
+                            <button type="submit" name="slett_logo" value="1" class="knapp knapp--fare knapp--liten"
+                                    data-slett-bekreft="Vil du slette logoen?">Slett logo</button>
+                        </form>
+                    <?php else: ?>
+                        <p style="color:var(--gra-500)">Ingen logo lastet opp.</p>
+                    <?php endif; ?>
+                </div>
+                <form method="POST" enctype="multipart/form-data">
+                    <?= csrf_felt() ?>
+                    <p class="hint" style="margin-bottom:0.75rem">PNG, JPG, GIF, WebP eller SVG. Maks 2 MB. Vises i toppmeny og som favicon.</p>
+                    <div class="felt">
+                        <label for="logo">Velg bildefil</label>
+                        <input type="file" id="logo" name="logo" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml">
+                    </div>
+                    <div class="knapp-rad">
+                        <button type="submit" class="knapp knapp--primaer">Last opp logo</button>
+                    </div>
+                </form>
+            </div>
+
+            <?php if (har_rolle(3)): ?>
             <?php
             $cron_token = innstilling_global('cron_token', '');
             $base_url   = rtrim(APP_URL, '/');
@@ -272,6 +359,7 @@ require __DIR__ . '/../../includes/header.php';
                     <button type="submit" class="knapp knapp--sekunder">Tøm OPcache</button>
                 </form>
             </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

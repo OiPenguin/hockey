@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.5 (26.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Toppmeny viser nå lagnavn i stedet for sitenavn (sitenavn beholdes i footer)</li>
+            <li>Innstillinger og Logo er nå tilgjengelig for ordinær admin, ikke bare superadmin</li>
+            <li>Logo er flettet inn i Innstillinger-siden</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.4 (26.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Sikkerhet: Spond-passord krypteres nå med full 256-bit HKDF-nøkkel i stedet for trunkert hex-SHA256</li>

@@ -673,20 +673,28 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
             <div style="display:flex;flex-direction:column;gap:0.75rem">
                 <div>
                     <div style="color:var(--gra-500);font-size:0.8rem;margin-bottom:0.1rem">Live-oppdatering</div>
-                    <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.3rem">Enkel mobilvisning — deles med tilskuere</div>
-                    <div style="display:flex;align-items:center;gap:0.4rem">
-                        <code style="flex:1;background:var(--gra-50);padding:0.3rem 0.5rem;border-radius:4px;font-size:0.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= h($pub_url) ?></code>
+                    <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.25rem">Enkel mobilvisning — deles med tilskuere</div>
+                    <code style="display:block;background:var(--gra-50);padding:0.3rem 0.5rem;border-radius:4px;font-size:0.78rem;word-break:break-all;line-height:1.4"><?= h($pub_url) ?></code>
+                    <div style="display:flex;gap:0.4rem;margin-top:0.35rem">
                         <button class="knapp knapp--sekunder knapp--liten" onclick="kopier('<?= h(addslashes($pub_url)) ?>', this)">Kopier</button>
                         <a href="<?= h($pub_url) ?>" target="_blank" class="knapp knapp--sekunder knapp--liten">↗</a>
+                        <button class="knapp knapp--sekunder knapp--liten" onclick="visQr('qr-pub', this)">QR</button>
+                    </div>
+                    <div id="qr-pub" style="display:none;text-align:center;padding:0.75rem 0">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=<?= urlencode($pub_url) ?>" width="200" height="200" style="border-radius:6px" alt="QR-kode live-visning">
                     </div>
                 </div>
                 <div>
                     <div style="color:var(--gra-500);font-size:0.8rem;margin-bottom:0.1rem">Resultavtavle</div>
-                    <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.3rem">Stor skjerm til rink eller vegg</div>
-                    <div style="display:flex;align-items:center;gap:0.4rem">
-                        <code style="flex:1;background:var(--gra-50);padding:0.3rem 0.5rem;border-radius:4px;font-size:0.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= h($sb_url) ?></code>
+                    <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.25rem">Stor skjerm til rink eller vegg</div>
+                    <code style="display:block;background:var(--gra-50);padding:0.3rem 0.5rem;border-radius:4px;font-size:0.78rem;word-break:break-all;line-height:1.4"><?= h($sb_url) ?></code>
+                    <div style="display:flex;gap:0.4rem;margin-top:0.35rem">
                         <button class="knapp knapp--sekunder knapp--liten" onclick="kopier('<?= h(addslashes($sb_url)) ?>', this)">Kopier</button>
                         <a href="<?= h($sb_url) ?>" target="_blank" class="knapp knapp--sekunder knapp--liten">↗</a>
+                        <button class="knapp knapp--sekunder knapp--liten" onclick="visQr('qr-sb', this)">QR</button>
+                    </div>
+                    <div id="qr-sb" style="display:none;text-align:center;padding:0.75rem 0">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=<?= urlencode($sb_url) ?>" width="200" height="200" style="border-radius:6px" alt="QR-kode resultavtavle">
                     </div>
                 </div>
             </div>
@@ -968,6 +976,13 @@ function kopier(tekst, el) {
         el.textContent = 'Kopiert!';
         setTimeout(function() { el.textContent = orig; }, 1500);
     }).catch(function() { prompt('Kopier lenken:', tekst); });
+}
+
+function visQr(id, el) {
+    const panel = document.getElementById(id);
+    const vis = panel.style.display === 'none';
+    panel.style.display = vis ? 'block' : 'none';
+    el.textContent = vis ? 'Skjul QR' : 'QR';
 }
 
 // ─── Fullskjerm ──────────────────────────────────────────────

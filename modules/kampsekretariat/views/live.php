@@ -134,12 +134,6 @@ if (!$er_intern && !(bool)$kamp['hjemme']) {
 }
 
 // Kamptoken — 6 tegn fra et lesbart alfabet; generer også ved gamle lange tokens
-function generer_kamptoken(): string {
-    $a = 'ACDEFGHJKLMNPQRTUVWXY3479';
-    $t = '';
-    for ($i = 0; $i < 6; $i++) $t .= $a[random_int(0, 24)];
-    return $t;
-}
 if (!($kamp['deling_token'] ?? '') || strlen($kamp['deling_token']) > 7) {
     $deling_token = generer_kamptoken();
     $pdo->prepare('UPDATE kampsekretariat_kamper SET deling_token = ? WHERE id = ?')
@@ -668,33 +662,34 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
             <div class="kort__tittel" style="margin-bottom:0.75rem">Del kamp</div>
             <div style="text-align:center;background:var(--gra-50);border-radius:8px;padding:0.75rem 1rem;margin-bottom:1rem">
                 <div style="font-size:0.72rem;color:var(--gra-500);margin-bottom:0.25rem;letter-spacing:0.04em">KAMPKODE</div>
-                <div style="font-size:2rem;font-weight:800;letter-spacing:0.25em;font-family:var(--font-mono,monospace)"><?= h($kamp['deling_token']) ?></div>
+                <div id="kamp-kode-vis" style="font-size:2rem;font-weight:800;letter-spacing:0.25em;font-family:var(--font-mono,monospace)"><?= h($kamp['deling_token']) ?></div>
+                <button class="knapp knapp--sekunder knapp--liten" onclick="nyKampkode()" style="margin-top:0.4rem;font-size:0.7rem">Ny kode</button>
             </div>
             <div style="display:flex;flex-direction:column;gap:0.75rem">
                 <div>
                     <div style="color:var(--gra-500);font-size:0.8rem;margin-bottom:0.1rem">Live-oppdatering</div>
                     <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.25rem">Enkel mobilvisning — deles med tilskuere</div>
-                    <code style="display:block;background:var(--gra-50);padding:0.3rem 0.5rem;border-radius:4px;font-size:0.78rem;word-break:break-all;line-height:1.4"><?= h($pub_url) ?></code>
+                    <code data-url-pub style="display:block;background:var(--gra-50);padding:0.3rem 0.5rem;border-radius:4px;font-size:0.78rem;word-break:break-all;line-height:1.4"><?= h($pub_url) ?></code>
                     <div style="display:flex;gap:0.4rem;margin-top:0.35rem">
-                        <button class="knapp knapp--sekunder knapp--liten" onclick="kopier('<?= h(addslashes($pub_url)) ?>', this)">Kopier</button>
+                        <button class="knapp knapp--sekunder knapp--liten" onclick="kopier(document.querySelector('[data-url-pub]').textContent, this)">Kopier</button>
                         <a href="<?= h($pub_url) ?>" target="_blank" class="knapp knapp--sekunder knapp--liten">↗</a>
                         <button class="knapp knapp--sekunder knapp--liten" onclick="visQr('qr-pub', this)">QR</button>
                     </div>
                     <div id="qr-pub" style="display:none;text-align:center;padding:0.75rem 0">
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=<?= urlencode($pub_url) ?>" width="200" height="200" style="border-radius:6px" alt="QR-kode live-visning">
+                        <img data-qr-pub src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=<?= urlencode($pub_url) ?>" width="200" height="200" style="border-radius:6px" alt="QR-kode live-visning">
                     </div>
                 </div>
                 <div>
                     <div style="color:var(--gra-500);font-size:0.8rem;margin-bottom:0.1rem">Resultavtavle</div>
                     <div style="color:var(--gra-400);font-size:0.72rem;margin-bottom:0.25rem">Stor skjerm til rink eller vegg</div>
-                    <code style="display:block;background:var(--gra-50);padding:0.3rem 0.5rem;border-radius:4px;font-size:0.78rem;word-break:break-all;line-height:1.4"><?= h($sb_url) ?></code>
+                    <code data-url-sb style="display:block;background:var(--gra-50);padding:0.3rem 0.5rem;border-radius:4px;font-size:0.78rem;word-break:break-all;line-height:1.4"><?= h($sb_url) ?></code>
                     <div style="display:flex;gap:0.4rem;margin-top:0.35rem">
-                        <button class="knapp knapp--sekunder knapp--liten" onclick="kopier('<?= h(addslashes($sb_url)) ?>', this)">Kopier</button>
+                        <button class="knapp knapp--sekunder knapp--liten" onclick="kopier(document.querySelector('[data-url-sb]').textContent, this)">Kopier</button>
                         <a href="<?= h($sb_url) ?>" target="_blank" class="knapp knapp--sekunder knapp--liten">↗</a>
                         <button class="knapp knapp--sekunder knapp--liten" onclick="visQr('qr-sb', this)">QR</button>
                     </div>
                     <div id="qr-sb" style="display:none;text-align:center;padding:0.75rem 0">
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=<?= urlencode($sb_url) ?>" width="200" height="200" style="border-radius:6px" alt="QR-kode resultavtavle">
+                        <img data-qr-sb src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=<?= urlencode($sb_url) ?>" width="200" height="200" style="border-radius:6px" alt="QR-kode resultavtavle">
                     </div>
                 </div>
             </div>
@@ -849,6 +844,8 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 const KAMP_ID     = <?= (int)$kamp_id ?>;
 const KS_URL      = <?= json_encode(url('api/ks-live')) ?>;
 const CSRF        = <?= json_encode(csrf_generer()) ?>;
+const PUB_BASE    = <?= json_encode(rtrim(APP_URL, '/') . '/live?t=') ?>;
+const SB_BASE     = <?= json_encode(rtrim(APP_URL, '/') . '/tavle?t=') ?>;
 const PERIODE_ANT = <?= (int)$kamp['periode_ant'] ?>;
 const PERIODE_MIN = <?= (int)$kamp['periode_min'] ?>;
 const ER_AKTIV    = <?= $periode_aktiv ? 'true' : 'false' ?>;
@@ -983,6 +980,24 @@ function visQr(id, el) {
     const vis = panel.style.display === 'none';
     panel.style.display = vis ? 'block' : 'none';
     el.textContent = vis ? 'Skjul QR' : 'QR';
+}
+
+async function nyKampkode() {
+    if (!confirm('Generer ny kampkode? Gamle lenker og QR-koder slutter å virke.')) return;
+    const r = await ksPost({ handling: 'ny_kampkode' });
+    if (!r.ok) { alert('Feil: ' + (r.feil ?? 'ukjent')); return; }
+    const token = r.token;
+    document.getElementById('kamp-kode-vis').textContent = token;
+    const pubUrl = PUB_BASE + token;
+    const sbUrl  = SB_BASE  + token;
+    // Oppdater synlige URL-er og QR-koder
+    document.querySelectorAll('[data-url-pub]').forEach(el => el.textContent = pubUrl);
+    document.querySelectorAll('[data-url-sb]').forEach(el => el.textContent = sbUrl);
+    document.querySelectorAll('[data-qr-pub]').forEach(el => el.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(pubUrl));
+    document.querySelectorAll('[data-qr-sb]').forEach(el => el.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(sbUrl));
+    // Skjul åpne QR-paneler etter tokenbytte
+    document.getElementById('qr-pub').style.display = 'none';
+    document.getElementById('qr-sb').style.display = 'none';
 }
 
 // ─── Fullskjerm ──────────────────────────────────────────────

@@ -172,6 +172,12 @@ switch ($handling) {
         $pdo->prepare('DELETE FROM kampsekretariat_utvisninger WHERE id = ?')->execute([$utv_id]);
         ks_ok();
 
+    case 'ny_kampkode':
+        $ny_token = generer_kamptoken();
+        $pdo->prepare('UPDATE kampsekretariat_kamper SET deling_token = ? WHERE id = ? AND lag_id = ?')
+            ->execute([$ny_token, $kamp_id, $lag_id]);
+        ks_ok(['token' => $ny_token]);
+
     default:
         ks_feil('Ukjent handling.');
 }

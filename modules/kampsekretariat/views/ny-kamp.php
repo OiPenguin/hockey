@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $er_demo = !empty($_POST['er_demo']) ? 1 : 0;
 
     if (empty($feil)) {
-        $deling_token = bin2hex(random_bytes(8));
+        $deling_token = generer_kamptoken();
         $pdo->prepare(
             'INSERT INTO kampsekretariat_kamper (lag_id, motstander, hjemme, dato, starttid, periode_ant, periode_min, trening_id, er_demo, deling_token)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'

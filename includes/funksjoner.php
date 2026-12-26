@@ -721,6 +721,20 @@ function offentlig_treningstoken(int $trening_id): string {
     return substr(hash_hmac('sha256', 'rekker-publik:' . $trening_id, APP_SECRET), 0, 32);
 }
 
+// ─── Kamptoken (Kampsekretariat) ─────────────────────────────────────────────
+
+function generer_kamptoken(): string {
+    $a   = 'ACDEFGHJKLMNPQRTUVWXY3479';
+    $pdo = db();
+    do {
+        $token = '';
+        for ($i = 0; $i < 6; $i++) $token .= $a[random_int(0, 24)];
+        $sjekk = $pdo->prepare('SELECT 1 FROM kampsekretariat_kamper WHERE deling_token = ? LIMIT 1');
+        $sjekk->execute([$token]);
+    } while ($sjekk->fetch());
+    return $token;
+}
+
 // ─── Logo-URL ─────────────────────────────────────────────────────────────────
 
 function logo_url(): string {

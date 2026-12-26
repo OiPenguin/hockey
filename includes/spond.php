@@ -262,7 +262,7 @@ function spond_ukjente_tekst(array $ukjente): string
 
 function spond_krypter(string $klartekst): string
 {
-    $nokkel = substr(hash('sha256', APP_SECRET . 'spond'), 0, 32);
+    $nokkel = hash_hkdf('sha256', APP_SECRET, 32, 'spond-v2');
     $iv     = random_bytes(16);
     $krypt  = openssl_encrypt($klartekst, 'aes-256-cbc', $nokkel, OPENSSL_RAW_DATA, $iv);
     return base64_encode($iv) . ':' . base64_encode($krypt);
@@ -275,8 +275,11 @@ function spond_dekrypter(string $lagret): string
     $iv    = base64_decode($iv_b64);
     $krypt = base64_decode($krypt_b64);
     if (!$iv || !$krypt) return '';
-    $nokkel = substr(hash('sha256', APP_SECRET . 'spond'), 0, 32);
-    $klar   = openssl_decrypt($krypt, 'aes-256-cbc', $nokkel, OPENSSL_RAW_DATA, $iv);
+    // Prøv ny nøkkel (HKDF, full 256-bit)
+    $klar = openssl_decrypt($krypt, 'aes-256-cbc', hash_hkdf('sha256', APP_SECRET, 32, 'spond-v2'), OPENSSL_RAW_DATA, $iv);
+    if ($klar !== false) return $klar;
+    // Fallback: gammel nøkkel (hex-SHA256) for overgangskompatibilitet
+    $klar = openssl_decrypt($krypt, 'aes-256-cbc', substr(hash('sha256', APP_SECRET . 'spond'), 0, 32), OPENSSL_RAW_DATA, $iv);
     return $klar !== false ? $klar : '';
 }
 

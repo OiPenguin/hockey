@@ -9,6 +9,13 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.4 (26.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Sikkerhet: Spond-passord krypteres nå med full 256-bit HKDF-nøkkel i stedet for trunkert hex-SHA256</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.3 (26.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Sikkerhet: HTTP-sikkerhetsheadere lagt til (X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy)</li>

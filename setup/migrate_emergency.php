@@ -450,6 +450,27 @@ if ($db_versjon < 187) {
     echo "Migrering 1.8.7 ferdig.\n";
 }
 
+// --- Migrering 1.9.9 (versjon 199) ---
+if ($db_versjon < 199) {
+    $run('ks_keeper_kamper', "CREATE TABLE IF NOT EXISTS ks_keeper_kamper (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        kamp_id          INTEGER NOT NULL REFERENCES kampsekretariat_kamper(id) ON DELETE CASCADE,
+        spiller_id       INTEGER NOT NULL REFERENCES spillere(id) ON DELETE CASCADE,
+        lag              TEXT    NOT NULL DEFAULT 'hjemme',
+        tel_vinn_tap     INTEGER NOT NULL DEFAULT 1,
+        tel_baklengsmaal INTEGER NOT NULL DEFAULT 1,
+        opprettet        TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+        UNIQUE(kamp_id, lag)
+    )");
+    $run('idx_ks_keeper_kamp', "CREATE INDEX IF NOT EXISTS idx_ks_keeper_kamp ON ks_keeper_kamper (kamp_id)");
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '199')");
+    }
+    $db_versjon = 199;
+    echo "Migrering 1.9.9 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

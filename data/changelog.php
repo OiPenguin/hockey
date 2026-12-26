@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.2 (26.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: live-pub-side bruker nå JS-polling (10 sek) i stedet for meta-refresh — siden laster ikke på nytt</li>
+            <li>Kampsekretariat: global API-rute for resultavtavle og live-pub (uten lag-slug i URL)</li>
+            <li>Kampsekretariat: kampleiste viser kode og delingslenker per kamp</li>
+            <li>Kampsekretariat: slettet mål blokkeres nå om kamp er avsluttet</li>
+            <li>Admin-meny: sjeldent brukte lenker skjult bak «Mer»-toggle</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.1 (26.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kampsekretariat: korte delingslenker — hockey/live?t=KODE og hockey/tavle?t=KODE</li>

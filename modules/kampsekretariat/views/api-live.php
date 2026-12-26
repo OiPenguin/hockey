@@ -102,6 +102,7 @@ switch ($handling) {
         ks_ok();
 
     case 'maal_slett':
+        if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
         $maal_id = (int)($_POST['maal_id'] ?? 0);
         if (!$maal_id) ks_feil('Ugyldig mål-ID.');
         $m = $pdo->prepare('SELECT id FROM kampsekretariat_maal WHERE id = ? AND kamp_id = ?');

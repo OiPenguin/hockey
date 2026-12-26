@@ -125,6 +125,7 @@ return [
     'meny_seksjon_konto'        => 'Account',
     'meny_seksjon_system'       => 'System',
     'meny_seksjon_superadmin'   => 'Superadmin',
+    'meny_mer'                  => 'More',
 
     // Admin menu links
     'meny_aktiviteter'          => 'Activities',

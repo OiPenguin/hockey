@@ -87,7 +87,7 @@ try {
 $utv_hjemme = array_values(array_filter($utv_alle, fn($u) => $u['lag'] === 'hjemme'));
 $utv_borte  = array_values(array_filter($utv_alle, fn($u) => $u['lag'] === 'borte'));
 
-$api_url = url('api/ks-pub') . '?t=' . urlencode($token);
+$api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
 ?>
 <!DOCTYPE html>
 <html lang="nb">

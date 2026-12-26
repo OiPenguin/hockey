@@ -591,6 +591,16 @@ p + p { margin-top: var(--gap-m); }
 .admin-sidemeny a:hover { background: var(--gra-100); color: var(--svart); }
 .admin-sidemeny a.aktiv { background: var(--farge-primaer-lys); color: var(--farge-primaer); font-weight: 600; }
 
+.admin-sidemeny details > summary.admin-sidemeny__mer-toggle {
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+.admin-sidemeny details > summary.admin-sidemeny__mer-toggle::marker,
+.admin-sidemeny details > summary.admin-sidemeny__mer-toggle::-webkit-details-marker { display: none; }
+.admin-sidemeny details > summary.admin-sidemeny__mer-toggle::after { content: ' ▸'; font-size: 0.65rem; }
+.admin-sidemeny details[open] > summary.admin-sidemeny__mer-toggle::after { content: ' ▾'; }
+
 
 /* ─── Statistikk-kort ─────────────────────────────────────────────────── */
 

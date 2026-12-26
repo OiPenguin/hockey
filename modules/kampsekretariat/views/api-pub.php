@@ -25,9 +25,14 @@ if (!$kamp) {
 $kamp_id = (int)$kamp['id'];
 
 $maal_stmt = $pdo->prepare(
-    'SELECT m.*, s.visningsnavn, s.fornavn, s.etternavn
+    'SELECT m.*,
+            s.visningsnavn AS scorer_naam, s.fornavn AS scorer_fn, s.etternavn AS scorer_en,
+            a1.visningsnavn AS assist1_naam,
+            a2.visningsnavn AS assist2_naam
      FROM kampsekretariat_maal m
-     LEFT JOIN spillere s ON s.id = m.scorer_id
+     LEFT JOIN spillere s  ON s.id = m.scorer_id
+     LEFT JOIN spillere a1 ON a1.id = m.assist1_id
+     LEFT JOIN spillere a2 ON a2.id = m.assist2_id
      WHERE m.kamp_id = ?
      ORDER BY m.periode, m.tid_sek, m.id'
 );
@@ -76,7 +81,7 @@ catch (\Exception $e) { $alle_utvisninger = []; }
 $siste_maal = null;
 if ($alle_maal) {
     $m    = end($alle_maal);
-    $navn = trim(($m['visningsnavn'] ?: ($m['fornavn'] . ' ' . $m['etternavn'])));
+    $navn = trim(($m['scorer_naam'] ?: (($m['scorer_fn'] ?? '') . ' ' . ($m['scorer_en'] ?? ''))));
     $siste_maal = [
         'lag'     => $m['lag'],
         'scorer'  => $navn ?: null,
@@ -99,6 +104,14 @@ echo json_encode([
     'hjemme_navn'   => $hjemme_navn,
     'borte_navn'    => $borte_navn,
     'siste_maal'    => $siste_maal,
+    'maal'          => array_values(array_map(fn($m) => [
+        'lag'     => $m['lag'],
+        'periode' => (int)$m['periode'],
+        'tid_sek' => (int)$m['tid_sek'],
+        'scorer'  => $m['scorer_id'] ? (trim($m['scorer_naam'] ?: (($m['scorer_fn'] ?? '') . ' ' . ($m['scorer_en'] ?? ''))) ?: null) : null,
+        'assist1' => $m['assist1_id'] ? ($m['assist1_naam'] ?: null) : null,
+        'assist2' => $m['assist2_id'] ? ($m['assist2_naam'] ?: null) : null,
+    ], $alle_maal)),
     'utvisninger'   => array_values(array_map(fn($u) => [
         'id'           => (int)$u['id'],
         'lag'          => $u['lag'],

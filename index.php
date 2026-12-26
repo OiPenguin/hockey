@@ -58,8 +58,9 @@ if (!aktiv_lag()) {
         'api/rekker-cron' => __DIR__ . '/views/admin/api-rekker-cron-global.php',
         'api/backup-cron' => __DIR__ . '/views/admin/api-backup-cron-global.php',
         'admin/migrering' => __DIR__ . '/setup/migrering.php',
-        'live'            => __DIR__ . '/views/live-global.php',
-        'tavle'           => __DIR__ . '/views/tavle-global.php',
+        'live'                => __DIR__ . '/views/live-global.php',
+        'tavle'               => __DIR__ . '/views/tavle-global.php',
+        'api/ks-pub-global'   => __DIR__ . '/views/api-ks-pub-global.php',
     ];
     if (isset($_globale_ruter[$rute]) && file_exists($_globale_ruter[$rute])) {
         require $_globale_ruter[$rute];

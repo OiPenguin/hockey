@@ -79,7 +79,10 @@ require __DIR__ . '/../../../includes/header.php';
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($kamper as $k): ?>
+                        <?php foreach ($kamper as $k):
+                            $k_pub_url = rtrim(APP_URL, '/') . '/live?t=' . urlencode($k['deling_token'] ?? '');
+                            $k_sb_url  = rtrim(APP_URL, '/') . '/tavle?t=' . urlencode($k['deling_token'] ?? '');
+                        ?>
                         <tr>
                             <td>
                                 <?= h(dato_no($k['dato'])) ?><?= $k['starttid'] ? ' ' . substr($k['starttid'], 0, 5) : '' ?>
@@ -110,6 +113,13 @@ require __DIR__ . '/../../../includes/header.php';
                                 <span class="merke <?= $status_kl ?>"><?= h(t('ks_' . $k['status'])) ?></span>
                             </td>
                             <td style="white-space:nowrap">
+                                <?php if ($k['deling_token']): ?>
+                                <div style="font-size:0.7rem;color:#999;margin-bottom:0.3rem">
+                                    Kode: <strong><?= h($k['deling_token']) ?></strong>
+                                    &nbsp;<a href="<?= h($k_pub_url) ?>" target="_blank" title="Live-visning">Live ↗</a>
+                                    · <a href="<?= h($k_sb_url) ?>" target="_blank" title="Resultavtavle">Tavle ↗</a>
+                                </div>
+                                <?php endif; ?>
                                 <div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:nowrap">
                                 <?php if ($k['status'] !== 'avsluttet'): ?>
                                     <a href="<?= url('kampsekretariat/live') ?>?kamp_id=<?= $k['id'] ?>"

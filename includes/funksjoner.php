@@ -411,19 +411,29 @@ function admin_meny_lenker(): void {
     $seksjon('meny_seksjon_oppsett');
     $lenke('admin/steder',   'meny_steder');
     $lenke('admin/sesonger', 'meny_sesonger');
-    $lenke('admin/del',      'meny_del');
     $seksjon('meny_seksjon_konto');
     $lenke('min-profil', 'min_profil');
-    $seksjon('meny_seksjon_system');
-    $lenke('admin/import',           'meny_importer');
+    $lenke('admin/hjelp', 'meny_hjelp');
+
+    $mer_ruter = ['admin/del', 'admin/import', 'admin/brukere', 'admin/brukere/rediger'];
+    if (modul_aktiv('spond')) $mer_ruter[] = 'admin/spond';
+    $mer_aapen = in_array($aktiv, $mer_ruter);
+    echo '<details' . ($mer_aapen ? ' open' : '') . '>';
+    echo '<summary class="admin-sidemeny__seksjon admin-sidemeny__mer-toggle">' . h(t('meny_mer')) . '</summary>';
+    $lenke('admin/del',    'meny_del');
+    $lenke('admin/import', 'meny_importer');
     if (modul_aktiv('spond')) {
-        $lenke('admin/spond',        'meny_spond');
+        $lenke('admin/spond', 'meny_spond');
     }
-    $lenke('admin/brukere',          'meny_adminbrukere');
-    $lenke('admin/hjelp',            'meny_hjelp');
+    $lenke('admin/brukere', 'meny_adminbrukere');
+    echo '</details>';
+
     if (har_rolle(3)) {
-        $seksjon('meny_seksjon_superadmin');
-        $lenke('rekker/regler',          'meny_rekke_regler');
+        $sa_ruter = ['rekker/regler', 'admin/bruksstatistikk', 'admin/backup', 'admin/lag', 'admin/innstillinger', 'admin/logo', 'admin/moduler', 'admin/migrering'];
+        $sa_aapen = in_array($aktiv, $sa_ruter);
+        echo '<details' . ($sa_aapen ? ' open' : '') . '>';
+        echo '<summary class="admin-sidemeny__seksjon admin-sidemeny__mer-toggle">' . h(t('meny_seksjon_superadmin')) . '</summary>';
+        $lenke('rekker/regler',         'meny_rekke_regler');
         $lenke('admin/bruksstatistikk', 'meny_bruksstatistikk');
         $lenke('admin/backup',          'meny_backup');
         $lenke('admin/lag',             'meny_lag');
@@ -431,6 +441,7 @@ function admin_meny_lenker(): void {
         $lenke('admin/logo',            'meny_logo');
         $lenke('admin/moduler',         'meny_moduler');
         $lenke('admin/migrering',       'meny_migrering');
+        echo '</details>';
     }
 }
 

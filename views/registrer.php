@@ -12,9 +12,17 @@ if ($steg === 'epost' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
     $epost = strtolower(trim($_POST['epost'] ?? ''));
 
-    if (!filter_var($epost, FILTER_VALIDATE_EMAIL)) {
+    // Rate limiting: maks 5 registreringsforsøk per 15 min per IP
+    $rl_nokkel = 'reg_rl_' . md5($_SERVER['REMOTE_ADDR'] ?? '');
+    $rl        = $_SESSION[$rl_nokkel] ?? ['ant' => 0, 'siden' => time()];
+    if (time() - $rl['siden'] > 900) $rl = ['ant' => 0, 'siden' => time()];
+    if ($rl['ant'] >= 5) {
+        $feil[] = t('for_mange_forsok');
+    } elseif (!filter_var($epost, FILTER_VALIDATE_EMAIL)) {
         $feil[] = t('ugyldig_epost');
     } else {
+        $rl['ant']++;
+        $_SESSION[$rl_nokkel] = $rl;
         $stmt = db()->prepare(
             'SELECT s.id, s.fornavn, s.etternavn
              FROM spillere s

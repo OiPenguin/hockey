@@ -9,6 +9,14 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.19 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Offentlig rekker-side: spillernes nivå-tall (1–10) vises ikke lenger til vanlige spillere (kun admin)</li>
+            <li>Registrering: rate limiting (maks 5 forsøk per 15 min per IP)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.18 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Innloggingssiden: «Registrer deg» er nå fremhevet øverst, med forklaring til nye spillere</li>

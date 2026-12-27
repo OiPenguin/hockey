@@ -139,7 +139,7 @@ require __DIR__ . '/../../../includes/header.php';
                         $er_avlyst  = !empty($t['avlyst']);
                         $rediger_url = url('rekker/rediger') . '?trening_id=' . $t['id'];
                     ?>
-                    <tr<?= $er_avlyst ? ' class="rad-avlyst"' : '' ?>
+                    <tr<?= $er_avlyst ? ' class="rad-avlyst"' : '' ?>>
                         <td>
                             <strong<?= $er_avlyst ? ' style="text-decoration:line-through;color:var(--gra-500)"' : '' ?>><?= h(dato_no($t['dato'])) ?></strong><br>
                             <?php if ($er_avlyst): ?>

@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.23 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Rekker-editor: keeper velges nå fra nedtrekksliste (kun keepere i systemet) — dra-og-slipp var ikke fungerende</li>
+            <li>Rekker-editor: «Kopi til Spond»-blokken er fjernet — Spond-lenke postes automatisk ved lagring</li>
+            <li>Rekker: lagring gir nå tilbakemelding om Spond-kommentar ble postet eller feilet</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.22 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kampsekretariat «+ Ny kamp» er nå «+ Demo-kamp» — tydelig at kamp uten treningsøkt alltid er demo</li>

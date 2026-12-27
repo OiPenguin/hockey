@@ -562,23 +562,15 @@ require __DIR__ . '/../../../includes/header.php';
                 <div class="keeper-slot">
                     <?php $keeper = $lag['keeper'] ?? null; ?>
                     <div class="keeper-etikett">Keeper</div>
-                    <div class="posisjon-slot <?= $keeper ? 'har-spiller' : '' ?>"
-                         data-posisjon="keeper"
-                         data-inputnavn="lag<?= $lag['lag_id'] ?>_keeper"
-                         data-container="slot"
-                         style="min-width:120px">
-                        <?php if ($keeper): ?>
-                            <div class="spiller-brikke" draggable="true"
-                                 data-spiller-id="<?= $keeper['id'] ?>"
-                                 title="<?= h($keeper['fornavn'] . ' ' . $keeper['etternavn']) ?>">
-                                <span class="posisjon-slot__navn"><?= h($visningsnavn[$keeper['id']] ?? $keeper['fornavn']) ?></span>
-                            </div>
-                        <?php else: ?>
-                            <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>
-                        <?php endif; ?>
-                    </div>
-                    <input type="hidden" name="lag<?= $lag['lag_id'] ?>_keeper"
-                           value="<?= $keeper ? $keeper['id'] : '' ?>">
+                    <select name="lag<?= $lag['lag_id'] ?>_keeper" style="flex:1;min-width:0">
+                        <option value="">– Ingen keeper –</option>
+                        <?php foreach ($alle_spillere as $ks): ?>
+                            <?php if (($ks['posisjon1'] ?? '') !== 'keeper') continue; ?>
+                            <option value="<?= $ks['id'] ?>" <?= ($keeper && (int)$keeper['id'] === (int)$ks['id']) ? 'selected' : '' ?>>
+                                <?= h($visningsnavn[$ks['id']] ?? ($ks['fornavn'] . ' ' . $ks['etternavn'])) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
             </div>
             <?php endforeach; ?>
@@ -589,15 +581,8 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     </form>
 
-    <!-- Kopierbar tekstblokk -->
     <?php if ($kopi_tekst): ?>
-    <div class="kort" style="margin-top:2rem">
-        <div class="kort__tittel" style="display:flex;justify-content:space-between;align-items:center">
-            Kopi til Spond
-            <button class="knapp knapp--sekunder knapp--liten" data-kopier-knapp>📋 Kopier</button>
-        </div>
-        <pre id="rekke-tekst-output" style="white-space:pre-wrap;font-family:var(--font-mono);font-size:0.85rem;line-height:1.6;background:var(--gra-50);padding:1rem;border-radius:var(--radius-s);overflow-x:auto"><?= h($kopi_tekst) ?></pre>
-    </div>
+    <pre id="rekke-tekst-output" style="display:none"><?= h($kopi_tekst) ?></pre>
     <?php endif; ?>
 
     <?php resultat_boks($trening, $treningsresultat, 'rekker/rediger', true, $lag_a_navn, $lag_b_navn); ?>

@@ -161,6 +161,17 @@ foreach ($imp_stmt->fetchAll() as $r) {
     $importerte[$r['spond_event_id']] = $r;
 }
 
+// Auto-merk avlyste Spond-hendelser i DB
+if (!$feil && $alle) {
+    $upd_avlyst = $pdo->prepare('UPDATE treninger SET avlyst = ? WHERE lag_id = ? AND spond_event_id = ? AND avlyst != ?');
+    foreach ($alle as $h) {
+        $hid = $h['id'] ?? '';
+        if (!isset($importerte[$hid])) continue;
+        $er_avlyst = !empty($h['cancelled']) ? 1 : 0;
+        $upd_avlyst->execute([$er_avlyst, $lag_id, $hid, $er_avlyst]);
+    }
+}
+
 $sidetittel = 'Spond-aktiviteter';
 require __DIR__ . '/../../includes/header.php';
 ?>

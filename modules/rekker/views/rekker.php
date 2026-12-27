@@ -235,8 +235,9 @@ if (!empty($_GET['juster']) && $har_lagrede && !empty($deltakere)) {
 // Etter «Slett rekker»: tomt oppsett med alle i ventesonen, uten nytt automatisk forslag
 $vis_tom = !empty($_GET['tom']) && empty($lagrede_rekker);
 
-// Auto-sync fra Spond før første rekke-generering (kun når ingen rekker er lagret)
-if (!$har_lagrede && !$vis_tom && !empty($trening['spond_event_id']) && empty($_GET['juster']) && empty($_GET['regenerer'])) {
+// Auto-sync fra Spond ved hvert åpning av rekkeeditor (ikke ved POST, juster eller regenerer)
+$auto_sync_nye = 0;
+if (!$vis_tom && !empty($trening['spond_event_id']) && empty($_GET['juster']) && empty($_GET['regenerer']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     try {
         require_once __DIR__ . '/../../../includes/spond.php';
         $gruppe_id_as = innstilling('spond_gruppe_id', '');
@@ -246,6 +247,7 @@ if (!$har_lagrede && !$vis_tom && !empty($trening['spond_event_id']) && empty($_
             if ($h_as) {
                 $pameldte_as = spond_finn_pameldte($klient_as, $h_as, $gruppe_id_as, $lag_id);
                 if ($pameldte_as !== null) {
+                    $count_foer = count($deltakere);
                     $ins_as = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
                     foreach (array_keys($pameldte_as['spillere']) as $sid) {
                         $ins_as->execute([$trening_id, $sid]);
@@ -263,6 +265,7 @@ if (!$har_lagrede && !$vis_tom && !empty($trening['spond_event_id']) && empty($_
                     );
                     $d2->execute([$lag_id, $trening_id]);
                     $deltakere = $d2->fetchAll();
+                    $auto_sync_nye = count($deltakere) - $count_foer;
                 }
             }
         }
@@ -420,6 +423,14 @@ require __DIR__ . '/../../../includes/header.php';
             <?php endif; ?>
         </div>
     </div>
+
+    <!-- Auto-sync varsling -->
+    <?php if ($auto_sync_nye > 0): ?>
+    <div class="melding melding--advarsel" style="margin-bottom:1rem">
+        <strong><?= $auto_sync_nye ?> ny<?= $auto_sync_nye > 1 ? 'e' : '' ?> deltaker<?= $auto_sync_nye > 1 ? 'e' : '' ?> hentet fra Spond.</strong>
+        <?= $har_lagrede ? 'Klikk <strong>Juster</strong> for å plassere dem i rekkene.' : 'Rekker oppdateres automatisk.' ?>
+    </div>
+    <?php endif; ?>
 
     <!-- Status-banner -->
     <?php if (!empty($lagrede_rekker) && !empty($trening['spond_event_id'])): ?>

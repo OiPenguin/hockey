@@ -5,6 +5,16 @@ $kan_redigere = har_rolle(2);
 
 $pdo = db();
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'toggle_avlyst' && $kan_redigere) {
+    csrf_verifiser();
+    $toggle_id = (int)($_POST['trening_id'] ?? 0);
+    if ($toggle_id) {
+        $pdo->prepare('UPDATE treninger SET avlyst = CASE WHEN avlyst = 1 THEN 0 ELSE 1 END WHERE id = ? AND lag_id = ?')
+            ->execute([$toggle_id, aktiv_lag_id()]);
+    }
+    redirect('rekker');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['handling'] ?? '', ['slett_trening', 'slett_kamp']) && $kan_redigere) {
     csrf_verifiser();
     $slett_id = (int)($_POST['trening_id'] ?? 0);
@@ -22,7 +32,8 @@ $sql_felles =
     "SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse,
             COUNT(DISTINCT d.id) AS antall_deltakere,
             MAX(CASE WHEN r.id IS NOT NULL THEN 1 ELSE 0 END) AS har_rekker,
-            MAX(tr.lag_a_maal) AS lag_a_maal, MAX(tr.lag_b_maal) AS lag_b_maal
+            MAX(tr.lag_a_maal) AS lag_a_maal, MAX(tr.lag_b_maal) AS lag_b_maal,
+            COALESCE(t.avlyst, 0) AS avlyst
      FROM treninger t
      LEFT JOIN steder s ON s.id = t.sted_id
      LEFT JOIN deltakelse d ON d.trening_id = t.id
@@ -70,16 +81,15 @@ require __DIR__ . '/../../../includes/header.php';
         <div>
     <?php endif; ?>
     <div class="sidetopp">
-        <h1 class="sidetopp__tittel"><?= h(t('meny_seksjon_program')) ?></h1>
+        <h1 class="sidetopp__tittel"><?= h(t('meny_aktiviteter')) ?></h1>
         <div class="knapp-rad" style="margin-top:0">
             <?php if ($kan_redigere): ?>
-                <a href="<?= url('rekker/ny') ?>" class="knapp knapp--primaer"><?= h(t('ny_trening_btn')) ?></a>
-                <a href="<?= url('rekker/ny') ?>?type=kamp" class="knapp knapp--kamp"><?= h(t('ny_kamp_btn')) ?></a>
                 <a href="<?= url('rekker/sjekkinn') ?>" class="knapp knapp--sekunder"><?= h(t('meny_sjekkinn')) ?></a>
-            <?php endif; ?>
-            <a href="<?= url('rekker/statistikk') ?>" class="knapp knapp--sekunder"><?= h(t('meny_statistikk')) ?></a>
-            <?php if ($kan_redigere && modul_aktiv('kampsekretariat')): ?>
-                <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder"><?= h(t('meny_kampsekretariat')) ?></a>
+                <?php if (modul_aktiv('spond')): ?>
+                    <a href="<?= url('admin/spond-aktiviteter') ?>" class="knapp knapp--sekunder">Spond-aktiviteter</a>
+                <?php endif; ?>
+                <button type="button" id="skjul-avlyste-knapp" class="knapp knapp--sekunder" style="display:none"
+                        onclick="toggleAvlyste()">Skjul avlyste</button>
             <?php endif; ?>
         </div>
     </div>
@@ -126,14 +136,15 @@ require __DIR__ . '/../../../includes/header.php';
                         $n          = (int)$t['antall_deltakere'];
                         $har_rekker = (bool)$t['har_rekker'];
                         $er_kamp    = $t['type'] === 'kamp';
-                        $rediger_url = $er_kamp
-                            ? url('rekker/kamp-maal') . '?trening_id=' . $t['id']
-                            : url('rekker/rediger')   . '?trening_id=' . $t['id'];
+                        $er_avlyst  = !empty($t['avlyst']);
+                        $rediger_url = url('rekker/rediger') . '?trening_id=' . $t['id'];
                     ?>
-                    <tr>
+                    <tr<?= $er_avlyst ? ' class="rad-avlyst"' : '' ?>
                         <td>
-                            <strong><?= h(dato_no($t['dato'])) ?></strong><br>
-                            <?php if ($er_kamp): ?>
+                            <strong<?= $er_avlyst ? ' style="text-decoration:line-through;color:var(--gra-500)"' : '' ?>><?= h(dato_no($t['dato'])) ?></strong><br>
+                            <?php if ($er_avlyst): ?>
+                                <span class="merke merke--gra" style="font-size:0.7rem">Avlyst</span>
+                            <?php elseif ($er_kamp): ?>
                                 <span class="merke merke--aksent" style="font-size:0.7rem">Kamp</span>
                             <?php else: ?>
                                 <span class="merke merke--gra" style="font-size:0.7rem">Trening</span>
@@ -189,13 +200,23 @@ require __DIR__ . '/../../../includes/header.php';
                         <td style="white-space:nowrap">
                             <?php if ($kan_redigere): ?>
                                 <div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:nowrap">
+                                <?php if (!$er_avlyst): ?>
                                 <a href="<?= $rediger_url ?>" class="knapp knapp--primaer knapp--liten">
-                                    <?= $er_kamp ? h(t('maal_btn')) : ($har_rekker ? h(t('rekker_btn')) : h(t('sett_opp_rekker'))) ?>
+                                    <?= $har_rekker ? h(t('rekker_btn')) : h(t('sett_opp_rekker')) ?>
                                 </a>
-                                <?php if (!$er_kamp && modul_aktiv('kampsekretariat')): ?>
+                                <?php if (modul_aktiv('kampsekretariat')): ?>
                                 <a href="<?= url('kampsekretariat/ny') ?>?trening_id=<?= $t['id'] ?>"
                                    class="knapp knapp--sekunder knapp--liten" title="<?= h(t('meny_kampsekretariat')) ?>"><?= h(t('kampsekretariat_btn')) ?></a>
                                 <?php endif; ?>
+                                <?php endif; ?>
+                                <form method="POST" style="display:contents">
+                                    <?= csrf_felt() ?>
+                                    <input type="hidden" name="handling" value="toggle_avlyst">
+                                    <input type="hidden" name="trening_id" value="<?= $t['id'] ?>">
+                                    <button type="submit" class="knapp knapp--sekunder knapp--liten" title="<?= $er_avlyst ? 'Merk som aktiv' : 'Merk som avlyst' ?>">
+                                        <?= $er_avlyst ? '↩' : '✕' ?>
+                                    </button>
+                                </form>
                                 <form method="POST" style="display:contents">
                                     <?= csrf_felt() ?>
                                     <input type="hidden" name="handling" value="<?= $er_kamp ? 'slett_kamp' : 'slett_trening' ?>">
@@ -264,5 +285,21 @@ document.addEventListener('keydown', function(e) {
 document.querySelectorAll('.vis-deltakere-knapp').forEach(btn => {
     btn.addEventListener('click', () => visDeltakereModal(btn.dataset.id, btn.dataset.dato));
 });
+// Avlyste: vis/skjul knapp og toggle
+var _avlysteSkjult = false;
+(function() {
+    var avlysteRader = document.querySelectorAll('.rad-avlyst');
+    var knapp = document.getElementById('skjul-avlyste-knapp');
+    if (avlysteRader.length && knapp) {
+        knapp.style.display = '';
+        knapp.addEventListener('click', toggleAvlyste);
+    }
+})();
+function toggleAvlyste() {
+    _avlysteSkjult = !_avlysteSkjult;
+    document.querySelectorAll('.rad-avlyst').forEach(r => { r.style.display = _avlysteSkjult ? 'none' : ''; });
+    var knapp = document.getElementById('skjul-avlyste-knapp');
+    if (knapp) knapp.textContent = _avlysteSkjult ? 'Vis avlyste' : 'Skjul avlyste';
+}
 </script>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

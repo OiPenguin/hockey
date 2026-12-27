@@ -416,14 +416,15 @@ function admin_meny_lenker(): void {
     $lenke('min-profil', 'min_profil');
     $lenke('admin/hjelp', 'meny_hjelp');
 
-    $mer_ruter = ['admin/del', 'admin/import', 'admin/brukere', 'admin/brukere/rediger'];
-    if (modul_aktiv('spond')) $mer_ruter[] = 'admin/spond';
+    $mer_ruter = ['admin/del', 'admin/import', 'admin/brukere', 'admin/brukere/rediger', 'admin/spond-aktiviteter'];
+    if (modul_aktiv('spond')) { $mer_ruter[] = 'admin/spond'; $mer_ruter[] = 'admin/spond-aktiviteter'; }
     $mer_aapen = in_array($aktiv, $mer_ruter);
     echo '<details' . ($mer_aapen ? ' open' : '') . '>';
     echo '<summary class="admin-sidemeny__seksjon admin-sidemeny__mer-toggle">' . h(t('meny_mer')) . '</summary>';
     $lenke('admin/del',    'meny_del');
     $lenke('admin/import', 'meny_importer');
     if (modul_aktiv('spond')) {
+        $lenke('admin/spond-aktiviteter', 'meny_spond_aktiviteter');
         $lenke('admin/spond', 'meny_spond');
     }
     $lenke('admin/brukere', 'meny_adminbrukere');

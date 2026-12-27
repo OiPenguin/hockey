@@ -518,6 +518,12 @@ $migreringer = [
             try { $pdo->exec("ALTER TABLE treninger ADD COLUMN spond_slutt_message_id TEXT DEFAULT NULL"); } catch (\Exception $e) {}
         }
     ],
+    '1.9.26' => [
+        'Avlyste aktiviteter: avlyst-kolonne på treninger',
+        function(HockeyDb $pdo): void {
+            try { $pdo->exec("ALTER TABLE treninger ADD COLUMN avlyst INTEGER NOT NULL DEFAULT 0"); } catch (\Exception $e) {}
+        }
+    ],
 ];
 
 $pdo = db();

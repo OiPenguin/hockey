@@ -140,6 +140,7 @@ return [
     'meny_sesonger'             => 'Seasons',
     'meny_del'                  => 'Share with players',
     'meny_importer'             => 'Import players',
+    'meny_spond_aktiviteter'    => 'Spond activities',
     'meny_spond'                => 'Spond integration',
     'meny_adminbrukere'         => 'Admin users',
     'meny_hjelp'                => 'Help / about',

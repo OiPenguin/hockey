@@ -9,6 +9,21 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.26 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Aktivitetsliste: rekker-editor synkroniserer deltakere fra Spond ved hvert åpning (ikke bare første gang) — varsler om nye</li>
+            <li>Aktivitetsliste: «Skjul avlyste»-knapp skjuler avlyste Spond-aktiviteter (avlyst-kolonne i DB)</li>
+            <li>Aktivitetsliste: avlyste aktiviteter vises med gjennomstreking og «Avlyst»-merke</li>
+            <li>Aktivitetsliste: «✕»-knapp merker en aktivitet som avlyst (↩ for å angre)</li>
+            <li>Aktivitetsliste: kamprad viser nå «Rekker»/«Sett opp rekker» (ikke «Mål») og «Sekr.»-knapp</li>
+            <li>Aktivitetsliste: forenklet topplinje — fjernet knapper for Ny trening, Ny kamp, Statistikk, Kampsekretariat</li>
+            <li>Aktivitetsliste: «Spond-aktiviteter»-lenke lagt til i topplinje</li>
+            <li>Spond-aktiviteter: lenke lagt til i adminmenyen</li>
+            <li>Spond-aktiviteter: auto-markerer avlyste Spond-hendelser i DB ved besøk</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.25 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Rekker-editor: auto-synkroniserer deltakere fra Spond før første rekke-generering</li>

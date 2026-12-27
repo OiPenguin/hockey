@@ -138,16 +138,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ((int)$lp['id'] === $post_lag_id) { $lp_match = $lp; break; }
         }
         if ($lp_match) {
-            $dn = (int)($_POST['draktnummer'] ?? 0);
             db()->prepare(
-                'UPDATE lag_spillere SET posisjon1=?, posisjon2=?, posisjon3=?, draktnummer=?,
+                'UPDATE lag_spillere SET posisjon1=?, posisjon2=?, posisjon3=?,
                  foretrukket_medspiller1=?, foretrukket_medspiller2=?
                  WHERE spiller_id=? AND lag_id=?'
             )->execute([
                 $_POST['posisjon1'] ?? null ?: null,
                 $_POST['posisjon2'] ?? null ?: null,
                 $_POST['posisjon3'] ?? null ?: null,
-                $dn >= 1 && $dn <= 99 ? $dn : null,
                 (int)($_POST['medspiller1'] ?? 0) ?: null,
                 (int)($_POST['medspiller2'] ?? 0) ?: null,
                 $lp_match['spiller_id'], $post_lag_id,
@@ -395,16 +393,15 @@ require __DIR__ . '/../includes/header.php';
             <input type="hidden" name="lag_id" value="<?= (int)$lp['id'] ?>">
             <div class="kort__tittel"><?= h($lp['navn']) ?></div>
 
-            <!-- Draktnummer -->
+            <!-- Draktnummer (kun visning) -->
+            <?php if ((int)($lp['draktnummer'] ?? 0) > 0): ?>
             <div class="felt-rad" style="margin-bottom:var(--gap-m)">
-                <div class="felt" style="margin:0;max-width:120px">
-                    <label for="draktnummer-<?= $lp['id'] ?>"><?= h(t('draktnummer')) ?></label>
-                    <input type="number" id="draktnummer-<?= $lp['id'] ?>" name="draktnummer"
-                           min="1" max="99" placeholder="–"
-                           value="<?= (int)($lp['draktnummer'] ?? 0) ?: '' ?>"
-                           style="width:80px">
+                <div class="felt" style="margin:0">
+                    <div style="font-size:0.8rem;font-weight:600;color:var(--gra-600);margin-bottom:0.25rem"><?= h(t('draktnummer')) ?></div>
+                    <div style="font-size:1.1rem;font-weight:600">#<?= (int)$lp['draktnummer'] ?></div>
                 </div>
             </div>
+            <?php endif; ?>
 
             <!-- Foretrukket posisjon -->
             <div style="font-size:0.8rem;font-weight:600;color:var(--gra-600);margin-bottom:0.4rem"><?= h(t('foretrukket_posisjon')) ?></div>

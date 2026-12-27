@@ -44,7 +44,7 @@
     /* Typografi */
     --font-sans:     system-ui, -apple-system, 'Segoe UI', sans-serif;
     --font-mono:     'Cascadia Code', 'Fira Code', 'Consolas', monospace;
-    --tekst-grunnlag: 1rem;
+    --tekst-grunnlag: 0.9375rem;
     --linjehoeyde:   1.6;
 
     /* Avstand */

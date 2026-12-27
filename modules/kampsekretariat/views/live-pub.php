@@ -49,6 +49,15 @@ $server_tid_ms = (int)(microtime(true) * 1000);
 $start_tid_ms  = $periode_aktiv ? (int)(strtotime($periode_startet) * 1000) : 0;
 $forloept_sek  = $periode_aktiv ? max(0, (int)(($server_tid_ms - $start_tid_ms) / 1000)) : 0;
 
+// Elapsed time for penalty display (corrected for finished/paused games)
+if ($er_avsluttet) {
+    $forloept_sek_utv = 99999;
+} elseif (!$periode_aktiv && $periode_avsluttet && $periode_startet) {
+    $forloept_sek_utv = max(0, (int)(strtotime($periode_avsluttet) - strtotime($periode_startet)));
+} else {
+    $forloept_sek_utv = $forloept_sek;
+}
+
 $lag_navn      = innstilling('sitenavn', 'Hjemmelaget');
 $motstander    = $kamp['motstander'] ?: 'Intern';
 $hjemme_navn   = $kamp['hjemme'] ? $lag_navn : $motstander;
@@ -211,13 +220,13 @@ function utv_klokke_pub(array $u, int $forloept): string {
             <div class="pub-utv-kolonne">
                 <div style="font-size:0.72rem;color:#aaa;margin-bottom:0.2rem"><?= h($hjemme_navn) ?></div>
                 <div id="pub-utv-hjemme">
-                    <?php foreach ($utv_hjemme as $u): echo utv_klokke_pub($u, $forloept_sek); endforeach; ?>
+                    <?php foreach ($utv_hjemme as $u): echo utv_klokke_pub($u, $forloept_sek_utv); endforeach; ?>
                 </div>
             </div>
             <div class="pub-utv-kolonne pub-utv-kolonne--borte">
                 <div style="font-size:0.72rem;color:#aaa;margin-bottom:0.2rem;text-align:right"><?= h($borte_navn) ?></div>
                 <div id="pub-utv-borte">
-                    <?php foreach ($utv_borte as $u): echo utv_klokke_pub($u, $forloept_sek); endforeach; ?>
+                    <?php foreach ($utv_borte as $u): echo utv_klokke_pub($u, $forloept_sek_utv); endforeach; ?>
                 </div>
             </div>
         </div>
@@ -335,11 +344,12 @@ function renderUtvKlokke(u) {
                   : u.varighet_type === 'dobbel_3_9' ? '3+9'
                   : u.varighet_type === 'tilpasss' ? u.varighet_min + ' min'
                   : u.varighet_type + ' min';
+    const elapsed = erAvsluttet ? 99999 : forloeptSek;
     let tid, ferdig;
     if (u.varighet_type === 'match') {
         tid = 'Match'; ferdig = false;
     } else {
-        const rem = u.varighet_min * 60 - Math.max(0, forloeptSek - u.tid_sek);
+        const rem = u.varighet_min * 60 - Math.max(0, elapsed - u.tid_sek);
         ferdig = rem <= 0;
         tid = ferdig ? 'Inn' : fmt(Math.max(0, rem));
     }

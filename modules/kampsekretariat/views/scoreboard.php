@@ -63,16 +63,27 @@ if ($er_intern && $kamp['trening_id']) {
     }
 }
 
-// Siste mål tekst
-$siste_maal_txt = '';
-if ($alle_maal) {
-    $m    = end($alle_maal);
+// Full mållogg for scoreboard
+$maal_html = '';
+foreach ($alle_maal as $m) {
     $navn = trim($m['visningsnavn'] ?: ($m['fornavn'] . ' ' . $m['etternavn']));
     $min  = intdiv((int)$m['tid_sek'], 60);
     $sek  = (int)$m['tid_sek'] % 60;
     $tid  = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
-    $siste_maal_txt = 'Mål ' . ($m['lag'] === 'hjemme' ? 'hjemme' : 'borte') . '  P' . $m['periode'] . ' ' . $tid;
-    if ($navn) $siste_maal_txt .= ' — ' . $navn;
+    $klass = $m['lag'] === 'hjemme' ? 'sb-maal-rad--hjemme' : 'sb-maal-rad--borte';
+    $maal_html .= '<div class="sb-maal-rad ' . $klass . '">';
+    $maal_html .= h('P' . $m['periode'] . ' ' . $tid);
+    if ($navn) $maal_html .= ' · ' . h($navn);
+    $maal_html .= '</div>';
+}
+
+// Elapsed time for penalty display (corrected for finished/paused games)
+if ($er_avsluttet) {
+    $forloept_sek_utv = 99999;
+} elseif (!$periode_aktiv && $periode_avsluttet && $periode_startet) {
+    $forloept_sek_utv = max(0, (int)(strtotime($periode_avsluttet) - strtotime($periode_startet)));
+} else {
+    $forloept_sek_utv = $forloept_sek;
 }
 
 // Utvisninger for initial render
@@ -146,12 +157,26 @@ $api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
         letter-spacing: 0.04em;
         opacity: 0.85;
     }
-    .sb-siste {
-        font-size: clamp(0.9rem, 2.4vw, 1.3rem);
-        opacity: 0.65;
-        margin-top: 0.75rem;
-        letter-spacing: 0.03em;
+    .sb-maal {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.15rem;
+        margin-top: 0.6rem;
+        width: 100%;
+        max-width: 800px;
     }
+    .sb-maal-rad {
+        font-size: clamp(0.75rem, 1.8vw, 1rem);
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+        opacity: 0.7;
+    }
+    .sb-maal-rad--hjemme { color: #e98080; }
+    .sb-maal-rad--borte  { color: #aaa; }
     .sb-ctrl {
         position: fixed;
         bottom: 1rem;
@@ -240,11 +265,11 @@ $api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
             <?= h(t('ks_klar_til_start')) ?>
         <?php endif; ?>
     </div>
-    <div class="sb-siste" id="sb-siste"><?= h($siste_maal_txt) ?></div>
+    <div class="sb-maal" id="sb-maal"><?= $maal_html ?></div>
     <div class="sb-utv" id="sb-utv">
         <div class="sb-utv-lag" id="sb-utv-hjemme">
             <?php foreach ($utv_hjemme as $u):
-                $rem = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek - (int)$u['tid_sek']));
+                $rem = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek_utv - (int)$u['tid_sek']));
                 $ferdig = $rem !== null && $rem <= 0;
                 $tidTxt = $ferdig ? 'Inn' : ($rem === null ? '∞' : intdiv($rem, 60) . ':' . str_pad((string)($rem % 60), 2, '0', STR_PAD_LEFT));
             ?>
@@ -257,7 +282,7 @@ $api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
         </div>
         <div class="sb-utv-lag sb-utv-lag--borte" id="sb-utv-borte">
             <?php foreach ($utv_borte as $u):
-                $rem = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek - (int)$u['tid_sek']));
+                $rem = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek_utv - (int)$u['tid_sek']));
                 $ferdig = $rem !== null && $rem <= 0;
                 $tidTxt = $ferdig ? 'Inn' : ($rem === null ? '∞' : intdiv($rem, 60) . ':' . str_pad((string)($rem % 60), 2, '0', STR_PAD_LEFT));
             ?>
@@ -285,8 +310,6 @@ const SB_T = <?= json_encode([
     'klar_til_start' => t('ks_klar_til_start'),
     'pause'          => t('ks_pause'),
     'periode'        => t('ks_periode'),
-    'maal_hjemme'    => t('ks_maal_hjemme'),
-    'maal_borte'     => t('ks_maal_borte'),
     'ukjent'         => t('ks_ukjent_spiller'),
 ]) ?>;
 const SB_PERIODE_NR = <?= $periode_nr ?>;
@@ -299,6 +322,18 @@ let timerIv      = null;
 function fmt(sek) {
     const m = Math.floor(sek / 60), s = sek % 60;
     return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+function esc(s) {
+    return (s ?? '').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function renderMaalListe(maal) {
+    if (!maal || !maal.length) return '';
+    return maal.map(m => {
+        const klass = m.lag === 'hjemme' ? 'sb-maal-rad--hjemme' : 'sb-maal-rad--borte';
+        let txt = 'P' + m.periode + ' ' + fmt(m.tid_sek);
+        if (m.scorer) txt += ' · ' + esc(m.scorer);
+        return '<div class="sb-maal-rad ' + klass + '">' + txt + '</div>';
+    }).join('');
 }
 function visTid() {
     document.getElementById('sb-timer').textContent = fmt(forloeptSek);
@@ -349,12 +384,9 @@ async function poll() {
             document.getElementById('sb-periode').textContent = SB_T.klar_til_start;
         }
 
-        if (d.siste_maal) {
-            const m = d.siste_maal;
-            const tid = fmt(m.tid_sek);
-            let txt = (m.lag === 'hjemme' ? SB_T.maal_hjemme : SB_T.maal_borte) + '  P' + m.periode + ' ' + tid;
-            if (m.scorer) txt += ' — ' + m.scorer;
-            document.getElementById('sb-siste').textContent = txt;
+        if (d.maal !== undefined) {
+            const el = document.getElementById('sb-maal');
+            if (el) el.innerHTML = renderMaalListe(d.maal);
         }
 
         if (d.utvisninger) visPenalties(d.utvisninger, d.periode_nr, forloeptSek);
@@ -362,8 +394,9 @@ async function poll() {
 }
 
 function lagUtvRad(u, forloept, borte) {
+    const elapsed = erAvsluttet ? 99999 : forloept;
     const rem = u.varighet_type === 'match' ? null
-              : Math.max(0, u.varighet_min * 60 - Math.max(0, forloept - u.tid_sek));
+              : Math.max(0, u.varighet_min * 60 - Math.max(0, elapsed - u.tid_sek));
     const ferdig = rem !== null && rem <= 0;
     const tidTxt = ferdig ? 'Inn' : (rem === null ? '∞' : Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0'));
     const div = document.createElement('div');

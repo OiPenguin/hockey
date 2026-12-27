@@ -435,3 +435,55 @@ Modul under `modules/kampsekretariat/`:
 Dobbeltstraff 3+9 lagres som `dobbel_3_9` med varighet_min=12.
 
 **Lagnavn-logikk:** Bruk `aktiv_lag()['navn']` (ikke `innstilling('sitenavn')`) for lagnavn i kampsekretariat-visninger. `sitenavn` vises som diskret vannmerke. For intern treningskamp: rekker-tabellen gir lagnavnene.
+
+---
+
+## Gjensidig læring fra alle prosjekter (desember 2026)
+
+Gjennomgang av alle prosjekter (fact-s-tavle, sparing, strom, middag, brewlabel) avdekket mønstre og feilkilder som gjelder på tvers.
+
+### Bugmønstre å unngå (dokumentert fra hockey-sesjon desember 2026)
+
+**Rolledropdown:** Alle gyldige roller skal alltid eksistere som `<option>`-elementer. Mangler en rolle (f.eks. `value="1"` for Bruker), velger nettleseren første tilgjengelige alternativ og viser feil rolle for brukeren.
+
+**Modulknapper og krev_rolle:** Sjekk alltid `krev_rolle` på modulknapper som vises på landingssiden, ikke bare ved sideinnlasting i selve modulen. Rolle=1-brukere så Kampfunksjon-knapp de ikke hadde tilgang til — og fikk feilmelding.
+
+**JS `<select>`-filtrering med `hidden`:** Når du filtrerer alternativer med `option.hidden = true`, sjekk alltid om det valgte alternativet er skjult og nullstill valget:
+```javascript
+const valgt = sel.options[sel.selectedIndex];
+if (valgt && valgt.value && valgt.hidden) sel.value = '';
+```
+Ellers fortsetter den skjulte verdien å være valgt uten at brukeren ser det.
+
+### Slett bruker — riktig rekkefølge
+
+Alltid i denne rekkefølgen for å unngå fremmednøkkelfeil og etterlatte data:
+
+```php
+$pdo->prepare('UPDATE lag_spillere SET bruker_id = NULL WHERE bruker_id = ?')->execute([$id]);
+$pdo->prepare('DELETE FROM passord_tokens WHERE bruker_id = ?')->execute([$id]);
+$pdo->prepare('DELETE FROM innlogging_tokens WHERE bruker_id = ?')->execute([$id]);
+$pdo->prepare('DELETE FROM brukere WHERE id = ?')->execute([$id]);
+```
+
+Superadmin (`rolle >= 3`) kan aldri slettes — verken av seg selv eller andre superadmins. Sjekk dette alltid både i admin-panel og Min profil.
+
+### E-post til admin ved viktige hendelser
+
+Send alltid e-post til alle aktive admins ved:
+- Ny brukerregistrering (implementert v1.9.27, se `views/registrer.php`)
+- Bruker sletter egen konto (implementert v1.9.30, se `views/min-profil.php`)
+
+### Idempotente migrasjoner (fra fact-s-tavle)
+
+Alle `setup/migrering.php`-blokker skal alltid være idempotente: `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, og beskyttede `ALTER TABLE`-blokker (sjekk om kolonnen finnes via `PRAGMA table_info` eller tilsvarende). Hockey bruker dette allerede i `setup/install.sql` — hold det konsekvent i alle migreringer.
+
+### UI-mønstre bekreftet fra fact-s-tavle
+
+- **Lese- og redigeringsmodus skal ligne hverandre.** Skifte fra les til rediger skal ikke flytte elementer. Foretrekk inline-redigering over separate `/rediger`-sider der det er mulig.
+- **Sorterbare tabeller med live-søk** skal brukes for alle admin-lister som kan vokse over 20 rader.
+- **Tastaturnavigasjon:** Legg til korrekt `tabindex` på interaktive elementer i skjemaer og tabeller.
+
+### Visuell størrelse
+
+Standard `--tekst-grunnlag` er satt til `0.9375rem` (15px) etter tilbakemelding fra testbruker (27.12.2026). 16px (1rem) opplevdes som for stort på typiske PC-skjermer. Juster ikke dette uten at Lars eksplisitt ber om det.

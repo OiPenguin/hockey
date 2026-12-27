@@ -471,6 +471,26 @@ if ($db_versjon < 199) {
     echo "Migrering 1.9.9 ferdig.\n";
 }
 
+// --- Migrering 1.9.10 (versjon 1910) ---
+if ($db_versjon < 1910) {
+    if (!$kolonne_finnes('treninger', 'spond_start_message_id')) {
+        $run('treninger.spond_start_message_id', "ALTER TABLE treninger ADD COLUMN spond_start_message_id TEXT DEFAULT NULL");
+    } else {
+        $kjort[] = 'treninger.spond_start_message_id finnes allerede';
+    }
+    if (!$kolonne_finnes('treninger', 'spond_slutt_message_id')) {
+        $run('treninger.spond_slutt_message_id', "ALTER TABLE treninger ADD COLUMN spond_slutt_message_id TEXT DEFAULT NULL");
+    } else {
+        $kjort[] = 'treninger.spond_slutt_message_id finnes allerede';
+    }
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '1910')");
+    }
+    $db_versjon = 1910;
+    echo "Migrering 1.9.10 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

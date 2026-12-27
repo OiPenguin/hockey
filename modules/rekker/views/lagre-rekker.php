@@ -87,21 +87,27 @@ try {
     }
 } catch (Exception $_e) {}
 
-// Spond-kommentar 1: post rekker-lenke første gang rekker lagres på denne treningsøkten
+// Spond-kommentar: post/oppdater rekker-lenke hver gang rekker lagres (slett gammel + post ny)
 $spond_ok   = null; // null = ikke forsøkt, true = ok, false = feilet
 $spond_feil = '';
 try {
     $t = $pdo->prepare('SELECT * FROM treninger WHERE id = ?');
     $t->execute([$trening_id]);
     $trening = $t->fetch();
-    if ($trening && $trening['spond_event_id'] && !$trening['spond_rekker_message_id']) {
+    if ($trening && $trening['spond_event_id']) {
         require_once __DIR__ . '/../../../includes/spond.php';
         $klient = spond_klient_innlogget();
         if (!$klient) {
             $spond_ok   = false;
             $spond_feil = 'Spond-innlogging feilet. Sjekk innstillingene.';
-            error_log("Spond kommentar 1: innlogging feilet for trening {$trening_id}");
+            error_log("Spond kommentar rekker: innlogging feilet for trening {$trening_id}");
         } else {
+            // Slett gammel kommentar hvis den finnes (ignorer feil ved manuell sletting i Spond)
+            if ($trening['spond_rekker_message_id']) {
+                $klient->slettMelding($trening['spond_event_id'], $trening['spond_rekker_message_id']);
+                $pdo->prepare('UPDATE treninger SET spond_rekker_message_id = NULL WHERE id = ?')
+                    ->execute([$trening_id]);
+            }
             $rekker_url = rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '/rekker/vis?trening_id=' . $trening_id;
             $dato_no    = dato_no($trening['dato']);
             $k_stmt     = $pdo->prepare('SELECT deling_token FROM kampsekretariat_kamper WHERE trening_id = ? LIMIT 1');
@@ -123,14 +129,14 @@ try {
             } else {
                 $spond_ok   = false;
                 $spond_feil = $klient->sisteFeil ?: 'Ukjent feil';
-                error_log("Spond kommentar 1 feilet for trening {$trening_id}: {$spond_feil}");
+                error_log("Spond kommentar rekker feilet for trening {$trening_id}: {$spond_feil}");
             }
         }
     }
 } catch (Exception $_e) {
     $spond_ok   = false;
     $spond_feil = $_e->getMessage();
-    error_log("Spond kommentar 1 exception for trening {$trening_id}: {$spond_feil}");
+    error_log("Spond kommentar rekker exception for trening {$trening_id}: {$spond_feil}");
 }
 
 if ($spond_ok === true) {

@@ -235,6 +235,40 @@ if (!empty($_GET['juster']) && $har_lagrede && !empty($deltakere)) {
 // Etter «Slett rekker»: tomt oppsett med alle i ventesonen, uten nytt automatisk forslag
 $vis_tom = !empty($_GET['tom']) && empty($lagrede_rekker);
 
+// Auto-sync fra Spond før første rekke-generering (kun når ingen rekker er lagret)
+if (!$har_lagrede && !$vis_tom && !empty($trening['spond_event_id']) && empty($_GET['juster']) && empty($_GET['regenerer'])) {
+    try {
+        require_once __DIR__ . '/../../../includes/spond.php';
+        $gruppe_id_as = innstilling('spond_gruppe_id', '');
+        $klient_as    = $gruppe_id_as ? spond_klient_innlogget() : null;
+        if ($klient_as) {
+            $h_as = $klient_as->hentHendelse($trening['spond_event_id']);
+            if ($h_as) {
+                $pameldte_as = spond_finn_pameldte($klient_as, $h_as, $gruppe_id_as, $lag_id);
+                if ($pameldte_as !== null) {
+                    $ins_as = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
+                    foreach (array_keys($pameldte_as['spillere']) as $sid) {
+                        $ins_as->execute([$trening_id, $sid]);
+                    }
+                    // Hent deltakere på nytt etter sync
+                    $d2 = $pdo->prepare(
+                        'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn,
+                                ls.nivaa, ls.posisjon1, ls.posisjon2, ls.posisjon3,
+                                ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
+                         FROM spillere s
+                         JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
+                         JOIN deltakelse d ON d.spiller_id = s.id AND d.trening_id = ?
+                         WHERE s.aktiv = 1 AND ls.aktiv = 1
+                         ORDER BY s.etternavn, s.fornavn'
+                    );
+                    $d2->execute([$lag_id, $trening_id]);
+                    $deltakere = $d2->fetchAll();
+                }
+            }
+        }
+    } catch (Exception $_e) {}
+}
+
 $alle_sp_indeks = array_column($alle_spillere, null, 'id');
 $alle_sp_indeks += array_column($deltakere, null, 'id');
 
@@ -387,18 +421,15 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     </div>
 
-    <!-- Lagret/ikke-lagret banner -->
-    <?php if (!empty($lagrede_rekker)): ?>
-    <div class="melding melding--ok" style="margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
-        <span>Rekker er lagret.</span>
-        <?php if (!empty($trening['spond_event_id'])): ?>
+    <!-- Status-banner -->
+    <?php if (!empty($lagrede_rekker) && !empty($trening['spond_event_id'])): ?>
+    <div style="margin-bottom:1rem;display:flex;justify-content:flex-end">
         <form method="POST" action="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" style="margin:0">
             <?= csrf_felt() ?>
             <input type="hidden" name="handling" value="spond_sync">
             <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
             <button type="submit" class="knapp knapp--sekunder knapp--liten">↻ Synkroniser deltakere fra Spond</button>
         </form>
-        <?php endif; ?>
     </div>
     <?php elseif (!empty($deltakere)): ?>
     <div class="melding melding--advarsel" style="margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">

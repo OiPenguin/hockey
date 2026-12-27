@@ -38,7 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$dato) $feil[] = 'Dato er påkrevd.';
 
-    $er_demo = !empty($_POST['er_demo']) ? 1 : 0;
+    // Kamp uten treningsøkt er alltid demo — ellers kan data ikke kobles til riktig trening
+    $er_demo = (!$post_trening_id) ? 1 : (!empty($_POST['er_demo']) ? 1 : 0);
 
     if (empty($feil)) {
         $deling_token = generer_kamptoken();
@@ -168,12 +169,19 @@ require __DIR__ . '/../../../includes/header.php';
                     </div>
                 </div>
 
+                <?php if ($trening_id || !empty($_POST['trening_id'])): ?>
                 <div class="felt felt--rad">
                     <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer">
                         <input type="checkbox" name="er_demo" value="1" <?= !empty($_POST['er_demo']) ? 'checked' : '' ?>>
                         Demokamp <span class="hint">(kan nullstilles og kjøres på nytt)</span>
                     </label>
                 </div>
+                <?php else: ?>
+                <div class="melding melding--advarsel" style="margin-bottom:1rem">
+                    Kamp uten treningsøkt blir automatisk merket som <strong>demo</strong>. For å logge en ekte kamp, bruk «Sekr.»-knappen på aktivitetslisten eller «Kampsekretariat»-knappen i rekker-editoren.
+                </div>
+                <input type="hidden" name="er_demo" value="1">
+                <?php endif; ?>
 
                 <div class="knapp-rad">
                     <button type="submit" class="knapp knapp--primaer">Opprett og start</button>

@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.22 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat «+ Ny kamp» er nå «+ Demo-kamp» — tydelig at kamp uten treningsøkt alltid er demo</li>
+            <li>Ny kamp uten treningskobling: viser advarsel og tvinger er_demo=1 på serversiden</li>
+            <li>Ny kamp: trening-selector for kobling selv når man starter fra KS-menyen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.21 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Rekker-editor: spillernes nivå-tall er skjult (vises ikke lenger for noen)</li>

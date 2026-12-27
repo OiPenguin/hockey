@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.24 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond-kommentarer: fiks endepunkt fra /messages til /comments (API-endring)</li>
+            <li>Scoreboard: mål vises nå i to kolonner (hjemme venstre, borte høyre) i kronologisk rekkefølge</li>
+            <li>Demo-kamp-advarsel: lenke til aktivitetslisten lagt til</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.23 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Rekker-editor: keeper velges nå fra nedtrekksliste (kun keepere i systemet) — dra-og-slipp var ikke fungerende</li>

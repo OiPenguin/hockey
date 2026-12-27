@@ -67,18 +67,19 @@ if ($er_intern) {
     }
 }
 
-// Full mållogg for scoreboard
+// Full mållogg for scoreboard – to kolonner (hjemme venstre, borte høyre)
 $maal_html = '';
 foreach ($alle_maal as $m) {
     $navn = trim($m['visningsnavn'] ?: ($m['fornavn'] . ' ' . $m['etternavn']));
     $min  = intdiv((int)$m['tid_sek'], 60);
     $sek  = (int)$m['tid_sek'] % 60;
     $tid  = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
-    $klass = $m['lag'] === 'hjemme' ? 'sb-maal-rad--hjemme' : 'sb-maal-rad--borte';
-    $maal_html .= '<div class="sb-maal-rad ' . $klass . '">';
-    $maal_html .= h('P' . $m['periode'] . ' ' . $tid);
-    if ($navn) $maal_html .= ' · ' . h($navn);
-    $maal_html .= '</div>';
+    $info = h('P' . $m['periode'] . ' ' . $tid) . ($navn ? ' · ' . h($navn) : '');
+    if ($m['lag'] === 'hjemme') {
+        $maal_html .= '<div class="sb-maal-rad sb-maal-rad--hjemme">' . $info . '</div><div></div>';
+    } else {
+        $maal_html .= '<div></div><div class="sb-maal-rad sb-maal-rad--borte">' . $info . '</div>';
+    }
 }
 
 // Elapsed time for penalty display (corrected for finished/paused games)
@@ -162,10 +163,9 @@ $api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
         opacity: 0.85;
     }
     .sb-maal {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.15rem;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.15rem 1rem;
         margin-top: 0.6rem;
         width: 100%;
         max-width: 800px;
@@ -176,11 +176,10 @@ $api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        max-width: 100%;
         opacity: 0.7;
     }
-    .sb-maal-rad--hjemme { color: #e98080; }
-    .sb-maal-rad--borte  { color: #aaa; }
+    .sb-maal-rad--hjemme { color: #e98080; text-align: left; }
+    .sb-maal-rad--borte  { color: #aaa; text-align: right; }
     .sb-ctrl {
         position: fixed;
         bottom: 1rem;
@@ -333,10 +332,12 @@ function esc(s) {
 function renderMaalListe(maal) {
     if (!maal || !maal.length) return '';
     return maal.map(m => {
-        const klass = m.lag === 'hjemme' ? 'sb-maal-rad--hjemme' : 'sb-maal-rad--borte';
+        const isHjemme = m.lag === 'hjemme';
+        const klass = isHjemme ? 'sb-maal-rad--hjemme' : 'sb-maal-rad--borte';
         let txt = 'P' + m.periode + ' ' + fmt(m.tid_sek);
         if (m.scorer) txt += ' · ' + esc(m.scorer);
-        return '<div class="sb-maal-rad ' + klass + '">' + txt + '</div>';
+        const rad = '<div class="sb-maal-rad ' + klass + '">' + txt + '</div>';
+        return isHjemme ? rad + '<div></div>' : '<div></div>' + rad;
     }).join('');
 }
 function visTid() {

@@ -178,7 +178,9 @@ require __DIR__ . '/../../../includes/header.php';
                 </div>
                 <?php else: ?>
                 <div class="melding melding--advarsel" style="margin-bottom:1rem">
-                    Kamp uten treningsøkt blir automatisk merket som <strong>demo</strong>. For å logge en ekte kamp, bruk «Sekr.»-knappen på aktivitetslisten eller «Kampsekretariat»-knappen i rekker-editoren.
+                    Kamp uten treningsøkt blir automatisk merket som <strong>demo</strong>. For å logge en ekte kamp eller trening, gå til
+                    <a href="<?= url('rekker') ?>" style="color:inherit;font-weight:600">aktivitetslisten</a>
+                    og bruk «Sekr.»-knappen på riktig økt.
                 </div>
                 <input type="hidden" name="er_demo" value="1">
                 <?php endif; ?>

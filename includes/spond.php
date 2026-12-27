@@ -156,17 +156,17 @@ class SpondKlient
         return $svar;
     }
 
-    /** Poster en melding på en Spond-hendelse. Returnerer meldings-ID ved suksess. */
+    /** Poster en kommentar på en Spond-hendelse. Returnerer kommentar-ID ved suksess. */
     public function postMelding(string $hendelsesId, string $tekst): ?string
     {
-        $svar = $this->kall('POST', "sponds/{$hendelsesId}/messages", ['text' => $tekst]);
+        $svar = $this->kall('POST', "sponds/{$hendelsesId}/comments", ['text' => $tekst]);
         return $svar['id'] ?? null;
     }
 
-    /** Sletter en melding på en Spond-hendelse. */
+    /** Sletter en kommentar på en Spond-hendelse. */
     public function slettMelding(string $hendelsesId, string $meldingsId): bool
     {
-        $this->kall('DELETE', "sponds/{$hendelsesId}/messages/{$meldingsId}");
+        $this->kall('DELETE', "sponds/{$hendelsesId}/comments/{$meldingsId}");
         return $this->sisteHttpKode >= 200 && $this->sisteHttpKode < 300;
     }
 

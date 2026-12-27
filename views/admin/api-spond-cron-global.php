@@ -116,7 +116,7 @@ foreach ($lag_liste as $lag_rad) {
          WHERE lag_id = ? AND spond_event_id IS NOT NULL AND dato >= ? AND dato <= ?
          ORDER BY dato ASC'
     );
-    $sync_stmt->execute([$lag_id, date('Y-m-d'), date('Y-m-d', strtotime('+7 days'))]);
+    $sync_stmt->execute([$lag_id, date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))]);
     foreach ($sync_stmt->fetchAll() as $tr) {
         $full = $klient->hentHendelse($tr['spond_event_id']);
         if (!$full) continue;

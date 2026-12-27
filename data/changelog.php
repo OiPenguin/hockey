@@ -9,6 +9,18 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.21 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Rekker-editor: spillernes nivå-tall er skjult (vises ikke lenger for noen)</li>
+            <li>Spond-cron: synkroniserer nå deltakere for treninger de neste 30 dagene (var 7 dager)</li>
+            <li>Spond-cron per lag: synkroniserer nå også deltakere (manglet tidligere)</li>
+            <li>Scoreboard / Live / API: intern kamp viser lagnavnene fra innstillinger (f.eks. «Rød»/«Svart»)</li>
+            <li>Live-visning: bruker nå lagets navn fra lagregisteret, ikke sitenavn</li>
+            <li>Ny kamp: kan kobles til treningsøkt direkte fra kampsekretariat-menyen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.20 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond-aktiviteter: «Gjør til kamp» / «Gjør til trening» — endre type på allerede importerte aktiviteter</li>

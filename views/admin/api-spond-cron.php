@@ -102,8 +102,39 @@ foreach ($hendelser as $h) {
     }
 }
 
+// Synkroniser deltakerlister for kommende treninger (neste 30 dager)
+$synkronisert = 0;
+$sync_stmt = $pdo->prepare(
+    'SELECT id, spond_event_id FROM treninger
+     WHERE lag_id = ? AND spond_event_id IS NOT NULL AND dato >= ? AND dato <= ?
+     ORDER BY dato ASC'
+);
+$sync_stmt->execute([$lag_id, date('Y-m-d'), date('Y-m-d', strtotime('+30 days'))]);
+foreach ($sync_stmt->fetchAll() as $tr) {
+    $full = $klient->hentHendelse($tr['spond_event_id']);
+    if (!$full) continue;
+    $pameldte = spond_finn_pameldte($klient, $full, $gruppe_id, $lag_id);
+    if ($pameldte === null) continue;
+    $pameldte_ids = array_map('intval', array_keys($pameldte['spillere']));
+    $gjeld = $pdo->prepare('SELECT spiller_id FROM deltakelse WHERE trening_id = ?');
+    $gjeld->execute([$tr['id']]);
+    $gjeld_ids = array_map('intval', array_column($gjeld->fetchAll(), 'spiller_id'));
+    $ins = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
+    foreach ($pameldte_ids as $sid) {
+        $ins->execute([$tr['id'], $sid]);
+        if ($ins->rowCount() > 0) $synkronisert++;
+    }
+    $fjern = array_values(array_diff($gjeld_ids, $pameldte_ids));
+    if ($fjern) {
+        $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ? AND spiller_id IN (' . implode(',', array_fill(0, count($fjern), '?')) . ')')
+            ->execute(array_merge([$tr['id']], $fjern));
+        $synkronisert += count($fjern);
+    }
+}
+
 echo json_encode([
-    'importert' => $importert,
-    'feil'      => $feil_liste ?: null,
-    'tidspunkt' => date('Y-m-d H:i:s'),
+    'importert'    => $importert,
+    'synkronisert' => $synkronisert,
+    'feil'         => $feil_liste ?: null,
+    'tidspunkt'    => date('Y-m-d H:i:s'),
 ]);

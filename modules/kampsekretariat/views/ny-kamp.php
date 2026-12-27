@@ -84,6 +84,35 @@ require __DIR__ . '/../../../includes/header.php';
                 <?= csrf_felt() ?>
                 <?php if ($trening_id): ?>
                     <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+                <?php else: ?>
+                <?php
+                    $komm_stmt = $pdo->prepare(
+                        'SELECT t.id, t.dato, t.starttid, s.navn AS sted
+                         FROM treninger t
+                         LEFT JOIN steder s ON s.id = t.sted_id
+                         LEFT JOIN kampsekretariat_kamper kk ON kk.trening_id = t.id AND kk.lag_id = t.lag_id
+                         WHERE t.lag_id = ? AND t.dato >= ? AND kk.id IS NULL
+                         ORDER BY t.dato, t.starttid LIMIT 20'
+                    );
+                    $komm_stmt->execute([$lag_id, date('Y-m-d')]);
+                    $kommende_treninger = $komm_stmt->fetchAll();
+                ?>
+                <?php if ($kommende_treninger): ?>
+                <div class="felt">
+                    <label for="trening_id">Koble til treningsøkt (valgfritt)</label>
+                    <select id="trening_id" name="trening_id">
+                        <option value="">– Ikke koblet til treningsøkt –</option>
+                        <?php foreach ($kommende_treninger as $tr): ?>
+                            <option value="<?= $tr['id'] ?>">
+                                <?= h(dato_no($tr['dato'])) ?>
+                                <?= $tr['starttid'] ? ' kl. ' . h(substr($tr['starttid'], 0, 5)) : '' ?>
+                                <?= $tr['sted'] ? ' – ' . h($tr['sted']) : '' ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="hint">Kobler kampen til Spond-aktiviteten, slik at automatiske meldinger fungerer</div>
+                </div>
+                <?php endif; ?>
                 <?php endif; ?>
 
                 <div class="felt">

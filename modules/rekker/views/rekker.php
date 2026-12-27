@@ -485,9 +485,8 @@ require __DIR__ . '/../../../includes/header.php';
                 <?php foreach ($result['ventesone'] as $s): ?>
                     <div class="spiller-brikke" draggable="true"
                          data-spiller-id="<?= $s['id'] ?>"
-                         title="<?= h($s['fornavn'] . ' ' . $s['etternavn']) ?> | <?= h($s['posisjon1'] ?? '?') ?> | Nivå <?= $s['nivaa'] ?>">
+                         title="<?= h($s['fornavn'] . ' ' . $s['etternavn']) ?> | <?= h($s['posisjon1'] ?? '?') ?>">
                         <?= h($visningsnavn[$s['id']] ?? $s['fornavn']) ?>
-                        <span class="spiller-brikke__nivaa"><?= $s['nivaa'] ?></span>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -521,9 +520,8 @@ require __DIR__ . '/../../../includes/header.php';
                             <?php if ($spiller): ?>
                                 <div class="spiller-brikke" draggable="true"
                                      data-spiller-id="<?= $spiller['id'] ?>"
-                                     title="<?= h($spiller['fornavn'] . ' ' . $spiller['etternavn']) ?> | Nivå <?= $spiller['nivaa'] ?>">
+                                     title="<?= h($spiller['fornavn'] . ' ' . $spiller['etternavn']) ?>">
                                     <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
-                                    <span class="spiller-brikke__nivaa"><?= $spiller['nivaa'] ?></span>
                                 </div>
                             <?php else: ?>
                                 <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>
@@ -546,9 +544,8 @@ require __DIR__ . '/../../../includes/header.php';
                             <?php if ($spiller): ?>
                                 <div class="spiller-brikke" draggable="true"
                                      data-spiller-id="<?= $spiller['id'] ?>"
-                                     title="<?= h($spiller['fornavn'] . ' ' . $spiller['etternavn']) ?> | Nivå <?= $spiller['nivaa'] ?>">
+                                     title="<?= h($spiller['fornavn'] . ' ' . $spiller['etternavn']) ?>">
                                     <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
-                                    <span class="spiller-brikke__nivaa"><?= $spiller['nivaa'] ?></span>
                                 </div>
                             <?php else: ?>
                                 <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>
@@ -575,7 +572,6 @@ require __DIR__ . '/../../../includes/header.php';
                                  data-spiller-id="<?= $keeper['id'] ?>"
                                  title="<?= h($keeper['fornavn'] . ' ' . $keeper['etternavn']) ?>">
                                 <span class="posisjon-slot__navn"><?= h($visningsnavn[$keeper['id']] ?? $keeper['fornavn']) ?></span>
-                                <span class="spiller-brikke__nivaa"><?= $keeper['nivaa'] ?></span>
                             </div>
                         <?php else: ?>
                             <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>

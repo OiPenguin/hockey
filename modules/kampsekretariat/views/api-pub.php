@@ -59,12 +59,16 @@ $hjemme_navn = $kamp['hjemme'] ? $lag_navn : $motstander;
 $borte_navn  = $kamp['hjemme'] ? $motstander : $lag_navn;
 
 $er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
-if ($er_intern && $kamp['trening_id']) {
-    $rr = $pdo->prepare('SELECT lag_id, lag_navn FROM rekker WHERE trening_id = ? AND lag_navn IS NOT NULL AND lag_navn != "" GROUP BY lag_id');
-    $rr->execute([$kamp['trening_id']]);
-    foreach ($rr->fetchAll() as $r) {
-        if ((int)$r['lag_id'] === 1) $hjemme_navn = $r['lag_navn'];
-        if ((int)$r['lag_id'] === 2) $borte_navn  = $r['lag_navn'];
+if ($er_intern) {
+    $hjemme_navn = innstilling('lag_a_navn', 'Lag A');
+    $borte_navn  = innstilling('lag_b_navn', 'Lag B');
+    if ($kamp['trening_id']) {
+        $rr = $pdo->prepare('SELECT lag_id, lag_navn FROM rekker WHERE trening_id = ? AND lag_navn IS NOT NULL AND lag_navn != "" GROUP BY lag_id');
+        $rr->execute([$kamp['trening_id']]);
+        foreach ($rr->fetchAll() as $r) {
+            if ((int)$r['lag_id'] === 1) $hjemme_navn = $r['lag_navn'];
+            if ((int)$r['lag_id'] === 2) $borte_navn  = $r['lag_navn'];
+        }
     }
 }
 

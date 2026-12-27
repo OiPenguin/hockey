@@ -19,6 +19,25 @@ $feil = [];
 $invitasjon_lenke = '';
 $epost_sendt = null;
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'slett' && !$er_ny) {
+    csrf_verifiser();
+    if ($id === $innlogget_id) {
+        flash_sett('feil', 'Du kan ikke slette din egen konto.');
+        redirect('admin/brukere/rediger?id=' . $id);
+    }
+    if ((int)($bruker['rolle'] ?? 0) >= 3) {
+        flash_sett('feil', 'Superadmin-kontoer kan ikke slettes.');
+        redirect('admin/brukere/rediger?id=' . $id);
+    }
+    // Fjern koblet spillerprofil (ikke slett spilleren, bare løsne koblingen)
+    $pdo->prepare('UPDATE lag_spillere SET bruker_id = NULL WHERE bruker_id = ?')->execute([$id]);
+    $pdo->prepare("DELETE FROM passord_tokens WHERE bruker_id = ?")->execute([$id]);
+    $pdo->prepare("DELETE FROM innlogging_tokens WHERE bruker_id = ?")->execute([$id]);
+    $pdo->prepare('DELETE FROM brukere WHERE id = ?')->execute([$id]);
+    flash_sett('ok', 'Brukeren er slettet.');
+    redirect('admin/brukere');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
 
@@ -44,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $navn       = trim($_POST['navn']  ?? '');
     $epost      = strtolower(trim($_POST['epost'] ?? ''));
-    $rolle      = max(2, min(3, (int)($_POST['rolle'] ?? 2)));
+    $rolle      = max(1, min(3, (int)($_POST['rolle'] ?? 1)));
     $aktiv      = isset($_POST['aktiv']) ? 1 : 0;
     $passord    = $_POST['passord'] ?? '';
     $bruker_lag_id = (int)($_POST['lag_id'] ?? 0) ?: null;
@@ -59,6 +78,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dup_stmt->execute([$epost, $id]);
     if ($dup_stmt->fetch()) $feil[] = 'En bruker med denne e-postadressen finnes allerede.';
 
+    // Superadmin kan ikke degradere seg selv under superadmin
+    if (!$er_ny && $id === $innlogget_id && $rolle < 3) {
+        $feil[] = 'Du kan ikke endre din egen rolle.';
+    }
     // Superadmin kan ikke deaktivere seg selv
     if (!$er_ny && $id === $innlogget_id && !$aktiv) {
         $feil[] = 'Du kan ikke deaktivere din egen konto.';
@@ -147,8 +170,9 @@ require __DIR__ . '/../../includes/header.php';
                 <div class="felt">
                     <label for="rolle">Rolle</label>
                     <select id="rolle" name="rolle">
-                        <option value="2" <?= (int)($_POST['rolle'] ?? $bruker['rolle'] ?? 2) === 2 ? 'selected' : '' ?>>Admin</option>
-                        <option value="3" <?= (int)($_POST['rolle'] ?? $bruker['rolle'] ?? 2) === 3 ? 'selected' : '' ?>>Superadmin</option>
+                        <option value="1" <?= (int)($_POST['rolle'] ?? $bruker['rolle'] ?? 1) === 1 ? 'selected' : '' ?>>Bruker</option>
+                        <option value="2" <?= (int)($_POST['rolle'] ?? $bruker['rolle'] ?? 1) === 2 ? 'selected' : '' ?>>Admin</option>
+                        <option value="3" <?= (int)($_POST['rolle'] ?? $bruker['rolle'] ?? 1) === 3 ? 'selected' : '' ?>>Superadmin</option>
                     </select>
                 </div>
                 <?php $alle_lag = $pdo->query('SELECT id, navn FROM lag WHERE aktiv = 1 ORDER BY navn')->fetchAll(); ?>
@@ -220,6 +244,20 @@ require __DIR__ . '/../../includes/header.php';
                 <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $koblet_spiller['id'] ?>" class="knapp knapp--sekunder">
                     Rediger spillerprofil for <?= h($koblet_spiller['fornavn'] . ' ' . $koblet_spiller['etternavn']) ?> →
                 </a>
+            </div>
+            <?php endif; ?>
+
+            <?php if (!$er_ny && $id !== $innlogget_id && (int)($bruker['rolle'] ?? 0) < 3): ?>
+            <div class="kort" style="margin-top:1.5rem;border-left:4px solid var(--farge-fare, #c0392b)">
+                <div class="kort__tittel" style="color:var(--farge-fare,#c0392b)">Faresone</div>
+                <p style="color:var(--gra-600);font-size:0.9rem;margin-bottom:1rem">
+                    Sletting er permanent. Brukerkontoen fjernes, men spillerprofilen beholdes.
+                </p>
+                <form method="POST" onsubmit="return confirm('Slette brukeren <?= h(addslashes($bruker['navn'])) ?>? Dette kan ikke angres.')">
+                    <?= csrf_felt() ?>
+                    <input type="hidden" name="handling" value="slett">
+                    <button type="submit" class="knapp knapp--fare">Slett bruker</button>
+                </form>
             </div>
             <?php endif; ?>
 

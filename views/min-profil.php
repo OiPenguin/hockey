@@ -396,9 +396,14 @@ require __DIR__ . '/../includes/header.php';
                     'medspiller1' => [t('posisjon_1_valg'), 'foretrukket_medspiller1'],
                     'medspiller2' => [t('posisjon_2_valg'), 'foretrukket_medspiller2'],
                 ] as $felt => [$etikett, $db_felt]): ?>
+                <?php $sel_id = $felt . '-' . $lp['id']; ?>
                 <div class="felt" style="margin:0">
-                    <label for="<?= $felt ?>-<?= $lp['id'] ?>"><?= h($etikett) ?></label>
-                    <select id="<?= $felt ?>-<?= $lp['id'] ?>" name="<?= $felt ?>">
+                    <label for="<?= $sel_id ?>"><?= h($etikett) ?></label>
+                    <input type="text" placeholder="Søk etter navn…"
+                           oninput="filtrerMedspillere(this,'<?= $sel_id ?>')"
+                           style="margin-bottom:0.25rem;padding:0.4rem 0.6rem;border:1px solid var(--gra-200);border-radius:var(--radius-s);width:100%;font-size:inherit;box-sizing:border-box"
+                           autocomplete="off">
+                    <select id="<?= $sel_id ?>" name="<?= $felt ?>">
                         <option value=""><?= h(t('ingen_medspiller')) ?></option>
                         <?php foreach ($med_sp as $ms): ?>
                             <?php if ($ms['id'] === $lp['spiller_id']) continue; ?>
@@ -441,6 +446,22 @@ require __DIR__ . '/../includes/header.php';
 .fane-nav::-webkit-scrollbar { display: none; }
 </style>
 <script>
+function filtrerMedspillere(inp, selectId) {
+    const filter = inp.value.toLowerCase().trim();
+    const sel = document.getElementById(selectId);
+    let treff = 0;
+    sel.querySelectorAll('option').forEach(opt => {
+        if (!opt.value) return; // behold "Ingen"-alternativet alltid
+        const skjul = filter && !opt.textContent.toLowerCase().includes(filter);
+        opt.hidden = skjul;
+        if (!skjul) treff++;
+    });
+    // Velg om det er nøyaktig ett treff og brukeren har skrevet noe
+    if (filter && treff === 1) {
+        sel.querySelectorAll('option:not([hidden])').forEach(opt => { if (opt.value) sel.value = opt.value; });
+    }
+}
+
 document.querySelectorAll('.fane-knapp').forEach(btn => {
     btn.addEventListener('click', () => {
         const fane = btn.dataset.fane;

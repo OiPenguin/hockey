@@ -59,6 +59,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="knapp-rad" style="justify-content:center;margin-top:0.5rem">
                 <?php foreach (last_moduler() as $id => $modul): ?>
                     <?php if (!modul_aktiv($id) || !isset($modul['nav'])) continue; ?>
+                    <?php if (isset($modul['krev_rolle']) && !har_rolle($modul['krev_rolle'])) continue; ?>
                     <a href="<?= url(h($modul['nav']['url'])) ?>" class="knapp knapp--primaer knapp--stor">
                         <?= h($modul['nav']['tittel']) ?>
                     </a>

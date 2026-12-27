@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.30 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Forsiden: kampfunksjoner vises ikke lenger for rolle=1-brukere (rollesjekk mangler)</li>
+            <li>Adminbrukere: «Bruker» (rolle=1) er nå valgbar i rediger-skjemaet; riktig rolle vises</li>
+            <li>Adminbrukere: slett-funksjon — permanent sletting av bruker, spillerprofil beholdes</li>
+            <li>Min profil: søkefelt over medspillerlister — filtrer på navn i stedet for å rulle</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.29 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond kamp-melding: kampsekretariat-lenker (live-pub og scoreboard) hadde feil URL-format — fikset</li>

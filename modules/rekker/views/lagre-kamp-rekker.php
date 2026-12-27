@@ -49,5 +49,5 @@ for ($rekke = 1; $rekke <= $antall_rekker; $rekke++) {
     ]);
 }
 
-flash_sett('ok', 'Rekker lagret. Klikk «Publiser til Spond» for å dele med deltakerne.');
+flash_sett('ok', 'Rekker lagret.');
 redirect('rekker/kamp-rediger?trening_id=' . $trening_id);

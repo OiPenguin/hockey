@@ -260,7 +260,7 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
         <div class="knapp-rad" style="margin-top:0;flex-wrap:wrap">
             <?php if ($har_lagrede): ?>
-                <form method="POST" action="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" style="display:inline">
+                <form method="POST" action="<?= url('rekker/kamp-rediger') ?>?trening_id=<?= $trening_id ?>" style="display:inline">
                     <?= csrf_felt() ?>
                     <input type="hidden" name="handling" value="slett_rekker">
                     <button type="submit" class="knapp knapp--fare"

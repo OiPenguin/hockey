@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../includes/epost.php';
 
 if (er_innlogget()) redirect('');
 
@@ -82,6 +83,40 @@ if ($steg === 'passord' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             )->execute([$bruker_id, $spiller_id, $lag_id]);
 
             unset($_SESSION['reg_spiller_id'], $_SESSION['reg_epost'], $_SESSION['reg_lag_id']);
+
+            // E-postvarsel til adminene for laget
+            try {
+                $lag_stmt = db()->prepare('SELECT navn FROM lag WHERE id = ? LIMIT 1');
+                $lag_stmt->execute([$lag_id]);
+                $lag_navn_mail = $lag_stmt->fetchColumn() ?: 'ukjent lag';
+
+                $app_mail = innstilling('sitenavn', 'Hockey-app');
+                $admin_url = rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '/admin/brukere';
+
+                $emne = "Ny bruker registrert – {$app_mail}";
+                $tekst = "En ny bruker har registrert seg på {$app_mail}:\n\n"
+                       . "Navn:    {$navn}\n"
+                       . "E-post:  {$reg_epost}\n"
+                       . "Lag:     {$lag_navn_mail}\n\n"
+                       . "Administrer brukere: {$admin_url}";
+                $html  = "<p>En ny bruker har registrert seg på <strong>" . htmlspecialchars($app_mail) . "</strong>:</p>"
+                       . "<table style='border-collapse:collapse;margin:1rem 0'>"
+                       . "<tr><td style='padding:0.3rem 0.8rem 0.3rem 0;color:#555'>Navn:</td><td><strong>" . htmlspecialchars($navn) . "</strong></td></tr>"
+                       . "<tr><td style='padding:0.3rem 0.8rem 0.3rem 0;color:#555'>E-post:</td><td>" . htmlspecialchars($reg_epost) . "</td></tr>"
+                       . "<tr><td style='padding:0.3rem 0.8rem 0.3rem 0;color:#555'>Lag:</td><td>" . htmlspecialchars($lag_navn_mail) . "</td></tr>"
+                       . "</table>"
+                       . "<p><a href='" . htmlspecialchars($admin_url) . "' style='background:#1a5276;color:white;padding:0.6rem 1.2rem;border-radius:4px;text-decoration:none'>Administrer brukere</a></p>";
+
+                $admins_stmt = db()->prepare(
+                    'SELECT epost FROM brukere WHERE lag_id = ? AND rolle >= 2 AND aktiv = 1 AND epost IS NOT NULL AND epost != ""'
+                );
+                $admins_stmt->execute([$lag_id]);
+                foreach ($admins_stmt->fetchAll() as $adm) {
+                    send_epost($adm['epost'], $emne, $tekst, $html);
+                }
+            } catch (Exception $_e) {
+                // E-post er ikke kritisk — ikke blokker registreringen
+            }
 
             $bst = db()->prepare('SELECT * FROM brukere WHERE id = ? LIMIT 1');
             $bst->execute([$bruker_id]);

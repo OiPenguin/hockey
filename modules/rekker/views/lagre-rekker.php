@@ -87,6 +87,6 @@ try {
     }
 } catch (Exception $_e) {}
 
-flash_sett('ok', 'Rekker lagret. Klikk «Publiser til Spond» for å dele med deltakerne.');
+flash_sett('ok', 'Rekker lagret.');
 
 redirect('rekker/rediger?trening_id=' . $trening_id);

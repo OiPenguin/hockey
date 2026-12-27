@@ -29,6 +29,8 @@ $stmt = $pdo->prepare("
     WHERE t.lag_id = ?
       AND t.dato >= ?
       AND datetime(t.dato || CASE WHEN t.starttid IS NOT NULL THEN ' ' || t.starttid ELSE ' 00:00' END) <= ?
+      AND COALESCE(t.type, 'trening') = 'trening'
+      AND COALESCE(t.avlyst, 0) = 0
       AND NOT EXISTS (SELECT 1 FROM rekker r WHERE r.trening_id = t.id)
       AND EXISTS (SELECT 1 FROM deltakelse d WHERE d.trening_id = t.id)
     ORDER BY t.dato ASC, t.starttid ASC

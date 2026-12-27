@@ -54,6 +54,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'spo
     redirect('admin/spond-aktiviteter');
 }
 
+// ── Endre type for allerede importert trening/kamp ───────────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'endre_type') {
+    csrf_verifiser();
+    $e_trening_id = (int)($_POST['trening_id'] ?? 0);
+    $ny_type      = ($_POST['ny_type'] ?? '') === 'kamp' ? 'kamp' : 'trening';
+    if (!$e_trening_id) { flash_sett('feil', 'Ugyldig forespørsel.'); redirect('admin/spond-aktiviteter'); }
+    $pdo->prepare('UPDATE treninger SET type = ? WHERE id = ? AND lag_id = ?')
+        ->execute([$ny_type, $e_trening_id, $lag_id]);
+    flash_sett('ok', 'Type endret til ' . ($ny_type === 'kamp' ? 'Kamp' : 'Trening') . '.');
+    redirect('admin/spond-aktiviteter');
+}
+
 // ── Import av Spond-hendelse som trening ──────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
@@ -249,13 +261,22 @@ require __DIR__ . '/../../includes/header.php';
                                     <span class="merke merke--gra">Ikke importert</span>
                                 <?php elseif ($imp_id): ?>
                                     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.25rem">
-                                        <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $imp_id ?>" class="merke merke--ok" style="text-decoration:none">Importert</a>
+                                        <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $imp_id ?>" class="merke merke--ok" style="text-decoration:none">Importert (<?= $imp['type'] === 'kamp' ? 'Kamp' : 'Trening' ?>)</a>
                                         <form method="POST">
                                             <?= csrf_felt() ?>
                                             <input type="hidden" name="handling" value="spond_sync">
                                             <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
                                             <input type="hidden" name="trening_id" value="<?= $imp_id ?>">
                                             <button type="submit" class="knapp knapp--sekunder knapp--liten" title="Hent nye påmeldte fra Spond">↻ Synkroniser</button>
+                                        </form>
+                                        <form method="POST">
+                                            <?= csrf_felt() ?>
+                                            <input type="hidden" name="handling" value="endre_type">
+                                            <input type="hidden" name="trening_id" value="<?= $imp_id ?>">
+                                            <input type="hidden" name="ny_type" value="<?= $imp['type'] === 'kamp' ? 'trening' : 'kamp' ?>">
+                                            <button type="submit" class="knapp knapp--sekunder knapp--liten">
+                                                → Gjør til <?= $imp['type'] === 'kamp' ? 'trening' : 'kamp' ?>
+                                            </button>
                                         </form>
                                     </div>
                                 <?php elseif ($avlyst): ?>

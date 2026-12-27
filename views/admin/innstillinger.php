@@ -104,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'lag
         'farge_bakgrunn' => trim($_POST['farge_bakgrunn'] ?? '#f4f6f8'),
         'lag_a_navn'     => trim($_POST['lag_a_navn']     ?? 'Lag A'),
         'lag_b_navn'     => trim($_POST['lag_b_navn']     ?? 'Lag B'),
+        'hjemmebane'     => trim($_POST['hjemmebane']     ?? ''),
         'lag_spraak'     => in_array($_POST['lag_spraak'] ?? '', ['nb','en']) ? $_POST['lag_spraak'] : 'nb',
     ];
 
@@ -234,6 +235,13 @@ require __DIR__ . '/../../includes/header.php';
                         <label for="lag_b_navn">Lag B – navn</label>
                         <input type="text" id="lag_b_navn" name="lag_b_navn"
                                value="<?= h($_POST['lag_b_navn'] ?? innstilling('lag_b_navn', 'Lag B')) ?>">
+                    </div>
+                    <div class="felt">
+                        <label for="hjemmebane">Hjemmebane (stedsnavn)</label>
+                        <input type="text" id="hjemmebane" name="hjemmebane"
+                               value="<?= h($_POST['hjemmebane'] ?? innstilling('hjemmebane', '')) ?>"
+                               placeholder="f.eks. Sportssenteret">
+                        <div class="hint">Brukes for automatisk å gjenkjenne bortekamper ved import fra Spond. Aktiviteter på et annet sted enn dette foreslås som «kamp».</div>
                     </div>
                     <div class="felt">
                         <label for="lag_spraak">Standardspråk</label>

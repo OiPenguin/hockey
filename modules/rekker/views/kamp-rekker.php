@@ -259,6 +259,16 @@ require __DIR__ . '/../../../includes/header.php';
             </p>
         </div>
         <div class="knapp-rad" style="margin-top:0;flex-wrap:wrap">
+            <?php if (!empty($deltakere)): ?>
+                <form method="POST" action="<?= url('rekker/forslag-kamp') ?>" style="display:inline">
+                    <?= csrf_felt() ?>
+                    <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+                    <button type="submit" class="knapp knapp--sekunder"
+                            <?= $har_lagrede ? 'onclick="return confirm(\'Erstatte eksisterende rekker med nytt forslag?\')"' : '' ?>>
+                        Foreslå rekker
+                    </button>
+                </form>
+            <?php endif; ?>
             <?php if ($har_lagrede): ?>
                 <form method="POST" action="<?= url('rekker/kamp-rediger') ?>?trening_id=<?= $trening_id ?>" style="display:inline">
                     <?= csrf_felt() ?>
@@ -303,15 +313,17 @@ require __DIR__ . '/../../../includes/header.php';
     </div>
     <?php elseif (!$har_lagrede && !empty($deltakere)): ?>
     <div class="melding melding--advarsel" style="margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
-        <span>Dra spillere fra ventesonen inn i rekkene, eller juster antall rekker.</span>
-        <?php if (!empty($trening['spond_event_id'])): ?>
-        <form method="POST" action="<?= url('rekker/kamp-rediger') ?>?trening_id=<?= $trening_id ?>" style="margin:0">
-            <?= csrf_felt() ?>
-            <input type="hidden" name="handling" value="spond_sync">
-            <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
-            <button type="submit" class="knapp knapp--sekunder knapp--liten">↻ Synkroniser deltakere fra Spond</button>
-        </form>
-        <?php endif; ?>
+        <span>Dra spillere fra ventesonen inn i rekkene, eller bruk «Foreslå rekker» for automatisk fordeling.</span>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+            <?php if (!empty($trening['spond_event_id'])): ?>
+            <form method="POST" action="<?= url('rekker/kamp-rediger') ?>?trening_id=<?= $trening_id ?>" style="margin:0">
+                <?= csrf_felt() ?>
+                <input type="hidden" name="handling" value="spond_sync">
+                <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+                <button type="submit" class="knapp knapp--sekunder knapp--liten">↻ Synkroniser fra Spond</button>
+            </form>
+            <?php endif; ?>
+        </div>
     </div>
     <?php endif; ?>
 

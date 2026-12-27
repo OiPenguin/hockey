@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.28 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>E-post via Brevo SMTP: brukervarsler og admin-meldinger sendes nå via Brevo i stedet for PHP mail()</li>
+            <li>Kamp-rekker: «Foreslå rekker»-knapp — automatisk fordeling av deltakere etter nivå og posisjonsønske</li>
+            <li>Spond-import: smartere auto-deteksjon av kamp — sjekker overskrift (kamp/match/cup/serie/vs) og sted mot konfigurert hjemmebane</li>
+            <li>Innstillinger: nytt «Hjemmebane»-felt for å konfigurere hjemmearenaen (brukes til bortekamp-deteksjon)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.27 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kamp-rekker: eget oppsett for kamp — enkeltlag, valgfritt antall rekker (legg til/fjern), ingen Juster/Reshuffle</li>

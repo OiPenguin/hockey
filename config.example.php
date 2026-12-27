@@ -18,3 +18,10 @@ define('DEBUG_MODUS', false);
 
 // Tidssone
 date_default_timezone_set('Europe/Oslo');
+
+// E-post via Brevo SMTP (valgfritt — faller tilbake til PHP mail() hvis SMTP_HOST er tom)
+define('SMTP_HOST', 'smtp-relay.brevo.com');
+define('SMTP_PORT', 587);
+define('SMTP_USER', '');  // Brevo SMTP-brukernavn
+define('SMTP_PASS', '');  // Brevo SMTP-nøkkel
+define('MAIL_FROM', 'lars@kvisle.no');

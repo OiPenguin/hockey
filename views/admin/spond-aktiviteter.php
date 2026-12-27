@@ -77,9 +77,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($post_type === 'trening') {
         $import_type = 'trening';
     } else {
-        // Prøv å detektere fra Spond-hendelsens overskrift
-        $heading_check = strtolower(trim($_POST['heading'] ?? ''));
-        $import_type = str_contains($heading_check, 'kamp') ? 'kamp' : 'trening';
+        // Prøv å detektere fra Spond-hendelsens overskrift og sted
+        $heading_check  = strtolower(trim($_POST['heading'] ?? ''));
+        $sted_check     = strtolower(trim($_POST['sted'] ?? ''));
+        $hjemmebane_lc  = strtolower(trim(innstilling('hjemmebane', '')));
+        $kamp_nokler    = ['kamp', 'match', 'cup', 'serie', ' vs ', ' vs.', ' mot ', 'turnering', 'hjemmekamp', 'bortekamp'];
+        $er_kamp        = false;
+        foreach ($kamp_nokler as $nkl) {
+            if (str_contains($heading_check, $nkl)) { $er_kamp = true; break; }
+        }
+        // Hvis hjemmebane er konfigurert og stedet er et annet sted → sannsynlig kamp
+        if (!$er_kamp && $hjemmebane_lc && $sted_check && !str_contains($sted_check, $hjemmebane_lc)) {
+            $er_kamp = true;
+        }
+        $import_type = $er_kamp ? 'kamp' : 'trening';
     }
     if (!$hendelse_id) { flash_sett('feil', 'Ugyldig hendelse-ID.'); redirect('admin/spond-aktiviteter'); }
 
@@ -233,6 +244,10 @@ require __DIR__ . '/../../includes/header.php';
                         </tr>
                     </thead>
                     <tbody>
+                        <?php
+                            $hjemmebane_lc_tbl = strtolower(trim(innstilling('hjemmebane', '')));
+                            $kamp_nokler_tbl   = ['kamp', 'match', 'cup', 'serie', ' vs ', ' vs.', ' mot ', 'turnering', 'hjemmekamp', 'bortekamp'];
+                        ?>
                         <?php foreach ($hendelser as $h): ?>
                         <?php
                             $start  = spond_tid($h['startTimestamp']);
@@ -243,6 +258,16 @@ require __DIR__ . '/../../includes/header.php';
                             $res_url = $vis_url ? $vis_url . '#resultat' : '';
                             $pameldt = count($h['responses']['acceptedIds'] ?? []);
                             $totalt  = $pameldt + count($h['responses']['declinedIds'] ?? []) + count($h['responses']['unansweredIds'] ?? []);
+                            // Auto-detekter kamp for å vise riktig knapp fremst
+                            $h_heading_lc = strtolower($h['heading'] ?? '');
+                            $h_sted_lc    = strtolower(trim(($h['location'] ?? [])['feature'] ?? ''));
+                            $auto_kamp    = false;
+                            foreach ($kamp_nokler_tbl as $nkl) {
+                                if (str_contains($h_heading_lc, $nkl)) { $auto_kamp = true; break; }
+                            }
+                            if (!$auto_kamp && $hjemmebane_lc_tbl && $h_sted_lc && !str_contains($h_sted_lc, $hjemmebane_lc_tbl)) {
+                                $auto_kamp = true;
+                            }
                         ?>
                         <?php $avlyst = !empty($h['_avlyst']); ?>
                         <tr<?= $avlyst ? ' class="rad-avlyst" style="opacity:0.5"' : '' ?>>
@@ -304,10 +329,29 @@ require __DIR__ . '/../../includes/header.php';
                                     <span class="merke merke--gra">Avlyst</span>
                                 <?php else: ?>
                                     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.25rem">
+                                        <?php if ($auto_kamp): ?>
                                         <form method="POST">
                                             <?= csrf_felt() ?>
                                             <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
                                             <input type="hidden" name="heading" value="<?= h($h['heading'] ?? '') ?>">
+                                            <input type="hidden" name="sted" value="<?= h($h_sted_lc) ?>">
+                                            <input type="hidden" name="type" value="kamp">
+                                            <button type="submit" class="knapp knapp--primaer knapp--liten">Importer kamp</button>
+                                        </form>
+                                        <form method="POST">
+                                            <?= csrf_felt() ?>
+                                            <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
+                                            <input type="hidden" name="heading" value="<?= h($h['heading'] ?? '') ?>">
+                                            <input type="hidden" name="sted" value="<?= h($h_sted_lc) ?>">
+                                            <input type="hidden" name="type" value="trening">
+                                            <button type="submit" class="knapp knapp--sekunder knapp--liten">Importer trening</button>
+                                        </form>
+                                        <?php else: ?>
+                                        <form method="POST">
+                                            <?= csrf_felt() ?>
+                                            <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
+                                            <input type="hidden" name="heading" value="<?= h($h['heading'] ?? '') ?>">
+                                            <input type="hidden" name="sted" value="<?= h($h_sted_lc) ?>">
                                             <input type="hidden" name="type" value="trening">
                                             <button type="submit" class="knapp knapp--primaer knapp--liten">Importer trening</button>
                                         </form>
@@ -315,9 +359,11 @@ require __DIR__ . '/../../includes/header.php';
                                             <?= csrf_felt() ?>
                                             <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
                                             <input type="hidden" name="heading" value="<?= h($h['heading'] ?? '') ?>">
+                                            <input type="hidden" name="sted" value="<?= h($h_sted_lc) ?>">
                                             <input type="hidden" name="type" value="kamp">
                                             <button type="submit" class="knapp knapp--sekunder knapp--liten">Importer kamp</button>
                                         </form>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
                             </td>

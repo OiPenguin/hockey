@@ -491,6 +491,21 @@ if ($db_versjon < 1910) {
     echo "Migrering 1.9.10 ferdig.\n";
 }
 
+// --- Migrering 1.9.26 (versjon 1926) ---
+if ($db_versjon < 1926) {
+    if (!$kolonne_finnes('treninger', 'avlyst')) {
+        $run('treninger.avlyst', "ALTER TABLE treninger ADD COLUMN avlyst INTEGER NOT NULL DEFAULT 0");
+    } else {
+        $kjort[] = 'treninger.avlyst finnes allerede';
+    }
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '1926')");
+    }
+    $db_versjon = 1926;
+    echo "Migrering 1.9.26 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

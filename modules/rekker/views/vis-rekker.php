@@ -99,7 +99,8 @@ $posisjoner = [
     'venstre_back' => 'V-back', 'hoeyre_back' => 'H-back',
 ];
 
-$sidetittel = 'Rekker – ' . dato_no($trening['dato']);
+$er_kamp_vis = ($trening['type'] ?? 'trening') === 'kamp';
+$sidetittel  = ($er_kamp_vis ? 'Kamp' : 'Rekker') . ' – ' . dato_no($trening['dato']);
 require __DIR__ . '/../../../includes/header.php';
 ?>
 <div class="side-innhold side-innhold--bred">
@@ -107,7 +108,7 @@ require __DIR__ . '/../../../includes/header.php';
     <div class="sidetopp">
         <div>
             <h1 class="sidetopp__tittel">
-                Rekker – <?= h(dato_no($trening['dato'])) ?>
+                <?= $er_kamp_vis ? 'Kamp' : 'Rekker' ?> – <?= h(dato_no($trening['dato'])) ?>
                 <?php if ($trening['starttid']): ?> kl. <?= h(substr($trening['starttid'], 0, 5)) ?><?php endif; ?>
             </h1>
             <p style="color:var(--gra-600);font-size:0.9rem">
@@ -117,7 +118,6 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
         <div class="knapp-rad" style="margin-top:0;flex-wrap:wrap">
             <?php
-            $er_kamp_vis = ($trening['type'] ?? 'trening') === 'kamp';
             $del_url = rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '/rekker/vis?trening_id=' . $trening_id;
             ?>
             <button class="knapp knapp--sekunder" id="del-lenke-knapp"

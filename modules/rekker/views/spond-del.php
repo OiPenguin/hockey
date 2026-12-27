@@ -53,8 +53,9 @@ if ($er_kamp) {
         $k_stmt->execute([$trening_id]);
         $kamp_rad = $k_stmt->fetch();
         if ($kamp_rad && $kamp_rad['deling_token']) {
-            $live_url  = rtrim(APP_URL, '/') . '/live?t='  . urlencode($kamp_rad['deling_token']);
-            $tavle_url = rtrim(APP_URL, '/') . '/tavle?t=' . urlencode($kamp_rad['deling_token']);
+            $slug      = aktiv_lag()['slug'];
+            $live_url  = rtrim(APP_URL, '/') . '/' . $slug . '/kampsekretariat/live-pub?t='  . urlencode($kamp_rad['deling_token']);
+            $tavle_url = rtrim(APP_URL, '/') . '/' . $slug . '/kampsekretariat/scoreboard?t=' . urlencode($kamp_rad['deling_token']);
             $melding  .= "\n\nLive: {$live_url}\nResultattavle: {$tavle_url}";
         }
     } catch (Exception $_e) {}

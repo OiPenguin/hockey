@@ -5,6 +5,16 @@ $kan_redigere = har_rolle(2);
 
 $pdo = db();
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'toggle_type' && $kan_redigere) {
+    csrf_verifiser();
+    $toggle_id = (int)($_POST['trening_id'] ?? 0);
+    if ($toggle_id) {
+        $pdo->prepare("UPDATE treninger SET type = CASE WHEN type = 'kamp' THEN 'trening' ELSE 'kamp' END WHERE id = ? AND lag_id = ?")
+            ->execute([$toggle_id, aktiv_lag_id()]);
+    }
+    redirect('rekker');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'toggle_avlyst' && $kan_redigere) {
     csrf_verifiser();
     $toggle_id = (int)($_POST['trening_id'] ?? 0);
@@ -144,10 +154,19 @@ require __DIR__ . '/../../../includes/header.php';
                             <strong<?= $er_avlyst ? ' style="text-decoration:line-through;color:var(--gra-500)"' : '' ?>><?= h(dato_no($t['dato'])) ?></strong><br>
                             <?php if ($er_avlyst): ?>
                                 <span class="merke merke--gra" style="font-size:0.7rem">Avlyst</span>
-                            <?php elseif ($er_kamp): ?>
-                                <span class="merke merke--aksent" style="font-size:0.7rem">Kamp</span>
+                            <?php elseif ($kan_redigere): ?>
+                                <form method="POST" style="display:inline">
+                                    <?= csrf_felt() ?>
+                                    <input type="hidden" name="handling" value="toggle_type">
+                                    <input type="hidden" name="trening_id" value="<?= $t['id'] ?>">
+                                    <button type="submit" class="merke <?= $er_kamp ? 'merke--aksent' : 'merke--gra' ?>"
+                                            style="font-size:0.7rem;cursor:pointer;border:none;padding:0 0.4em;line-height:1.5"
+                                            title="Klikk for å bytte mellom Kamp og Trening">
+                                        <?= $er_kamp ? 'Kamp' : 'Trening' ?>
+                                    </button>
+                                </form>
                             <?php else: ?>
-                                <span class="merke merke--gra" style="font-size:0.7rem">Trening</span>
+                                <span class="merke <?= $er_kamp ? 'merke--aksent' : 'merke--gra' ?>" style="font-size:0.7rem"><?= $er_kamp ? 'Kamp' : 'Trening' ?></span>
                             <?php endif; ?>
                             <?php if (!empty($t['spond_event_id'])): ?>
                                 <span class="merke merke--gra" style="font-size:0.7rem" title="Importert fra Spond">Spond</span>

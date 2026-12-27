@@ -70,7 +70,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'end
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
     $hendelse_id   = trim($_POST['hendelse_id'] ?? '');
-    $import_type   = ($_POST['type'] ?? '') === 'kamp' ? 'kamp' : 'trening';
+    // Auto-detekter kamp fra overskriften hvis ikke eksplisitt valgt
+    $post_type = $_POST['type'] ?? '';
+    if ($post_type === 'kamp') {
+        $import_type = 'kamp';
+    } elseif ($post_type === 'trening') {
+        $import_type = 'trening';
+    } else {
+        // Prøv å detektere fra Spond-hendelsens overskrift
+        $heading_check = strtolower(trim($_POST['heading'] ?? ''));
+        $import_type = str_contains($heading_check, 'kamp') ? 'kamp' : 'trening';
+    }
     if (!$hendelse_id) { flash_sett('feil', 'Ugyldig hendelse-ID.'); redirect('admin/spond-aktiviteter'); }
 
     // Sjekk om allerede importert
@@ -297,11 +307,14 @@ require __DIR__ . '/../../includes/header.php';
                                         <form method="POST">
                                             <?= csrf_felt() ?>
                                             <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
+                                            <input type="hidden" name="heading" value="<?= h($h['heading'] ?? '') ?>">
+                                            <input type="hidden" name="type" value="trening">
                                             <button type="submit" class="knapp knapp--primaer knapp--liten">Importer trening</button>
                                         </form>
                                         <form method="POST">
                                             <?= csrf_felt() ?>
                                             <input type="hidden" name="hendelse_id" value="<?= h($hid) ?>">
+                                            <input type="hidden" name="heading" value="<?= h($h['heading'] ?? '') ?>">
                                             <input type="hidden" name="type" value="kamp">
                                             <button type="submit" class="knapp knapp--sekunder knapp--liten">Importer kamp</button>
                                         </form>

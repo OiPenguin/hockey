@@ -420,7 +420,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 <div class="sidetopp" style="flex-wrap:wrap;gap:0.5rem">
     <div style="display:flex;align-items:center;gap:0.6rem">
         <img src="<?= asset_url('public/img/vp-logo.svg') ?>?v=<?= APP_VERSION ?>" alt="VP" style="width:34px;height:34px;flex-shrink:0">
-        <h1 class="sidetopp__tittel" style="margin:0"><?= h(t('statistikk_tittel')) ?> <span style="font-size:0.55em;font-weight:400;color:var(--gra-500);white-space:nowrap">a.k.a. Veteran prospects</span></h1>
+        <h1 class="sidetopp__tittel" style="margin:0">Veteran prospects</h1>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
         <?php if (!empty($alle_sesonger)): ?>

@@ -87,4 +87,35 @@ try {
     }
 } catch (Exception $_e) {}
 
+// Spond-kommentar 1: post rekker-lenke første gang rekker lagres på denne treningsøkten
+try {
+    $t = $pdo->prepare('SELECT * FROM treninger WHERE id = ?');
+    $t->execute([$trening_id]);
+    $trening = $t->fetch();
+    if ($trening && $trening['spond_event_id'] && !$trening['spond_rekker_message_id']) {
+        require_once __DIR__ . '/../../../includes/spond.php';
+        $klient = spond_klient_innlogget();
+        if ($klient) {
+            $rekker_url = rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '/rekker/vis?trening_id=' . $trening_id;
+            $dato_no    = dato_no($trening['dato']);
+            $k_stmt     = $pdo->prepare('SELECT deling_token FROM kampsekretariat_kamper WHERE trening_id = ? LIMIT 1');
+            $k_stmt->execute([$trening_id]);
+            $kamp_rad   = $k_stmt->fetch();
+            $melding    = "Rekker for {$dato_no}: {$rekker_url}";
+            if ($kamp_rad && $kamp_rad['deling_token']) {
+                $live_url  = rtrim(APP_URL, '/') . '/live?t='  . urlencode($kamp_rad['deling_token']);
+                $tavle_url = rtrim(APP_URL, '/') . '/tavle?t=' . urlencode($kamp_rad['deling_token']);
+                $melding  .= "\n\nLive: {$live_url}\nResultattavle: {$tavle_url}";
+            } else {
+                $melding .= "\n\nLenke til live og resultattavle vil bli publisert når kampen starter.";
+            }
+            $mid = $klient->postMelding($trening['spond_event_id'], $melding);
+            if ($mid) {
+                $pdo->prepare('UPDATE treninger SET spond_rekker_message_id = ? WHERE id = ?')
+                    ->execute([$mid, $trening_id]);
+            }
+        }
+    }
+} catch (Exception $_e) {}
+
 redirect('rekker/rediger?trening_id=' . $trening_id);

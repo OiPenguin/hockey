@@ -54,6 +54,28 @@ switch ($handling) {
         $pdo->prepare(
             "UPDATE kampsekretariat_kamper SET status = 'aktiv' WHERE id = ?"
         )->execute([$kamp_id]);
+        // Spond-kommentar 2: "Kampen er i gang!" ved start av periode 1
+        if ($ny_periode === 1 && $kamp['trening_id'] && $kamp['deling_token']) {
+            try {
+                $t = $pdo->prepare('SELECT spond_event_id, spond_start_message_id FROM treninger WHERE id = ?');
+                $t->execute([$kamp['trening_id']]);
+                $trening = $t->fetch();
+                if ($trening && $trening['spond_event_id'] && !$trening['spond_start_message_id']) {
+                    require_once __DIR__ . '/../../../includes/spond.php';
+                    $klient = spond_klient_innlogget();
+                    if ($klient) {
+                        $live_url  = rtrim(APP_URL, '/') . '/live?t='  . urlencode($kamp['deling_token']);
+                        $tavle_url = rtrim(APP_URL, '/') . '/tavle?t=' . urlencode($kamp['deling_token']);
+                        $melding   = "Kampen er i gang!\n\nLive: {$live_url}\nResultattavle: {$tavle_url}";
+                        $mid = $klient->postMelding($trening['spond_event_id'], $melding);
+                        if ($mid) {
+                            $pdo->prepare('UPDATE treninger SET spond_start_message_id = ? WHERE id = ?')
+                                ->execute([$mid, $kamp['trening_id']]);
+                        }
+                    }
+                }
+            } catch (Exception $_e) {}
+        }
         ks_ok();
 
     case 'periode_slutt':
@@ -70,6 +92,84 @@ switch ($handling) {
         $pdo->prepare(
             "UPDATE kampsekretariat_kamper SET status = 'avsluttet' WHERE id = ?"
         )->execute([$kamp_id]);
+        // Spond-kommentar 3: kampoppsummering ved slutt
+        if ($kamp['trening_id']) {
+            try {
+                $t = $pdo->prepare('SELECT spond_event_id, spond_slutt_message_id FROM treninger WHERE id = ?');
+                $t->execute([$kamp['trening_id']]);
+                $trening = $t->fetch();
+                if ($trening && $trening['spond_event_id'] && !$trening['spond_slutt_message_id']) {
+                    require_once __DIR__ . '/../../../includes/spond.php';
+                    $klient = spond_klient_innlogget();
+                    if ($klient) {
+                        $maal_stmt = $pdo->prepare('
+                            SELECT m.lag, m.periode, m.tid_sek,
+                                   sc.visningsnavn AS sc_visn, sc.fornavn AS sc_fnavn, sc.etternavn AS sc_enavn,
+                                   a1.visningsnavn AS a1_visn, a1.fornavn AS a1_fnavn, a1.etternavn AS a1_enavn,
+                                   a2.visningsnavn AS a2_visn, a2.fornavn AS a2_fnavn, a2.etternavn AS a2_enavn
+                            FROM kampsekretariat_maal m
+                            LEFT JOIN spillere sc ON sc.id = m.scorer_id
+                            LEFT JOIN spillere a1 ON a1.id = m.assist1_id
+                            LEFT JOIN spillere a2 ON a2.id = m.assist2_id
+                            WHERE m.kamp_id = ?
+                            ORDER BY m.periode, m.tid_sek
+                        ');
+                        $maal_stmt->execute([$kamp_id]);
+                        $alle_maal   = $maal_stmt->fetchAll();
+                        $hjemme_maal = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'hjemme'));
+                        $borte_maal  = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'borte'));
+                        $lag_navn    = aktiv_lag()['navn'];
+                        $motstander  = $kamp['motstander'] ?: 'Motstander';
+                        $utv_stmt = $pdo->prepare('
+                            SELECT u.lag, u.periode, u.tid_sek, u.varighet_min, u.varighet_type,
+                                   s.visningsnavn, s.fornavn, s.etternavn
+                            FROM kampsekretariat_utvisninger u
+                            LEFT JOIN spillere s ON s.id = u.spiller_id
+                            WHERE u.kamp_id = ?
+                            ORDER BY u.periode, u.tid_sek
+                        ');
+                        $utv_stmt->execute([$kamp_id]);
+                        $alle_utv    = $utv_stmt->fetchAll();
+                        $stat_url    = rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '/rekker/statistikk';
+                        $linjer      = [];
+                        $linjer[]    = "Kampen er ferdig! {$lag_navn} {$hjemme_maal} – {$borte_maal} {$motstander}";
+                        $linjer[]    = '';
+                        foreach ($alle_maal as $m) {
+                            $tid = sprintf('%02d:%02d', intdiv((int)$m['tid_sek'], 60), (int)$m['tid_sek'] % 60);
+                            $lt  = $m['lag'] === 'hjemme' ? $lag_navn : $motstander;
+                            $sc  = trim($m['sc_visn'] ?: ($m['sc_fnavn'] . ' ' . $m['sc_enavn']));
+                            $ln  = "Mål P{$m['periode']} {$tid} · {$lt}";
+                            if ($sc) $ln .= " · {$sc}";
+                            $a1 = trim($m['a1_visn'] ?: ($m['a1_fnavn'] . ' ' . $m['a1_enavn']));
+                            $a2 = trim($m['a2_visn'] ?: ($m['a2_fnavn'] . ' ' . $m['a2_enavn']));
+                            $assist = array_filter([$a1, $a2]);
+                            if ($assist) $ln .= ' (assist: ' . implode(', ', $assist) . ')';
+                            $linjer[] = $ln;
+                        }
+                        if ($alle_utv) {
+                            $linjer[] = '';
+                            foreach ($alle_utv as $u) {
+                                $tid = sprintf('%02d:%02d', intdiv((int)$u['tid_sek'], 60), (int)$u['tid_sek'] % 60);
+                                $lt  = $u['lag'] === 'hjemme' ? $lag_navn : $motstander;
+                                $sp  = trim($u['visningsnavn'] ?: ($u['fornavn'] . ' ' . $u['etternavn']));
+                                $var = $u['varighet_type'] === 'match' ? 'matchstraff' : ($u['varighet_min'] . ' min');
+                                $ln  = "Utvisning P{$u['periode']} {$tid} · {$lt}";
+                                if ($sp) $ln .= " · {$sp}";
+                                $ln .= " ({$var})";
+                                $linjer[] = $ln;
+                            }
+                        }
+                        $linjer[] = '';
+                        $linjer[] = "Statistikk (krever innlogging): {$stat_url}";
+                        $mid = $klient->postMelding($trening['spond_event_id'], implode("\n", $linjer));
+                        if ($mid) {
+                            $pdo->prepare('UPDATE treninger SET spond_slutt_message_id = ? WHERE id = ?')
+                                ->execute([$mid, $kamp['trening_id']]);
+                        }
+                    }
+                }
+            } catch (Exception $_e) {}
+        }
         ks_ok();
 
     case 'maal':

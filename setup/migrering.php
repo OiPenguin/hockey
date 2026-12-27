@@ -511,6 +511,13 @@ $migreringer = [
             $pdo->exec('CREATE INDEX IF NOT EXISTS idx_ks_keeper_kamp ON ks_keeper_kamper (kamp_id)');
         }
     ],
+    '1.9.10' => [
+        'Spond-kommentarer: spond_start_message_id og spond_slutt_message_id på treninger',
+        function(HockeyDb $pdo): void {
+            try { $pdo->exec("ALTER TABLE treninger ADD COLUMN spond_start_message_id TEXT DEFAULT NULL"); } catch (\Exception $e) {}
+            try { $pdo->exec("ALTER TABLE treninger ADD COLUMN spond_slutt_message_id TEXT DEFAULT NULL"); } catch (\Exception $e) {}
+        }
+    ],
 ];
 
 $pdo = db();

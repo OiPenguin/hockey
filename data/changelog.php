@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.17 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond-kommentarer: rekker-lenke postes automatisk til Spond-aktiviteten første gang rekker lagres</li>
+            <li>Spond-kommentarer: «Kampen er i gang!» postes med live- og resultattavle-lenke ved start av periode 1</li>
+            <li>Spond-kommentarer: kampoppsummering med mål, assist og utvisninger postes når kampen avsluttes</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.14 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Statistikk-siden har fått nytt navn: «Statistikk a.k.a. Veteran prospects» med VP-logo (inspirert av Elite Prospects)</li>

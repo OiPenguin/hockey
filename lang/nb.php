@@ -53,6 +53,8 @@ return [
     'logg_inn_fortsett'         => 'Logg inn for å fortsette',
     'logg_inn_med_engangskode'  => 'Logg inn med engangskode',
     'registrer_deg'             => 'Registrer deg',
+    'registrer_deg_hint'        => 'Ny spiller? Registrer deg med e-postadressen som er i spillerlisten.',
+    'allerede_registrert'       => 'Allerede registrert?',
     'tilbake_til_innlogging'    => '← Tilbake til innlogging',
 
     // Auth – glemt passord

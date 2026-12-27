@@ -90,13 +90,26 @@ $_lang = aktiv_spraak();
             <div class="melding melding--feil"><?= h($feil[0]) ?></div>
         <?php endif; ?>
 
+        <a href="<?= url('registrer') ?>" class="knapp knapp--primaer knapp--stor" style="width:100%;display:block;text-align:center;text-decoration:none;margin-bottom:0.25rem">
+            <?= h(t('registrer_deg')) ?>
+        </a>
+        <p style="color:var(--gra-500);font-size:0.8rem;text-align:center;margin:0 0 1.5rem">
+            <?= h(t('registrer_deg_hint')) ?>
+        </p>
+
+        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.25rem">
+            <div style="flex:1;height:1px;background:var(--gra-200)"></div>
+            <span style="color:var(--gra-400);font-size:0.8rem"><?= h(t('allerede_registrert')) ?></span>
+            <div style="flex:1;height:1px;background:var(--gra-200)"></div>
+        </div>
+
         <form method="POST" novalidate>
             <?= csrf_felt() ?>
             <div class="felt">
                 <label for="epost"><?= h(t('epost')) ?></label>
                 <input type="email" id="epost" name="epost"
                        value="<?= h($_POST['epost'] ?? '') ?>"
-                       autocomplete="username" required autofocus>
+                       autocomplete="username" required>
             </div>
             <div class="felt">
                 <label for="passord"><?= h(t('passord')) ?></label>
@@ -112,7 +125,7 @@ $_lang = aktiv_spraak();
                     <?= h(t('husk_meg_dager', ['dager' => REM_DAGER])) ?>
                 </label>
             </div>
-            <button type="submit" class="knapp knapp--primaer knapp--stor" style="width:100%">
+            <button type="submit" class="knapp knapp--sekunder knapp--stor" style="width:100%">
                 <?= h(t('logg_inn')) ?>
             </button>
         </form>
@@ -121,8 +134,6 @@ $_lang = aktiv_spraak();
             <a href="<?= url('glemt-passord') ?>"><?= h(t('glemt_passord')) ?></a>
             <span>·</span>
             <a href="<?= url('engangskode') ?>"><?= h(t('logg_inn_med_engangskode')) ?></a>
-            <span>·</span>
-            <a href="<?= url('registrer') ?>"><?= h(t('registrer_deg')) ?></a>
         </div>
     </div>
 </main>

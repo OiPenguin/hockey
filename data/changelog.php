@@ -9,6 +9,14 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.18 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Innloggingssiden: «Registrer deg» er nå fremhevet øverst, med forklaring til nye spillere</li>
+            <li>Eksisterende brukere logger inn via skjemaet under skillelinjen «Allerede registrert?»</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.17 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond-kommentarer: rekker-lenke postes automatisk til Spond-aktiviteten første gang rekker lagres</li>

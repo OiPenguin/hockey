@@ -53,6 +53,8 @@ return [
     'logg_inn_fortsett'         => 'Log in to continue',
     'logg_inn_med_engangskode'  => 'Log in with one-time code',
     'registrer_deg'             => 'Register',
+    'registrer_deg_hint'        => 'New player? Register with the email address in the squad list.',
+    'allerede_registrert'       => 'Already registered?',
     'tilbake_til_innlogging'    => '← Back to login',
 
     // Auth – forgot password

@@ -56,6 +56,31 @@ $spiller = $lag_profiler[0] ?? null;
 // Aktiv fane — standard personalia; POST-feil styrer til riktig fane
 $aktiv_fane = $_GET['fane'] ?? 'personalia';
 
+// Selvsletting
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'slett_meg') {
+    csrf_verifiser();
+    $bruker_id = (int)($_SESSION['bruker_id'] ?? 0);
+    if ($bruker_id && !har_rolle(3)) {
+        require_once __DIR__ . '/../includes/epost.php';
+        // Varsle admins
+        $adm_stmt = db()->prepare("SELECT epost, navn FROM brukere WHERE lag_id = ? AND rolle >= 2 AND aktiv = 1");
+        $adm_stmt->execute([aktiv_lag_id()]);
+        foreach ($adm_stmt->fetchAll() as $adm) {
+            $navn_bruker = $bruker['navn'] ?? '';
+            send_epost($adm['epost'], 'Bruker har slettet sin konto',
+                "Bruker {$navn_bruker} har slettet sin konto i " . innstilling('sitenavn', 'Hockey-app') . '.');
+        }
+        // Fjern koblet spillerprofil (løsner kobling, beholder spiller)
+        db()->prepare('UPDATE lag_spillere SET bruker_id = NULL WHERE bruker_id = ?')->execute([$bruker_id]);
+        db()->prepare("DELETE FROM passord_tokens WHERE bruker_id = ?")->execute([$bruker_id]);
+        db()->prepare("DELETE FROM innlogging_tokens WHERE bruker_id = ?")->execute([$bruker_id]);
+        db()->prepare('DELETE FROM brukere WHERE id = ?')->execute([$bruker_id]);
+        session_destroy();
+        header('Location: ' . rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '?slettet=1');
+        exit;
+    }
+}
+
 // POST-håndtering
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
@@ -337,6 +362,18 @@ require __DIR__ . '/../includes/header.php';
         </div>
         <?php endif; ?>
 
+        <?php if (!har_rolle(3)): ?>
+        <div class="kort kort--kompakt" style="margin-top:var(--gap-m);border-left:4px solid var(--farge-fare,#c0392b)">
+            <div class="kort__tittel" style="color:var(--farge-fare,#c0392b)">Slett min konto</div>
+            <p style="font-size:0.875rem;color:var(--gra-600);margin-bottom:0.75rem">Kontoen slettes permanent. Spillerprofilen din beholdes i laget.</p>
+            <form method="POST" onsubmit="return confirm('Er du sikker? Dette kan ikke angres.')">
+                <?= csrf_felt() ?>
+                <input type="hidden" name="handling" value="slett_meg">
+                <button type="submit" class="knapp knapp--fare knapp--liten">Slett min konto</button>
+            </form>
+        </div>
+        <?php endif; ?>
+
     </div><!-- /fane-personalia -->
 
     <!-- FANE(R): Per lag -->
@@ -449,17 +486,19 @@ require __DIR__ . '/../includes/header.php';
 function filtrerMedspillere(inp, selectId) {
     const filter = inp.value.toLowerCase().trim();
     const sel = document.getElementById(selectId);
-    let treff = 0;
+    let treff = 0, eneste = null;
     sel.querySelectorAll('option').forEach(opt => {
-        if (!opt.value) return; // behold "Ingen"-alternativet alltid
-        const skjul = filter && !opt.textContent.toLowerCase().includes(filter);
+        if (!opt.value) return;
+        const navn = opt.textContent.trim().toLowerCase();
+        const skjul = filter.length > 0 && !navn.includes(filter);
         opt.hidden = skjul;
-        if (!skjul) treff++;
+        if (!skjul) { treff++; eneste = opt; }
     });
-    // Velg om det er nøyaktig ett treff og brukeren har skrevet noe
-    if (filter && treff === 1) {
-        sel.querySelectorAll('option:not([hidden])').forEach(opt => { if (opt.value) sel.value = opt.value; });
-    }
+    // Fjern valget hvis det valgte alternativet er blitt skjult
+    const valgt = sel.options[sel.selectedIndex];
+    if (valgt && valgt.value && valgt.hidden) sel.value = '';
+    // Auto-velg ved nøyaktig ett treff
+    if (filter && treff === 1 && eneste) sel.value = eneste.value;
 }
 
 document.querySelectorAll('.fane-knapp').forEach(btn => {

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 if (er_innlogget()) {
-    redirect('admin');
+    redirect('rekker');
 }
 
 $feil = [];
@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($redir && str_starts_with($redir, APP_BASE)) {
                 header('Location: ' . $redir);
             } else {
-                redirect(har_rolle(2) ? 'admin' : '');
+                redirect(har_rolle(2) ? 'rekker' : '');
             }
             exit;
         } else {

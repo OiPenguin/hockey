@@ -33,22 +33,28 @@ require __DIR__ . '/../../includes/header.php';
                 <?php endif; ?>
             </div>
 
+            <div style="margin-bottom:0.75rem">
+                <input type="search" id="bruker-sok" placeholder="Søk på navn, e-post, rolle eller lag…"
+                       oninput="filtrerBrukere()"
+                       style="width:100%;max-width:400px;padding:0.45rem 0.75rem;border:1px solid var(--gra-200);border-radius:var(--radius-s);font-size:inherit">
+            </div>
+
             <div class="tabell-wrapper">
-                <table class="tabell">
+                <table class="tabell" id="bruker-tabell">
                     <thead>
                         <tr>
-                            <th><?= h(t('navn')) ?></th>
+                            <th class="sorterbar" data-kol="0" style="cursor:pointer;user-select:none"><?= h(t('navn')) ?> <span class="sort-pil">↕</span></th>
                             <th><?= h(t('epost')) ?></th>
-                            <th><?= h(t('rolle')) ?></th>
-                            <th><?= h(t('lag')) ?></th>
-                            <th><?= h(t('spillerstatus')) ?></th>
-                            <th><?= h(t('registrert')) ?></th>
+                            <th class="sorterbar" data-kol="2" style="cursor:pointer;user-select:none"><?= h(t('rolle')) ?> <span class="sort-pil">↕</span></th>
+                            <th class="sorterbar" data-kol="3" style="cursor:pointer;user-select:none"><?= h(t('lag')) ?> <span class="sort-pil">↕</span></th>
+                            <th class="sorterbar" data-kol="4" style="cursor:pointer;user-select:none"><?= h(t('spillerstatus')) ?> <span class="sort-pil">↕</span></th>
+                            <th class="sorterbar" data-kol="5" style="cursor:pointer;user-select:none"><?= h(t('registrert')) ?> <span class="sort-pil">↕</span></th>
                             <th></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($brukere as $b): ?>
-                        <tr>
+                        <tr data-rolle="<?= (int)$b['rolle'] ?>">
                             <td><strong><?= h($b['navn']) ?></strong></td>
                             <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="<?= h($b['epost']) ?>"><?= h($b['epost']) ?></td>
                             <td><span class="merke merke--primaer"><?= h(rollenavn((int)$b['rolle'])) ?></span></td>
@@ -60,7 +66,7 @@ require __DIR__ . '/../../includes/header.php';
                                     <span class="merke merke--gra"><?= h(t('inaktiv')) ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td><?= h(dato_no($b['opprettet'])) ?></td>
+                            <td data-iso="<?= h(substr($b['opprettet'] ?? '', 0, 10)) ?>"><?= h(dato_no($b['opprettet'])) ?></td>
                             <td>
                                 <?php if ($er_superadmin): ?>
                                 <a href="<?= url('admin/brukere/rediger') ?>?id=<?= $b['id'] ?>" class="knapp knapp--sekunder knapp--liten"><?= h(t('rediger')) ?></a>
@@ -71,7 +77,54 @@ require __DIR__ . '/../../includes/header.php';
                     </tbody>
                 </table>
             </div>
+            <p id="bruker-antall" style="font-size:0.85rem;color:var(--gra-500);margin-top:0.5rem"></p>
         </div>
     </div>
 </div>
+<script>
+(function () {
+    const tabell = document.getElementById('bruker-tabell');
+    const tbody  = tabell.querySelector('tbody');
+    const teller = document.getElementById('bruker-antall');
+    let sortKol = -1, sortAsc = true;
+
+    function oppdaterTeller() {
+        const synlige = tbody.querySelectorAll('tr:not([hidden])').length;
+        const totalt  = tbody.querySelectorAll('tr').length;
+        teller.textContent = synlige < totalt ? synlige + ' av ' + totalt + ' brukere' : totalt + ' brukere';
+    }
+
+    window.filtrerBrukere = function () {
+        const q = document.getElementById('bruker-sok').value.toLowerCase().trim();
+        tbody.querySelectorAll('tr').forEach(rad => {
+            rad.hidden = q && !rad.textContent.toLowerCase().includes(q);
+        });
+        oppdaterTeller();
+    };
+
+    tabell.querySelectorAll('th.sorterbar').forEach(th => {
+        th.addEventListener('click', () => {
+            const kol = parseInt(th.dataset.kol);
+            sortAsc = (kol === sortKol) ? !sortAsc : true;
+            sortKol = kol;
+
+            tabell.querySelectorAll('th .sort-pil').forEach(p => p.textContent = '↕');
+            th.querySelector('.sort-pil').textContent = sortAsc ? '↑' : '↓';
+
+            const rader = Array.from(tbody.querySelectorAll('tr'));
+            rader.sort((a, b) => {
+                const hA = a.children[kol], hB = b.children[kol];
+                // Datokolonne: bruk data-iso
+                const isoA = hA.dataset.iso, isoB = hB.dataset.iso;
+                const tekstA = (isoA || hA.textContent).trim().toLowerCase();
+                const tekstB = (isoB || hB.textContent).trim().toLowerCase();
+                return sortAsc ? tekstA.localeCompare(tekstB, 'nb') : tekstB.localeCompare(tekstA, 'nb');
+            });
+            rader.forEach(r => tbody.appendChild(r));
+        });
+    });
+
+    oppdaterTeller();
+})();
+</script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

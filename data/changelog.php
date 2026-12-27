@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.32 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Sidemeny: «Mer» og «Superadmin» er nå alltid ekspandert — ingen sammenleggbar gruppering</li>
+            <li>Oversikt og Aktiviteter slått sammen — innlogging og Admin-lenke lander nå direkte på Aktiviteter med statistikk-kort øverst</li>
+            <li>Brukerliste: omdøpt til «Brukere», søkefelt og sortering på kolonneoverskrifter</li>
+            <li>Min profil: søkefelt for medspillere fikset (fjerner valgt spiller når den skjules av filter, auto-velger ved ett treff)</li>
+            <li>Min profil: «Slett min konto»-knapp for rolle=1-brukere — sender e-post til admin, beholder spillerprofil</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.31 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Typografi: grunnfontstørrelse redusert fra 16px til 15px for tettere layout på desktop</li>

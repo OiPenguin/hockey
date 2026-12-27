@@ -416,11 +416,7 @@ function admin_meny_lenker(): void {
     $lenke('min-profil', 'min_profil');
     $lenke('admin/hjelp', 'meny_hjelp');
 
-    $mer_ruter = ['admin/del', 'admin/import', 'admin/brukere', 'admin/brukere/rediger', 'admin/spond-aktiviteter'];
-    if (modul_aktiv('spond')) { $mer_ruter[] = 'admin/spond'; $mer_ruter[] = 'admin/spond-aktiviteter'; }
-    $mer_aapen = in_array($aktiv, $mer_ruter);
-    echo '<details' . ($mer_aapen ? ' open' : '') . '>';
-    echo '<summary class="admin-sidemeny__seksjon admin-sidemeny__mer-toggle">' . h(t('meny_mer')) . '</summary>';
+    $seksjon('meny_mer');
     $lenke('admin/del',    'meny_del');
     $lenke('admin/import', 'meny_importer');
     if (modul_aktiv('spond')) {
@@ -428,20 +424,15 @@ function admin_meny_lenker(): void {
         $lenke('admin/spond', 'meny_spond');
     }
     $lenke('admin/brukere', 'meny_adminbrukere');
-    echo '</details>';
 
     if (har_rolle(3)) {
-        $sa_ruter = ['rekker/regler', 'admin/bruksstatistikk', 'admin/backup', 'admin/lag', 'admin/moduler', 'admin/migrering'];
-        $sa_aapen = in_array($aktiv, $sa_ruter);
-        echo '<details' . ($sa_aapen ? ' open' : '') . '>';
-        echo '<summary class="admin-sidemeny__seksjon admin-sidemeny__mer-toggle">' . h(t('meny_seksjon_superadmin')) . '</summary>';
+        $seksjon('meny_seksjon_superadmin');
         $lenke('rekker/regler',         'meny_rekke_regler');
         $lenke('admin/bruksstatistikk', 'meny_bruksstatistikk');
         $lenke('admin/backup',          'meny_backup');
         $lenke('admin/lag',             'meny_lag');
         $lenke('admin/moduler',         'meny_moduler');
         $lenke('admin/migrering',       'meny_migrering');
-        echo '</details>';
     }
 }
 

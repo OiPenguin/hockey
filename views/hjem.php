@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 if (er_innlogget() && har_rolle(2)) {
-    redirect('admin');
+    redirect('rekker');
 }
 
 $sidenavn    = innstilling('sitenavn', 'Hockey-app');

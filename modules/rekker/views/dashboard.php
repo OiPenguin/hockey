@@ -81,6 +81,26 @@ if ($treninger) {
     }
 }
 
+// Statistikk for admin
+$dash_stats = null;
+if ($kan_redigere) {
+    $sp_st = $pdo->prepare('SELECT COUNT(*) FROM lag_spillere WHERE lag_id = ? AND aktiv = 1');
+    $sp_st->execute([$lag_id_dash]);
+    $tr_st = $pdo->prepare("SELECT COUNT(*) FROM treninger WHERE lag_id = ? AND type = 'trening'");
+    $tr_st->execute([$lag_id_dash]);
+    $ka_st = $pdo->prepare("SELECT COUNT(*) FROM treninger WHERE lag_id = ? AND type = 'kamp'");
+    $ka_st->execute([$lag_id_dash]);
+    $dash_stats = [
+        'spillere'  => (int)$sp_st->fetchColumn(),
+        'treninger' => (int)$tr_st->fetchColumn(),
+        'kamper'    => (int)$ka_st->fetchColumn(),
+    ];
+}
+
+// DB-varsling (vises her siden admin-index fjernes)
+$db_versjon   = (int)innstilling('db_versjon', '1');
+$migrering_ok = $db_versjon >= 187;
+
 $sidetittel = t('meny_aktiviteter');
 require __DIR__ . '/../../../includes/header.php';
 ?>
@@ -90,6 +110,36 @@ require __DIR__ . '/../../../includes/header.php';
         <?php require __DIR__ . '/../../../views/admin/sidemeny.php'; ?>
         <div>
     <?php endif; ?>
+
+    <?php if (!$migrering_ok && har_rolle(3)): ?>
+    <div class="melding melding--adv" style="margin-bottom:1rem">
+        <?= h(t('db_ikke_oppdatert', ['ver' => $db_versjon, 'krev' => 120])) ?>
+        <a href="<?= url('admin/migrering') ?>" class="knapp knapp--adv knapp--liten" style="margin-left:0.5rem"><?= h(t('kjoer_migrering')) ?></a>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($dash_stats): ?>
+    <div class="statistikk-rad" style="margin-bottom:1.25rem">
+        <a href="<?= url('admin/spillere') ?>" class="statistikk-kort statistikk-kort--lenke">
+            <span class="statistikk-kort__tall"><?= $dash_stats['spillere'] ?></span>
+            <span class="statistikk-kort__etikett"><?= h(t('aktive_spillere')) ?></span>
+        </a>
+        <a href="#" class="statistikk-kort statistikk-kort--lenke" style="pointer-events:none;cursor:default">
+            <span class="statistikk-kort__tall"><?= $dash_stats['treninger'] ?></span>
+            <span class="statistikk-kort__etikett"><?= h(t('treninger')) ?></span>
+        </a>
+        <a href="<?= url('rekker/kamper') ?>" class="statistikk-kort statistikk-kort--lenke">
+            <span class="statistikk-kort__tall"><?= $dash_stats['kamper'] ?></span>
+            <span class="statistikk-kort__etikett"><?= h(t('kamper')) ?></span>
+        </a>
+    </div>
+    <style>
+    .statistikk-kort--lenke { display:flex;flex-direction:column;align-items:center;text-decoration:none;color:inherit;cursor:pointer;transition:box-shadow .15s,transform .1s }
+    .statistikk-kort--lenke:hover { box-shadow:0 4px 16px rgba(0,0,0,.12);transform:translateY(-1px);text-decoration:none }
+    .statistikk-kort--lenke .statistikk-kort__tall { color:var(--farge-primaer) }
+    </style>
+    <?php endif; ?>
+
     <div class="sidetopp">
         <h1 class="sidetopp__tittel"><?= h(t('meny_aktiviteter')) ?></h1>
         <div class="knapp-rad" style="margin-top:0">

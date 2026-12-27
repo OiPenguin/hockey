@@ -142,7 +142,7 @@ return [
     'meny_importer'             => 'Import players',
     'meny_spond_aktiviteter'    => 'Spond activities',
     'meny_spond'                => 'Spond integration',
-    'meny_adminbrukere'         => 'Admin users',
+    'meny_adminbrukere'         => 'Users',
     'meny_hjelp'                => 'Help / about',
     'meny_bruksstatistikk'      => 'Usage statistics',
     'meny_backup'               => 'Backup',

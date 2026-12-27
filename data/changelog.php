@@ -9,6 +9,19 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.27 (27.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kamp-rekker: eget oppsett for kamp — enkeltlag, valgfritt antall rekker (legg til/fjern), ingen Juster/Reshuffle</li>
+            <li>To-stegs publisering: «Lagre rekker» lagrer internt, «Publiser til Spond» sender lenke til Spond-kommentarfelt</li>
+            <li>Rekker publiseres ikke lenger automatisk til Spond ved lagring — kun på eksplisitt godkjenning</li>
+            <li>Rekker-editor trening: fjernet «Skriv ut»- og «Kopier rekker»-knapper (bruk Ctrl+P for utskrift)</li>
+            <li>Juster: spillere uten posisjonsønske plasseres nå i ledige slots (fallback-logikk)</li>
+            <li>Vis rekker: kamp vises med rekker stablet vertikalt (mobilvenlig), fjernet «Kopi til Spond»-seksjon</li>
+            <li>Flash-meldinger: begrenset til innholdsbredden (ikke lenger full sidefarge)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.26 (27.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Aktivitetsliste: rekker-editor synkroniserer deltakere fra Spond ved hvert åpning (ikke bare første gang) — varsler om nye</li>

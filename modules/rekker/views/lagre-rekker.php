@@ -87,64 +87,6 @@ try {
     }
 } catch (Exception $_e) {}
 
-// Spond-kommentar: post/oppdater rekker-lenke hver gang rekker lagres (slett gammel + post ny)
-$spond_ok   = null; // null = ikke forsøkt, true = ok, false = feilet
-$spond_feil = '';
-try {
-    $t = $pdo->prepare('SELECT * FROM treninger WHERE id = ?');
-    $t->execute([$trening_id]);
-    $trening = $t->fetch();
-    if ($trening && $trening['spond_event_id']) {
-        require_once __DIR__ . '/../../../includes/spond.php';
-        $klient = spond_klient_innlogget();
-        if (!$klient) {
-            $spond_ok   = false;
-            $spond_feil = 'Spond-innlogging feilet. Sjekk innstillingene.';
-            error_log("Spond kommentar rekker: innlogging feilet for trening {$trening_id}");
-        } else {
-            // Slett gammel kommentar hvis den finnes (ignorer feil ved manuell sletting i Spond)
-            if ($trening['spond_rekker_message_id']) {
-                $klient->slettMelding($trening['spond_event_id'], $trening['spond_rekker_message_id']);
-                $pdo->prepare('UPDATE treninger SET spond_rekker_message_id = NULL WHERE id = ?')
-                    ->execute([$trening_id]);
-            }
-            $rekker_url = rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '/rekker/vis?trening_id=' . $trening_id;
-            $dato_no    = dato_no($trening['dato']);
-            $k_stmt     = $pdo->prepare('SELECT deling_token FROM kampsekretariat_kamper WHERE trening_id = ? LIMIT 1');
-            $k_stmt->execute([$trening_id]);
-            $kamp_rad   = $k_stmt->fetch();
-            $melding    = "Rekker for {$dato_no}: {$rekker_url}";
-            if ($kamp_rad && $kamp_rad['deling_token']) {
-                $live_url  = rtrim(APP_URL, '/') . '/live?t='  . urlencode($kamp_rad['deling_token']);
-                $tavle_url = rtrim(APP_URL, '/') . '/tavle?t=' . urlencode($kamp_rad['deling_token']);
-                $melding  .= "\n\nLive: {$live_url}\nResultattavle: {$tavle_url}";
-            } else {
-                $melding .= "\n\nLenke til live og resultattavle vil bli publisert når kampen starter.";
-            }
-            $mid = $klient->postMelding($trening['spond_event_id'], $melding);
-            if ($mid) {
-                $pdo->prepare('UPDATE treninger SET spond_rekker_message_id = ? WHERE id = ?')
-                    ->execute([$mid, $trening_id]);
-                $spond_ok = true;
-            } else {
-                $spond_ok   = false;
-                $spond_feil = $klient->sisteFeil ?: 'Ukjent feil';
-                error_log("Spond kommentar rekker feilet for trening {$trening_id}: {$spond_feil}");
-            }
-        }
-    }
-} catch (Exception $_e) {
-    $spond_ok   = false;
-    $spond_feil = $_e->getMessage();
-    error_log("Spond kommentar rekker exception for trening {$trening_id}: {$spond_feil}");
-}
-
-if ($spond_ok === true) {
-    flash_sett('ok', 'Rekker lagret. Lenke postet til Spond-aktiviteten.');
-} elseif ($spond_ok === false) {
-    flash_sett('advarsel', 'Rekker lagret, men Spond-kommentar feilet: ' . $spond_feil);
-} else {
-    flash_sett('ok', 'Rekker lagret.');
-}
+flash_sett('ok', 'Rekker lagret. Klikk «Publiser til Spond» for å dele med deltakerne.');
 
 redirect('rekker/rediger?trening_id=' . $trening_id);

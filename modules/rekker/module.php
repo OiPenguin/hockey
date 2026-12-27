@@ -25,6 +25,8 @@ return [
         'rekker/statistikk'      => $modulmappe . '/views/statistikk.php',
         'rekker/regler'          => $modulmappe . '/views/regler.php',
         'rekker/kamper'          => $modulmappe . '/views/kamper.php',
+        'rekker/kamp-rediger'    => $modulmappe . '/views/kamp-rekker.php',
+        'rekker/lagre-kamp'      => $modulmappe . '/views/lagre-kamp-rekker.php',
         'rekker/kamp-maal'       => $modulmappe . '/views/kamp-maal.php',
         'rekker/kampstatistikk'  => $modulmappe . '/views/kampstatistikk.php',
         'rekker/spond-del'       => $modulmappe . '/views/spond-del.php',

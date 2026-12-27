@@ -116,10 +116,8 @@ require __DIR__ . '/../../../includes/header.php';
             </p>
         </div>
         <div class="knapp-rad" style="margin-top:0;flex-wrap:wrap">
-            <?php if ($kopi_tekst): ?>
-                <button class="knapp knapp--sekunder" data-kopier-knapp>📋 Kopier rekker</button>
-            <?php endif; ?>
             <?php
+            $er_kamp_vis = ($trening['type'] ?? 'trening') === 'kamp';
             $del_url = rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '/rekker/vis?trening_id=' . $trening_id;
             ?>
             <button class="knapp knapp--sekunder" id="del-lenke-knapp"
@@ -127,14 +125,15 @@ require __DIR__ . '/../../../includes/header.php';
                 Del lenke
             </button>
             <?php if ($kan_redigere): ?>
-            <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--sekunder">Rediger</a>
+            <a href="<?= url($er_kamp_vis ? 'rekker/kamp-rediger' : 'rekker/rediger') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--sekunder">Rediger</a>
             <a href="<?= url('rekker/sjekkinn') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--sekunder"><?= h(t('meny_sjekkinn')) ?></a>
             <?php if ($result && $trening['spond_event_id'] && innstilling('spond_epost', '')): ?>
             <form method="post" action="<?= url('rekker/spond-del') ?>" style="display:inline">
                 <?= csrf_felt() ?>
                 <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+                <input type="hidden" name="fra" value="vis">
                 <button type="submit" class="knapp knapp--sekunder"
-                        onclick="return confirm('Send rekker-lenke som melding i Spond-hendelsen?')"
+                        onclick="return confirm('<?= $trening['spond_rekker_message_id'] ? 'Oppdater rekker-lenke i Spond?' : 'Send rekker-lenke til Spond?' ?>')"
                         <?= $trening['spond_rekker_message_id'] ? 'title="Erstatter tidligere sendt melding"' : '' ?>>
                     📣 <?= $trening['spond_rekker_message_id'] ? 'Oppdater i Spond' : 'Del i Spond' ?>
                 </button>
@@ -142,7 +141,6 @@ require __DIR__ . '/../../../includes/header.php';
             <?php endif; ?>
             <?php endif; ?>
             <?php if (er_innlogget()): ?>
-            <button class="knapp knapp--sekunder" onclick="window.print()">🖨 Skriv ut</button>
             <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Tilbake</a>
             <?php endif; ?>
         </div>
@@ -152,9 +150,90 @@ require __DIR__ . '/../../../includes/header.php';
 
     <?php if (!$result): ?>
         <div class="kort" style="text-align:center;padding:2rem">
-            <p style="color:var(--gra-600)">Ingen rekker er satt opp for denne treningsøkten ennå.</p>
+            <p style="color:var(--gra-600)">Ingen rekker er satt opp for denne aktiviteten ennå.</p>
         </div>
-    <?php else: ?>
+    <?php elseif ($er_kamp_vis): ?>
+
+    <?php
+    // Kamp-visning: enkeltlag, rekker stablet vertikalt
+    // Hent kamp-rekker (lag_id=1) fra DB direkte
+    $kamp_rekker_vis = $pdo->prepare('SELECT * FROM rekker WHERE trening_id = ? AND lag_id = 1 ORDER BY rekke_nr');
+    $kamp_rekker_vis->execute([$trening_id]);
+    $kamp_rekker_vis = $kamp_rekker_vis->fetchAll();
+
+    $kamp_keeper_vis = null;
+    foreach ($kamp_rekker_vis as $kr) {
+        if ($kr['keeper'] && isset($alle_sp_indeks[(int)$kr['keeper']])) {
+            $kamp_keeper_vis = $alle_sp_indeks[(int)$kr['keeper']];
+        }
+    }
+    ?>
+
+    <?php if ($kamp_keeper_vis): ?>
+    <div class="kort" style="margin-bottom:1rem;padding:var(--gap-m) var(--gap-l)">
+        <div style="display:flex;align-items:center;gap:var(--gap-m)">
+            <div class="keeper-etikett">Keeper</div>
+            <div class="spiller-brikke" style="pointer-events:none">
+                <span class="posisjon-slot__navn"><?= h($visningsnavn[$kamp_keeper_vis['id']] ?? $kamp_keeper_vis['fornavn']) ?></span>
+                <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $kamp_keeper_vis['nivaa'] ?></span><?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php foreach ($kamp_rekker_vis as $kr):
+        $nr = (int)$kr['rekke_nr'];
+    ?>
+    <div class="lag-kolonne" style="margin-bottom:1rem">
+        <div class="lag-header"><span>Rekke <?= $nr ?></span></div>
+        <div class="rekke-seksjon">
+            <div class="posisjon-rad" style="margin-bottom:var(--gap-s)">
+                <?php foreach (['venstre_wing', 'senter', 'hoeyre_wing'] as $pos): ?>
+                <?php $spiller = $kr[$pos] ? ($alle_sp_indeks[(int)$kr[$pos]] ?? null) : null; ?>
+                <div class="posisjon-slot <?= $spiller ? 'har-spiller' : '' ?>" style="pointer-events:none">
+                    <div class="posisjon-slot__etikett"><?= h($posisjoner[$pos]) ?></div>
+                    <?php if ($spiller): ?>
+                        <div class="spiller-brikke">
+                            <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
+                            <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $spiller['nivaa'] ?></span><?php endif; ?>
+                        </div>
+                    <?php else: ?><div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div><?php endif; ?>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <div class="posisjon-rad posisjon-rad--to">
+                <?php foreach (['venstre_back', 'hoeyre_back'] as $pos): ?>
+                <?php $spiller = $kr[$pos] ? ($alle_sp_indeks[(int)$kr[$pos]] ?? null) : null; ?>
+                <div class="posisjon-slot <?= $spiller ? 'har-spiller' : '' ?>" style="pointer-events:none">
+                    <div class="posisjon-slot__etikett"><?= h($posisjoner[$pos]) ?></div>
+                    <?php if ($spiller): ?>
+                        <div class="spiller-brikke">
+                            <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
+                            <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $spiller['nivaa'] ?></span><?php endif; ?>
+                        </div>
+                    <?php else: ?><div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div><?php endif; ?>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+    <?php endforeach; ?>
+
+    <?php if (!empty($result['ventesone'])): ?>
+    <div class="ventesone">
+        <div class="ventesone__tittel">Ventesone</div>
+        <div class="ventesone__liste">
+            <?php foreach ($result['ventesone'] as $s): ?>
+                <div class="spiller-brikke" style="pointer-events:none">
+                    <?= h($visningsnavn[$s['id']] ?? $s['fornavn']) ?>
+                    <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $s['nivaa'] ?></span><?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php else: // Trening-visning: to lag side om side ?>
 
     <div class="rekke-wrapper rekke-wrapper--vis">
         <?php foreach ($result['lag'] as $lag): ?>
@@ -231,16 +310,6 @@ require __DIR__ . '/../../../includes/header.php';
                 </div>
             <?php endforeach; ?>
         </div>
-    </div>
-    <?php endif; ?>
-
-    <?php if ($kopi_tekst): ?>
-    <div class="kort" style="margin-top:2rem">
-        <div class="kort__tittel" style="display:flex;justify-content:space-between;align-items:center">
-            Kopi til Spond
-            <button class="knapp knapp--sekunder knapp--liten" data-kopier-knapp>📋 Kopier</button>
-        </div>
-        <pre id="rekke-tekst-output" style="white-space:pre-wrap;font-family:var(--font-mono);font-size:0.85rem;line-height:1.6;background:var(--gra-50);padding:1rem;border-radius:var(--radius-s)"><?= h($kopi_tekst) ?></pre>
     </div>
     <?php endif; ?>
 

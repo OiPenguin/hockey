@@ -284,6 +284,14 @@ p + p { margin-top: var(--gap-m); }
     margin: 0 auto;
 }
 
+/* Flash-meldinger direkte i hoved-innhold (utenfor innholds-wrapper) */
+.hoved-innhold > .melding {
+    max-width: var(--maks-bredde);
+    margin-left: auto;
+    margin-right: auto;
+    margin-bottom: var(--gap-m);
+}
+
 /* ─── Kort ────────────────────────────────────────────────────────────── */
 
 .kort {
@@ -632,6 +640,14 @@ p + p { margin-top: var(--gap-m); }
 }
 
 /* ─── Rekke-editor ────────────────────────────────────────────────────── */
+
+.kamp-rekke-seksjon {
+    background: var(--hvit);
+    border-radius: var(--radius-m);
+    box-shadow: var(--skygge-s);
+    overflow: hidden;
+    margin-bottom: var(--gap-m);
+}
 
 .rekke-wrapper {
     display: grid;

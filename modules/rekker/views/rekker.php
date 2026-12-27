@@ -101,6 +101,11 @@ if (!$trening) {
     redirect('rekker');
 }
 
+// Kamp-aktiviteter har eget oppsett
+if (($trening['type'] ?? 'trening') === 'kamp') {
+    redirect('rekker/kamp-rediger?trening_id=' . $trening_id);
+}
+
 $treningsresultat = resultat_hent($trening_id);
 
 // Hent deltakere for denne treningsøkten (med per-lag data)
@@ -191,12 +196,14 @@ if (!empty($_GET['juster']) && $har_lagrede && !empty($deltakere)) {
     $ufordelt = array_filter($deltakere, fn($d) => !isset($fordelt[(int)$d['id']]));
     usort($ufordelt, fn($a, $b) => ($b['nivaa'] ?? 5) <=> ($a['nivaa'] ?? 5));
 
-    // Plasser ufordelte spillere i tomme slots etter posisjonsønske
+    // Plasser ufordelte spillere i tomme slots etter posisjonsønske, med fallback til ledige slots
+    $felt_pos_juster = ['venstre_back', 'hoeyre_back', 'venstre_wing', 'senter', 'hoeyre_wing'];
     foreach ($ufordelt as $sp) {
         $prefs = array_filter([$sp['posisjon1'] ?? '', $sp['posisjon2'] ?? '', $sp['posisjon3'] ?? '']);
+        $plassert = false;
+        // Forsøk foretrukne posisjoner
         foreach ($prefs as $pref_pos) {
             if (!in_array($pref_pos, $alle_pos, true)) continue;
-            $plassert = false;
             foreach ($slots as $lnr => &$rekker) {
                 foreach ($rekker as $rnr => &$rekke) {
                     if (isset($rekke[$pref_pos]) && $rekke[$pref_pos] === null) {
@@ -208,6 +215,22 @@ if (!empty($_GET['juster']) && $har_lagrede && !empty($deltakere)) {
             }
             unset($rekke, $rekker);
             if ($plassert) break;
+        }
+        // Fallback: plasser i første ledige feltsposisjon (ikke keeper)
+        if (!$plassert) {
+            foreach ($felt_pos_juster as $fallback_pos) {
+                foreach ($slots as $lnr => &$rekker) {
+                    foreach ($rekker as $rnr => &$rekke) {
+                        if (isset($rekke[$fallback_pos]) && $rekke[$fallback_pos] === null) {
+                            $rekke[$fallback_pos] = (int)$sp['id'];
+                            $plassert = true;
+                            break 3;
+                        }
+                    }
+                }
+                unset($rekke, $rekker);
+                if ($plassert) break;
+            }
         }
     }
 
@@ -406,18 +429,20 @@ require __DIR__ . '/../../../includes/header.php';
                 </form>
                 <?php endif; ?>
             <?php endif; ?>
-            <?php if (!empty($deltakere)): ?>
-                <button class="knapp knapp--sekunder" onclick="window.print()">🖨 Skriv ut</button>
+            <?php
+            $spond_konfigurert_tr = !empty($trening['spond_event_id']) && innstilling('spond_epost', '');
+            if ($har_lagrede && $spond_konfigurert_tr): ?>
+                <form method="POST" action="<?= url('rekker/spond-del') ?>" style="display:inline">
+                    <?= csrf_felt() ?>
+                    <input type="hidden" name="trening_id" value="<?= $trening_id ?>">
+                    <input type="hidden" name="fra" value="rediger">
+                    <button type="submit" class="knapp knapp--primaer"
+                            onclick="return confirm('<?= $trening['spond_rekker_message_id'] ? 'Oppdater rekker-lenke i Spond?' : 'Publiser rekker-lenke til Spond?' ?>')">
+                        📣 <?= $trening['spond_rekker_message_id'] ? 'Oppdater i Spond' : 'Publiser til Spond' ?>
+                    </button>
+                </form>
             <?php endif; ?>
-            <?php if ($kopi_tekst): ?>
-                <button class="knapp knapp--sekunder" data-kopier-knapp>📋 Kopier rekker</button>
-            <?php endif; ?>
-            <?php if (($trening['type'] ?? 'trening') === 'kamp'): ?>
-                <a href="<?= url('rekker/kamp-maal') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--primaer">Registrer mål</a>
-                <a href="<?= url('rekker/kamper') ?>" class="knapp knapp--sekunder">← Kamper</a>
-            <?php else: ?>
-                <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Treningsliste</a>
-            <?php endif; ?>
+            <a href="<?= url('rekker') ?>" class="knapp knapp--sekunder">← Aktiviteter</a>
             <?php if (modul_aktiv('kampsekretariat')): ?>
                 <a href="<?= url('kampsekretariat/ny') ?>?trening_id=<?= $trening_id ?>" class="knapp knapp--sekunder">🏒 Kampsekretariat</a>
             <?php endif; ?>

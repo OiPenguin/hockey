@@ -67,9 +67,9 @@ $alle_spillere = $sp_stmt->fetchAll();
 $alle_brukere  = $pdo->query('SELECT id, navn, epost FROM brukere WHERE aktiv = 1 ORDER BY navn')->fetchAll();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'toggle_statistikk') {
+    csrf_verifiser();
     $toggle_id = (int)($_POST['spiller_id'] ?? 0);
     if ($toggle_id > 0) {
-        csrf_verifiser();
         $pdo->prepare(
             'UPDATE lag_spillere SET skjul_statistikk = CASE WHEN skjul_statistikk = 1 THEN 0 ELSE 1 END WHERE spiller_id = ? AND lag_id = ?'
         )->execute([$toggle_id, $lag_id]);
@@ -79,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'tog
             'tilbake' => http_build_query($safe_tilbake_qs) ?: null,
         ])));
     }
+    redirect($tilbake_url);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

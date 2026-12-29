@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.47 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: «Mållogg» er slått sammen med utvisningsloggen til «Kamphendelser» i admin-visningen</li>
+            <li>Kampsekretariat: opphevede utvisninger (via «Fjern»-knapp) vises nå med «Opphevet»-merke i hendelseslisten i alle tre visningene</li>
+            <li>Resultavtavle: assist-tekst kuttes ikke lenger av</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.46 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Internkamp-statistikk: /GP viser nå «–» i stedet for «0.00» når absoluttverdien er 0</li>

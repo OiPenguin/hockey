@@ -72,33 +72,64 @@ if ($er_intern) {
     }
 }
 
-// Full mållogg for scoreboard – to kolonner (hjemme venstre, borte høyre)
+// Bygg sortert hendelsesliste: mål + opphevede utvisninger
+$sb_events = [];
+foreach ($alle_maal as $m) {
+    $sb_events[] = ['type' => 'maal', 'periode' => (int)$m['periode'], 'tid_sek' => (int)$m['tid_sek'], 'd' => $m];
+}
+foreach ($utv_alle as $u) {
+    if (!empty($u['opphevet'])) {
+        $sb_events[] = ['type' => 'utv_opphevet', 'periode' => (int)$u['periode'], 'tid_sek' => (int)$u['tid_sek'], 'd' => $u];
+    }
+}
+usort($sb_events, fn($a, $b) => $a['periode'] <=> $b['periode'] ?: $a['tid_sek'] <=> $b['tid_sek']);
+
 $maal_html = '';
 $gjeldende_periode = 0;
 $score_hjemme = 0;
 $score_borte  = 0;
-foreach ($alle_maal as $m) {
-    $periode = (int)$m['periode'];
+foreach ($sb_events as $ev) {
+    $periode = $ev['periode'];
     if ($periode > $gjeldende_periode && $gjeldende_periode > 0) {
         $maal_html .= '<div class="sb-maal-divider">P' . $gjeldende_periode . ': ' . $score_hjemme . '–' . $score_borte . '</div>';
     }
     $gjeldende_periode = $periode;
-    $min  = intdiv((int)$m['tid_sek'], 60);
-    $sek  = (int)$m['tid_sek'] % 60;
-    $tid  = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
-    $scorer_navn = trim($m['scorer_naam'] ?: (($m['scorer_fn'] ?? '') . ' ' . ($m['scorer_en'] ?? '')));
-    $info = h($tid) . ' · Skåring';
-    if ($scorer_navn) $info .= ' ' . h($scorer_navn);
-    $assists = [];
-    if (!empty($m['assist1_naam'])) $assists[] = h($m['assist1_naam']);
-    if (!empty($m['assist2_naam'])) $assists[] = h($m['assist2_naam']);
-    if ($assists) $info .= '<span class="sb-maal-assist">(' . implode(', ', $assists) . ')</span>';
-    if ($m['lag'] === 'hjemme') {
-        $score_hjemme++;
-        $maal_html .= '<div class="sb-maal-rad sb-maal-rad--hjemme">' . $info . '</div><div></div>';
+
+    if ($ev['type'] === 'maal') {
+        $m   = $ev['d'];
+        $min  = intdiv((int)$m['tid_sek'], 60);
+        $sek  = (int)$m['tid_sek'] % 60;
+        $tid  = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
+        $scorer_navn = trim($m['scorer_naam'] ?: (($m['scorer_fn'] ?? '') . ' ' . ($m['scorer_en'] ?? '')));
+        $info = h($tid) . ' · Skåring';
+        if ($scorer_navn) $info .= ' ' . h($scorer_navn);
+        $assists = [];
+        if (!empty($m['assist1_naam'])) $assists[] = h($m['assist1_naam']);
+        if (!empty($m['assist2_naam'])) $assists[] = h($m['assist2_naam']);
+        if ($assists) $info .= '<span class="sb-maal-assist">(' . implode(', ', $assists) . ')</span>';
+        if ($m['lag'] === 'hjemme') {
+            $score_hjemme++;
+            $maal_html .= '<div class="sb-maal-rad sb-maal-rad--hjemme">' . $info . '</div><div></div>';
+        } else {
+            $score_borte++;
+            $maal_html .= '<div></div><div class="sb-maal-rad sb-maal-rad--borte">' . $info . '</div>';
+        }
     } else {
-        $score_borte++;
-        $maal_html .= '<div></div><div class="sb-maal-rad sb-maal-rad--borte">' . $info . '</div>';
+        $u   = $ev['d'];
+        $min = intdiv((int)$u['tid_sek'], 60);
+        $sek = (int)$u['tid_sek'] % 60;
+        $tid = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
+        $sp  = h($u['spiller_navn'] ?: '?');
+        $var = match($u['varighet_type'] ?? '2') {
+            'match' => 'matchstraff', 'dobbel_3_9' => '3+9',
+            default => ($u['varighet_min'] ?? 2) . ' min',
+        };
+        $info = h($tid) . ' · Utv. ' . $sp . ' ' . h($var) . ' <span class="sb-maal-rad--utv-opphevet">Opphevet</span>';
+        if ($u['lag'] === 'hjemme') {
+            $maal_html .= '<div class="sb-maal-rad sb-maal-rad--hjemme sb-maal-rad--utv">' . $info . '</div><div></div>';
+        } else {
+            $maal_html .= '<div></div><div class="sb-maal-rad sb-maal-rad--borte sb-maal-rad--utv">' . $info . '</div>';
+        }
     }
 }
 
@@ -119,9 +150,9 @@ try {
     $utv_alle = $us->fetchAll();
 } catch (\Exception $e) {}
 
-// Vis alle utvisninger hele kampen
-$utv_hjemme = array_values(array_filter($utv_alle, fn($u) => $u['lag'] === 'hjemme'));
-$utv_borte  = array_values(array_filter($utv_alle, fn($u) => $u['lag'] === 'borte'));
+// Kun aktive (ikke opphevede) utvisninger vises i straffelogg-klokker
+$utv_hjemme = array_values(array_filter($utv_alle, fn($u) => $u['lag'] === 'hjemme' && empty($u['opphevet'])));
+$utv_borte  = array_values(array_filter($utv_alle, fn($u) => $u['lag'] === 'borte'  && empty($u['opphevet'])));
 
 $api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
 ?>
@@ -193,13 +224,12 @@ $api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
     .sb-maal-rad {
         font-size: clamp(0.75rem, 1.8vw, 1rem);
         letter-spacing: 0.03em;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
         opacity: 0.7;
     }
     .sb-maal-rad--hjemme { color: #e98080; text-align: left; }
     .sb-maal-rad--borte  { color: #aaa; text-align: right; }
+    .sb-maal-rad--utv    { color: #d97706; }
+    .sb-maal-rad--utv-opphevet { opacity: 0.5; font-style: italic; }
     .sb-ctrl {
         position: fixed;
         bottom: 1rem;
@@ -364,29 +394,40 @@ function fmt(sek) {
 function esc(s) {
     return (s ?? '').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
-function renderMaalListe(maal) {
-    if (!maal || !maal.length) return '';
+function renderHendelser(maal, utvisninger) {
+    const events = [];
+    (maal || []).forEach(m => events.push({ type: 'maal', periode: m.periode, tid_sek: m.tid_sek, d: m }));
+    (utvisninger || []).filter(u => u.opphevet).forEach(u => events.push({ type: 'utv', periode: u.periode, tid_sek: u.tid_sek, d: u }));
+    events.sort((a, b) => (a.periode - b.periode) || (a.tid_sek - b.tid_sek));
+    if (!events.length) return '';
     let html = '';
-    let gjeldendePeriode = 0;
-    let scoreHjemme = 0;
-    let scoreBorte = 0;
-    maal.forEach(m => {
-        const periode = m.periode;
-        if (periode > gjeldendePeriode && gjeldendePeriode > 0) {
+    let gjeldendePeriode = 0, scoreHjemme = 0, scoreBorte = 0;
+    events.forEach(ev => {
+        if (ev.periode > gjeldendePeriode && gjeldendePeriode > 0) {
             html += '<div class="sb-maal-divider">P' + gjeldendePeriode + ': ' + scoreHjemme + '–' + scoreBorte + '</div>';
         }
-        gjeldendePeriode = periode;
-        let txt = fmt(m.tid_sek) + ' · Skåring';
-        if (m.scorer) txt += ' ' + esc(m.scorer);
-        const assists = [];
-        if (m.assist1) assists.push(esc(m.assist1));
-        if (m.assist2) assists.push(esc(m.assist2));
-        if (assists.length) txt += '<span class="sb-maal-assist">(' + assists.join(', ') + ')</span>';
-        const isHjemme = m.lag === 'hjemme';
-        const klass = isHjemme ? 'sb-maal-rad--hjemme' : 'sb-maal-rad--borte';
-        const rad = '<div class="sb-maal-rad ' + klass + '">' + txt + '</div>';
-        if (isHjemme) { scoreHjemme++; html += rad + '<div></div>'; }
-        else          { scoreBorte++;  html += '<div></div>' + rad; }
+        gjeldendePeriode = ev.periode;
+        const isHjemme = ev.d.lag === 'hjemme';
+        const lagKlass = isHjemme ? 'sb-maal-rad--hjemme' : 'sb-maal-rad--borte';
+        if (ev.type === 'maal') {
+            const m = ev.d;
+            let txt = fmt(m.tid_sek) + ' · Skåring';
+            if (m.scorer) txt += ' ' + esc(m.scorer);
+            const assists = [];
+            if (m.assist1) assists.push(esc(m.assist1));
+            if (m.assist2) assists.push(esc(m.assist2));
+            if (assists.length) txt += '<span class="sb-maal-assist">(' + assists.join(', ') + ')</span>';
+            const rad = '<div class="sb-maal-rad ' + lagKlass + '">' + txt + '</div>';
+            if (isHjemme) { scoreHjemme++; html += rad + '<div></div>'; }
+            else          { scoreBorte++;  html += '<div></div>' + rad; }
+        } else {
+            const u = ev.d;
+            const var_ = u.varighet_type === 'match' ? 'matchstraff' : u.varighet_type === 'dobbel_3_9' ? '3+9' : (u.varighet_min + ' min');
+            const txt = fmt(u.tid_sek) + ' · Utv. ' + esc(u.spiller_navn || '?') + ' ' + esc(var_) + ' <span class="sb-maal-rad--utv-opphevet">Opphevet</span>';
+            const rad = '<div class="sb-maal-rad ' + lagKlass + ' sb-maal-rad--utv">' + txt + '</div>';
+            if (isHjemme) html += rad + '<div></div>';
+            else          html += '<div></div>' + rad;
+        }
     });
     return html;
 }
@@ -441,10 +482,10 @@ async function poll() {
 
         if (d.maal !== undefined) {
             const el = document.getElementById('sb-maal');
-            if (el) el.innerHTML = renderMaalListe(d.maal);
+            if (el) el.innerHTML = renderHendelser(d.maal, d.utvisninger);
         }
 
-        if (d.utvisninger) visPenalties(d.utvisninger, d.periode_nr, forloeptSek);
+        if (d.utvisninger) visPenalties(d.utvisninger.filter(u => !u.opphevet), d.periode_nr, forloeptSek);
     } catch (_) {}
 }
 

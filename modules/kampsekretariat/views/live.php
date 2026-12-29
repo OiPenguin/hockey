@@ -227,6 +227,16 @@ function utv_etikett(string $type, int $min): string {
     };
 }
 
+// Bygg sortert hendelsesliste for Kamphendelser-seksjonen
+$kamphendelser = [];
+foreach ($alle_maal as $m) {
+    $kamphendelser[] = ['type' => 'maal', 'periode' => (int)$m['periode'], 'tid_sek' => (int)$m['tid_sek'], 'd' => $m];
+}
+foreach ($alle_utvisninger as $u) {
+    $kamphendelser[] = ['type' => 'utv', 'periode' => (int)$u['periode'], 'tid_sek' => (int)$u['tid_sek'], 'd' => $u];
+}
+usort($kamphendelser, fn($a, $b) => $a['periode'] <=> $b['periode'] ?: $a['tid_sek'] <=> $b['tid_sek'] ?: ($a['type'] === 'maal' ? -1 : 1));
+
 $sidetittel = t('ks_tittel') . ' — ' . ($er_intern ? "$hjemme_navn vs $borte_navn" : $kamp['motstander']);
 require __DIR__ . '/../../../includes/header.php';
 ?>
@@ -549,7 +559,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
             <div class="ks-utv-rad" id="ks-utv-rad">
                 <div class="ks-utv-kolonne" id="ks-utv-hjemme">
                     <?php foreach ($alle_utvisninger as $u):
-                        if ($u['lag'] !== 'hjemme' || (int)$u['periode'] !== $periode_nr) continue;
+                        if ($u['lag'] !== 'hjemme' || (int)$u['periode'] !== $periode_nr || !empty($u['opphevet'])) continue;
                         $nr   = $u['draktnummer'] ? '#'.$u['draktnummer'] : '';
                         $navn = $u['spiller_navn'] ?: trim(($u['spiller_fnavn'] ?? '') . ' ' . ($u['spiller_enavn'] ?? ''));
                         $visn = trim("$nr $navn") ?: 'Ukjent';
@@ -558,21 +568,21 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                         <span class="utv-spiller" title="<?= h($visn) ?>"><?= h($visn) ?></span>
                         <span class="utv-tid" id="utv-tid-<?= $u['id'] ?>">--:--</span>
                         <?php if (!$er_avsluttet && har_rolle(2)): ?>
-                        <button class="utv-slett-sb" onclick="slettUtvisning(<?= $u['id'] ?>)" title="Fjern utvisning">✕</button>
+                        <button class="utv-slett-sb" onclick="opphevUtvisning(<?= $u['id'] ?>)" title="Opphev utvisning">✕</button>
                         <?php endif; ?>
                     </div>
                     <?php endforeach; ?>
                 </div>
                 <div class="ks-utv-kolonne ks-utv-kolonne--borte" id="ks-utv-borte">
                     <?php foreach ($alle_utvisninger as $u):
-                        if ($u['lag'] !== 'borte' || (int)$u['periode'] !== $periode_nr) continue;
+                        if ($u['lag'] !== 'borte' || (int)$u['periode'] !== $periode_nr || !empty($u['opphevet'])) continue;
                         $nr   = $u['draktnummer'] ? '#'.$u['draktnummer'] : '';
                         $navn = $u['spiller_navn'] ?: trim(($u['spiller_fnavn'] ?? '') . ' ' . ($u['spiller_enavn'] ?? ''));
                         $visn = trim("$nr $navn") ?: 'Ukjent';
                     ?>
                     <div class="ks-utv-klokke" id="utv-klokke-<?= $u['id'] ?>">
                         <?php if (!$er_avsluttet && har_rolle(2)): ?>
-                        <button class="utv-slett-sb" onclick="slettUtvisning(<?= $u['id'] ?>)" title="Fjern utvisning">✕</button>
+                        <button class="utv-slett-sb" onclick="opphevUtvisning(<?= $u['id'] ?>)" title="Opphev utvisning">✕</button>
                         <?php endif; ?>
                         <span class="utv-tid" id="utv-tid-<?= $u['id'] ?>">--:--</span>
                         <span class="utv-spiller" title="<?= h($visn) ?>"><?= h($visn) ?></span>
@@ -654,19 +664,19 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
         </div>
         <?php endif; ?>
 
-        <!-- Mållogg -->
-        <?php if ($alle_maal): ?>
+        <!-- Kamphendelser (mål + utvisninger, sortert) -->
+        <?php if ($kamphendelser): ?>
         <div class="kort">
-            <div class="kort__tittel">Mållogg</div>
-            <ul class="ks-maal-liste" id="ks-maal-liste">
-                <?php foreach ($alle_maal as $m): ?>
-                <?php
-                $min = intdiv((int)$m['tid_sek'], 60);
-                $sek = (int)$m['tid_sek'] % 60;
-                $tid_str = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
+            <div class="kort__tittel">Kamphendelser</div>
+            <ul class="ks-maal-liste">
+                <?php foreach ($kamphendelser as $hend):
+                    $h_min = intdiv($hend['tid_sek'], 60);
+                    $h_sek = $hend['tid_sek'] % 60;
+                    $h_tid = str_pad((string)$h_min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$h_sek, 2, '0', STR_PAD_LEFT);
                 ?>
+                <?php if ($hend['type'] === 'maal'): $m = $hend['d']; ?>
                 <li id="maal-<?= $m['id'] ?>">
-                    <span class="ks-maal-tid">P<?= (int)$m['periode'] ?> <?= h($tid_str) ?></span>
+                    <span class="ks-maal-tid">P<?= (int)$m['periode'] ?> <?= h($h_tid) ?></span>
                     <span class="ks-maal-lag ks-maal-lag--<?= h($m['lag']) ?>">
                         <?= $m['lag'] === 'hjemme' ? h($hjemme_navn) : h($borte_navn) ?>
                     </span>
@@ -683,48 +693,42 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                     <?php if (!$er_avsluttet && har_rolle(2)): ?>
                     <div style="display:flex;gap:0.2rem">
                     <button onclick="redigerMaal(<?= $m['id'] ?>, <?= (int)($m['scorer_id'] ?? 0) ?>, <?= (int)($m['assist1_id'] ?? 0) ?>, <?= (int)($m['assist2_id'] ?? 0) ?>, '<?= h($m['lag']) ?>', <?= (int)$m['tid_sek'] ?>)"
-                            class="knapp knapp--sekunder knapp--liten"
-                            title="Rediger mål">✎</button>
-                    <button onclick="slettMaal(<?= $m['id'] ?>)"
-                            class="knapp knapp--fare knapp--liten"
+                            class="knapp knapp--sekunder knapp--liten" title="Rediger mål">✎</button>
+                    <button onclick="slettMaal(<?= $m['id'] ?>)" class="knapp knapp--fare knapp--liten"
                             title="<?= h(t('ks_slett_maal')) ?>">✕</button>
                     </div>
                     <?php endif; ?>
                 </li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-        <?php endif; ?>
-
-        <!-- Utvisningslogg -->
-        <?php if ($alle_utvisninger): ?>
-        <div class="kort">
-            <div class="kort__tittel">Utvisninger</div>
-            <ul class="ks-utv-liste">
-                <?php foreach ($alle_utvisninger as $u):
-                    $umin = intdiv((int)$u['tid_sek'], 60);
-                    $usek = (int)$u['tid_sek'] % 60;
-                    $utid = str_pad((string)$umin, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$usek, 2, '0', STR_PAD_LEFT);
-                    $unr  = $u['draktnummer'] ? '#'.$u['draktnummer'] : '';
+                <?php else: $u = $hend['d'];
+                    $unr   = $u['draktnummer'] ? '#'.$u['draktnummer'] : '';
                     $unavn = $u['spiller_navn'] ?: trim(($u['spiller_fnavn'] ?? '') . ' ' . ($u['spiller_enavn'] ?? ''));
                     $uvisn = trim("$unr $unavn") ?: 'Ukjent';
+                    $er_opphevet = !empty($u['opphevet']);
                 ?>
-                <li>
-                    <span class="ks-maal-tid">P<?= (int)$u['periode'] ?> <?= h($utid) ?></span>
+                <li<?= $er_opphevet ? ' style="opacity:0.45"' : '' ?>>
+                    <span class="ks-maal-tid">P<?= (int)$u['periode'] ?> <?= h($h_tid) ?></span>
                     <span class="ks-maal-lag ks-maal-lag--<?= h($u['lag']) ?>">
                         <?= $u['lag'] === 'hjemme' ? h($hjemme_navn) : h($borte_navn) ?>
                     </span>
-                    <span style="flex:1"><?= h($uvisn) ?><?php if (!empty($u['grunn'])): ?> <span style="color:var(--gra-400);font-size:0.8em"><?= h($u['grunn']) ?></span><?php endif; ?></span>
-                    <span class="ks-utv-merke"><?= h(utv_etikett($u['varighet_type'], (int)$u['varighet_min'])) ?></span>
+                    <span style="flex:1">
+                        <?= h($uvisn) ?>
+                        <span class="ks-utv-merke"><?= h(utv_etikett($u['varighet_type'], (int)$u['varighet_min'])) ?></span>
+                        <?php if (!empty($u['grunn'])): ?> <span style="color:var(--gra-400);font-size:0.8em"><?= h($u['grunn']) ?></span><?php endif; ?>
+                        <?php if ($er_opphevet): ?> <span style="color:var(--gra-500);font-size:0.8em;font-style:italic">Opphevet</span><?php endif; ?>
+                    </span>
                     <?php if (!$er_avsluttet && har_rolle(2)): ?>
                     <div style="display:flex;gap:0.2rem">
+                    <?php if (!$er_opphevet): ?>
                     <button onclick="redigerUtvisning(<?= $u['id'] ?>, '<?= h($u['lag']) ?>', <?= (int)($u['spiller_id'] ?? 0) ?>, '<?= h($u['varighet_type']) ?>', <?= (int)$u['varighet_min'] ?>, <?= (int)$u['tid_sek'] ?>)"
                             class="knapp knapp--sekunder knapp--liten" title="<?= h(t('ks_rediger_utvisning')) ?>">✎</button>
-                    <button onclick="slettUtvisning(<?= $u['id'] ?>)"
-                            class="knapp knapp--fare knapp--liten" title="Fjern utvisning">✕</button>
+                    <button onclick="opphevUtvisning(<?= $u['id'] ?>)" class="knapp knapp--fare knapp--liten" title="Opphev utvisning">✕</button>
+                    <?php else: ?>
+                    <button onclick="slettUtvisningHard(<?= $u['id'] ?>)" class="knapp knapp--fare knapp--liten" title="Slett (datafeil)">✕</button>
+                    <?php endif; ?>
                     </div>
                     <?php endif; ?>
                 </li>
+                <?php endif; ?>
                 <?php endforeach; ?>
             </ul>
         </div>
@@ -1055,7 +1059,7 @@ const SPILLERE        = <?= json_encode(array_values(array_map($mapSp, $spillerl
 const SPILLERE_HJEMME = <?= json_encode(array_values(array_map($mapSp, $spillere_hjemme))) ?>;
 const SPILLERE_BORTE  = <?= json_encode(array_values(array_map($mapSp, $spillere_borte))) ?>;
 
-// Utvisninger for JS
+// Utvisninger for JS (kun aktive – ikke opphevet)
 const UTVISNINGER = <?= json_encode(array_values(array_map(fn($u) => [
     'id'           => (int)$u['id'],
     'lag'          => $u['lag'],
@@ -1066,7 +1070,7 @@ const UTVISNINGER = <?= json_encode(array_values(array_map(fn($u) => [
     'spiller_id'   => $u['spiller_id'] ? (int)$u['spiller_id'] : null,
     'spiller_navn' => $u['spiller_navn'] ?? null,
     'grunn'        => $u['grunn'] ?? '',
-], $alle_utvisninger))) ?>;
+], array_filter($alle_utvisninger, fn($u) => empty($u['opphevet']))))) ?>;
 
 let utvisningsDone = {};
 
@@ -1475,8 +1479,14 @@ async function registrerUtvisning(type, tilpasssMin) {
     }
 }
 
-async function slettUtvisning(utvId) {
-    if (!confirm('Fjerne utvisningen?')) return;
+async function opphevUtvisning(utvId) {
+    if (!confirm('Oppheve utvisningen?')) return;
+    const json = await ksPost({ handling: 'utvisning_opphev', utvisning_id: utvId });
+    if (json.ok) location.reload();
+}
+
+async function slettUtvisningHard(utvId) {
+    if (!confirm('Slette utvisningen permanent (bruk kun ved datafeil)?')) return;
     const json = await ksPost({ handling: 'utvisning_slett', utvisning_id: utvId });
     if (json.ok) location.reload();
 }
@@ -1624,8 +1634,8 @@ function sjekkPenaltyEtterMaal(motstanderLag, etterpaa) {
 async function bekreftUtvNullstill(utvId) {
     document.getElementById('utv-nullstill-modal').close();
     if (utvId !== null) {
-        const json = await ksPost({ handling: 'utvisning_slett', utvisning_id: utvId });
-        if (!json.ok) { alert('Feil ved fjerning av utvisning.'); }
+        const json = await ksPost({ handling: 'utvisning_opphev', utvisning_id: utvId });
+        if (!json.ok) { alert('Feil ved opphev av utvisning.'); }
     }
     if (penaltyEtterMaalCb) { penaltyEtterMaalCb(); penaltyEtterMaalCb = null; }
 }

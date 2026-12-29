@@ -311,8 +311,17 @@ switch ($handling) {
         )->execute([$utv_spl_id, $utv_type, $utv_min, $utv_tid_sek, $utv_grunn, $utv_id]);
         ks_ok();
 
-    case 'utvisning_slett':
+    case 'utvisning_opphev':
         if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
+        $utv_id = (int)($_POST['utvisning_id'] ?? 0);
+        if (!$utv_id) ks_feil('Ugyldig utvisnings-ID.');
+        $u = $pdo->prepare('SELECT id FROM kampsekretariat_utvisninger WHERE id = ? AND kamp_id = ?');
+        $u->execute([$utv_id, $kamp_id]);
+        if (!$u->fetch()) ks_feil('Utvisning ikke funnet.');
+        $pdo->prepare('UPDATE kampsekretariat_utvisninger SET opphevet = 1 WHERE id = ?')->execute([$utv_id]);
+        ks_ok();
+
+    case 'utvisning_slett':
         $utv_id = (int)($_POST['utvisning_id'] ?? 0);
         if (!$utv_id) ks_feil('Ugyldig utvisnings-ID.');
         $u = $pdo->prepare('SELECT id FROM kampsekretariat_utvisninger WHERE id = ? AND kamp_id = ?');

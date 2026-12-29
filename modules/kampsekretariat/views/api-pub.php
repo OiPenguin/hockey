@@ -125,5 +125,6 @@ echo json_encode([
         'varighet_min' => (int)$u['varighet_min'],
         'spiller_navn' => $u['spiller_navn'] ?? null,
         'grunn'        => $u['grunn'] ?? '',
+        'opphevet'     => !empty($u['opphevet']),
     ], $alle_utvisninger)),
 ]);

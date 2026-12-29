@@ -108,9 +108,10 @@ foreach ($alle_maal as $m) {
     ];
 }
 foreach ($alle_utvisninger as $u) {
-    $rem    = $u['varighet_type'] === 'match' ? null
+    $opphevet_u = !empty($u['opphevet']);
+    $rem    = $opphevet_u || $u['varighet_type'] === 'match' ? null
             : ((int)$u['varighet_min'] * 60 - max(0, $forloept_sek_utv - (int)$u['tid_sek']));
-    $ferdig = $rem !== null && $rem <= 0;
+    $ferdig = $opphevet_u || ($rem !== null && $rem <= 0);
     $hendelser[] = [
         'type'          => 'utv',
         'lag'           => $u['lag'],
@@ -121,6 +122,7 @@ foreach ($alle_utvisninger as $u) {
         'varighet_min'  => (int)$u['varighet_min'],
         'grunn'         => $u['grunn'] ?? '',
         'ferdig'        => $ferdig,
+        'opphevet'      => $opphevet_u,
     ];
 }
 usort($hendelser, fn($a, $b) => $a['periode'] <=> $b['periode'] ?: $a['tid_sek'] <=> $b['tid_sek'] ?: ($a['type'] === 'maal' ? -1 : 1));
@@ -259,6 +261,7 @@ function utv_etikett_pub2(string $type, int $min): string {
                             <?= $ev['spiller_navn'] ? h($ev['spiller_navn']) : 'Ukjent' ?>
                             <span class="pub-h-straf"><?= h(utv_etikett_pub2($ev['varighet_type'], $ev['varighet_min'])) ?></span>
                             <?php if ($ev['grunn']): ?><span class="pub-h-assist"><?= h($ev['grunn']) ?></span><?php endif; ?>
+                            <?php if ($ev['opphevet']): ?><span class="pub-h-assist">Opphevet</span><?php endif; ?>
                         </span>
                     </div>
                 <?php endif; ?>
@@ -330,12 +333,12 @@ function renderKamphendelser(maal, utvisninger) {
     }));
     const elapsed = erAvsluttet ? 99999 : forloeptSek;
     utvisninger.forEach(u => {
-        const rem    = u.varighet_type === 'match' ? null : (u.varighet_min * 60 - Math.max(0, elapsed - u.tid_sek));
-        const ferdig = rem !== null && rem <= 0;
+        const rem    = (u.opphevet || u.varighet_type === 'match') ? null : (u.varighet_min * 60 - Math.max(0, elapsed - u.tid_sek));
+        const ferdig = u.opphevet || (rem !== null && rem <= 0);
         hendelser.push({
             type: 'utv', lag: u.lag, periode: u.periode, tid_sek: u.tid_sek,
             spiller_navn: u.spiller_navn, varighet_type: u.varighet_type,
-            varighet_min: u.varighet_min, grunn: u.grunn, ferdig,
+            varighet_min: u.varighet_min, grunn: u.grunn, ferdig, opphevet: u.opphevet,
         });
     });
     hendelser.sort((a, b) => (a.periode - b.periode) || (a.tid_sek - b.tid_sek) || (a.type === 'maal' ? -1 : 1));
@@ -366,10 +369,11 @@ function renderKamphendelser(maal, utvisninger) {
             const etikett    = esc(utvEtikett(ev.varighet_type, ev.varighet_min));
             const grunn      = ev.grunn ? ` <span class="pub-h-assist">${esc(ev.grunn)}</span>` : '';
             const ferdigKlas = ev.ferdig ? ' pub-hendelse--utv-ferdig' : '';
+            const opphevet   = ev.opphevet ? ` <span class="pub-h-assist">Opphevet</span>` : '';
             html += `<div class="pub-hendelse${ferdigKlas}">
                 <span class="pub-h-tid">${fmt(ev.tid_sek)}</span>
                 <span class="pub-h-lag pub-h-lag--${lagKlass}">${lagNavn}</span>
-                <span class="pub-h-info">${esc(ev.spiller_navn || 'Ukjent')} <span class="pub-h-straf">${etikett}</span>${grunn}</span>
+                <span class="pub-h-info">${esc(ev.spiller_navn || 'Ukjent')} <span class="pub-h-straf">${etikett}</span>${grunn}${opphevet}</span>
             </div>`;
         }
     });

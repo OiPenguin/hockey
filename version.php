@@ -1,2 +1,2 @@
 <?php
-define('APP_VERSION', '1.9.47');
+define('APP_VERSION', '1.9.48');

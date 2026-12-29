@@ -560,4 +560,17 @@ return [
     'posisjon_kort'             => 'Pos.',
     'assist_header'             => 'Assist',
     'poeng_header'              => 'Points',
+
+    // My profile – statistics tab
+    'mp_statistikk_fane'         => 'Statistics',
+    'mp_siste_aktiviteter'       => 'Recent activities',
+    'mp_ingen_aktiviteter'       => 'No activities yet.',
+    'mp_intern_kamp'             => 'Internal',
+    'mp_oppmote_treninger'       => 'Training attendance',
+    'mp_karrierestat'            => 'Career statistics',
+    'mp_oppmote_pct'             => 'Attendance %',
+    'mp_intern_kamp_rad'         => 'Internal game',
+    'mp_ekstern_kamp_rad'        => 'External game',
+    'mp_total_rad'               => 'Total',
+    'mp_ingen_spillerprofil_stat'=> 'Link your account to a player profile to see statistics.',
 ];

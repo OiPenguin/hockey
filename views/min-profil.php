@@ -53,6 +53,156 @@ $posisjon_navn = [
 // Global spillerinfo (fra første lag, spillere er globale)
 $spiller = $lag_profiler[0] ?? null;
 
+// === Statistikk-data ===
+$siste_aktiviteter = [];
+$opp_per_lag       = [];
+$gp_intern = $gp_ekstern = 0;
+$g_int = $a_int = $pim_int = $seire_int = $tap_int = $pm_int = 0;
+$g_eks = $a_eks = $pim_eks = $seire_eks = $tap_eks = $pm_eks = 0;
+
+if ($spiller) {
+    $sp_id = (int)$spiller['spillere_id'];
+    $pdo   = db();
+
+    // Siste 5 aktiviteter (treninger/kamper)
+    $akt_stmt = $pdo->prepare("
+        SELECT t.dato, t.id AS trening_id, l.navn AS lag_navn,
+               k.id AS kamp_id, k.motstander, k.hjemme
+        FROM deltakelse d
+        JOIN treninger t ON t.id = d.trening_id
+        JOIN lag l ON l.id = t.lag_id
+        LEFT JOIN kampsekretariat_kamper k ON k.trening_id = t.id
+            AND (k.er_demo = 0 OR k.er_demo IS NULL) AND k.status = 'avsluttet'
+        WHERE d.spiller_id = ?
+        GROUP BY t.id
+        ORDER BY t.dato DESC, t.id DESC
+        LIMIT 5
+    ");
+    $akt_stmt->execute([$sp_id]);
+    foreach ($akt_stmt->fetchAll() as $akt) {
+        $is_intern = $akt['kamp_id'] && ($akt['motstander'] === null || $akt['motstander'] === '' || $akt['motstander'] === 'Intern');
+        $entry = [
+            'dato'      => $akt['dato'],
+            'type'      => $akt['kamp_id'] ? ($is_intern ? 'intern' : 'kamp') : 'trening',
+            'lag_navn'  => $akt['lag_navn'],
+            'kamp_id'   => $akt['kamp_id'],
+            'motstander'=> $akt['motstander'],
+            'maal' => null, 'ass' => null, 'pim' => null,
+            'vi' => null, 'de' => null,
+        ];
+        if ($akt['kamp_id']) {
+            $sc = $pdo->prepare("SELECT
+                SUM(CASE WHEN scorer_id = ? THEN 1 ELSE 0 END) AS maal,
+                SUM(CASE WHEN assist1_id = ? OR assist2_id = ? THEN 1 ELSE 0 END) AS ass
+                FROM kampsekretariat_maal WHERE kamp_id = ?");
+            $sc->execute([$sp_id, $sp_id, $sp_id, $akt['kamp_id']]);
+            $scr = $sc->fetch();
+            $entry['maal'] = (int)($scr['maal'] ?? 0);
+            $entry['ass']  = (int)($scr['ass']  ?? 0);
+            $pimq = $pdo->prepare("SELECT
+                SUM(CASE WHEN varighet_type NOT IN ('match','dobbel_3_9') THEN CAST(varighet_min AS INTEGER) ELSE 0 END) AS pim
+                FROM kampsekretariat_utvisninger
+                WHERE kamp_id = ? AND spiller_id = ? AND (opphevet = 0 OR opphevet IS NULL)");
+            $pimq->execute([$akt['kamp_id'], $sp_id]);
+            $pimr = $pimq->fetch();
+            $entry['pim'] = (int)($pimr['pim'] ?? 0);
+            if (!$is_intern) {
+                $resq = $pdo->prepare("SELECT
+                    SUM(CASE WHEN lag='hjemme' THEN 1 ELSE 0 END) AS hm,
+                    SUM(CASE WHEN lag='borte'  THEN 1 ELSE 0 END) AS bm
+                    FROM kampsekretariat_maal WHERE kamp_id = ?");
+                $resq->execute([$akt['kamp_id']]);
+                $resr = $resq->fetch();
+                $entry['vi'] = (bool)$akt['hjemme'] ? (int)$resr['hm'] : (int)$resr['bm'];
+                $entry['de'] = (bool)$akt['hjemme'] ? (int)$resr['bm'] : (int)$resr['hm'];
+            }
+        }
+        $siste_aktiviteter[] = $entry;
+    }
+
+    // Oppmøte per lag
+    foreach ($lag_profiler as $lp) {
+        $lid  = (int)$lp['id'];
+        $totq = $pdo->prepare("SELECT COUNT(*) FROM treninger WHERE lag_id = ? AND type = 'trening'");
+        $totq->execute([$lid]);
+        $tot  = (int)$totq->fetchColumn();
+        $delq = $pdo->prepare("SELECT COUNT(*) FROM deltakelse d JOIN treninger t ON t.id = d.trening_id WHERE t.lag_id = ? AND t.type = 'trening' AND d.spiller_id = ?");
+        $delq->execute([$lid, $sp_id]);
+        $del  = (int)$delq->fetchColumn();
+        $opp_per_lag[] = ['lag_navn' => $lp['navn'], 'del' => $del, 'tot' => $tot];
+    }
+
+    // GP internkamper
+    $q = $pdo->prepare("SELECT COUNT(DISTINCT k.id) FROM deltakelse d JOIN treninger t ON t.id = d.trening_id JOIN kampsekretariat_kamper k ON k.trening_id = t.id WHERE d.spiller_id = ? AND (k.er_demo = 0 OR k.er_demo IS NULL) AND k.status = 'avsluttet' AND (k.motstander IS NULL OR k.motstander IN ('','Intern'))");
+    $q->execute([$sp_id]); $gp_intern = (int)$q->fetchColumn();
+
+    // GP eksternkamper
+    $q = $pdo->prepare("SELECT COUNT(DISTINCT k.id) FROM deltakelse d JOIN treninger t ON t.id = d.trening_id JOIN kampsekretariat_kamper k ON k.trening_id = t.id WHERE d.spiller_id = ? AND (k.er_demo = 0 OR k.er_demo IS NULL) AND k.status = 'avsluttet' AND k.motstander IS NOT NULL AND k.motstander NOT IN ('','Intern')");
+    $q->execute([$sp_id]); $gp_ekstern = (int)$q->fetchColumn();
+
+    // Scoring internkamper
+    $q = $pdo->prepare("SELECT SUM(CASE WHEN km.scorer_id=? THEN 1 ELSE 0 END) AS maal, SUM(CASE WHEN km.assist1_id=? OR km.assist2_id=? THEN 1 ELSE 0 END) AS ass FROM kampsekretariat_maal km JOIN kampsekretariat_kamper k ON k.id=km.kamp_id WHERE (k.er_demo=0 OR k.er_demo IS NULL) AND k.status='avsluttet' AND (k.motstander IS NULL OR k.motstander IN ('','Intern'))");
+    $q->execute([$sp_id, $sp_id, $sp_id]); $r = $q->fetch();
+    $g_int = (int)($r['maal'] ?? 0); $a_int = (int)($r['ass'] ?? 0);
+
+    // Scoring eksternkamper (bare mål for vårt lag)
+    $q = $pdo->prepare("SELECT SUM(CASE WHEN km.scorer_id=? THEN 1 ELSE 0 END) AS maal, SUM(CASE WHEN km.assist1_id=? OR km.assist2_id=? THEN 1 ELSE 0 END) AS ass FROM kampsekretariat_maal km JOIN kampsekretariat_kamper k ON k.id=km.kamp_id WHERE (k.er_demo=0 OR k.er_demo IS NULL) AND k.status='avsluttet' AND k.motstander IS NOT NULL AND k.motstander NOT IN ('','Intern') AND ((k.hjemme=1 AND km.lag='hjemme') OR (k.hjemme=0 AND km.lag='borte'))");
+    $q->execute([$sp_id, $sp_id, $sp_id]); $r = $q->fetch();
+    $g_eks = (int)($r['maal'] ?? 0); $a_eks = (int)($r['ass'] ?? 0);
+
+    // PIM (intern + ekstern, opphevet utvisninger telles ikke)
+    $q = $pdo->prepare("SELECT
+        SUM(CASE WHEN (k.motstander IS NULL OR k.motstander IN ('','Intern')) AND u.varighet_type NOT IN ('match','dobbel_3_9') THEN CAST(u.varighet_min AS INTEGER) ELSE 0 END) AS pim_int,
+        SUM(CASE WHEN k.motstander IS NOT NULL AND k.motstander NOT IN ('','Intern') AND u.varighet_type NOT IN ('match','dobbel_3_9') THEN CAST(u.varighet_min AS INTEGER) ELSE 0 END) AS pim_eks
+        FROM kampsekretariat_utvisninger u JOIN kampsekretariat_kamper k ON k.id=u.kamp_id
+        WHERE u.spiller_id=? AND (k.er_demo=0 OR k.er_demo IS NULL) AND k.status='avsluttet'
+          AND (u.opphevet=0 OR u.opphevet IS NULL)");
+    $q->execute([$sp_id]); $r = $q->fetch();
+    $pim_int = (int)($r['pim_int'] ?? 0); $pim_eks = (int)($r['pim_eks'] ?? 0);
+
+    // V-T/+/- eksternkamper (via deltakelse)
+    $q = $pdo->prepare("
+        SELECT
+            SUM(CASE WHEN (k.hjemme=1 AND COALESCE(g.hm,0)>COALESCE(g.bm,0)) OR (k.hjemme=0 AND COALESCE(g.bm,0)>COALESCE(g.hm,0)) THEN 1 ELSE 0 END) AS seire,
+            SUM(CASE WHEN (k.hjemme=1 AND COALESCE(g.hm,0)<COALESCE(g.bm,0)) OR (k.hjemme=0 AND COALESCE(g.bm,0)<COALESCE(g.hm,0)) THEN 1 ELSE 0 END) AS tap,
+            SUM(CASE WHEN k.hjemme=1 THEN COALESCE(g.hm,0)-COALESCE(g.bm,0) ELSE COALESCE(g.bm,0)-COALESCE(g.hm,0) END) AS pm
+        FROM deltakelse d
+        JOIN treninger t ON t.id=d.trening_id
+        JOIN kampsekretariat_kamper k ON k.trening_id=t.id
+            AND k.motstander IS NOT NULL AND k.motstander NOT IN ('','Intern')
+            AND (k.er_demo=0 OR k.er_demo IS NULL) AND k.status='avsluttet'
+        LEFT JOIN (SELECT kamp_id, SUM(CASE WHEN lag='hjemme' THEN 1 ELSE 0 END) AS hm, SUM(CASE WHEN lag='borte' THEN 1 ELSE 0 END) AS bm FROM kampsekretariat_maal GROUP BY kamp_id) g ON g.kamp_id=k.id
+        WHERE d.spiller_id=?");
+    $q->execute([$sp_id]); $r = $q->fetch();
+    $seire_eks = (int)($r['seire'] ?? 0); $tap_eks = (int)($r['tap'] ?? 0); $pm_eks = (int)($r['pm'] ?? 0);
+
+    // V-T/+/- internkamper (via rekker-oppstilling)
+    try {
+        $q = $pdo->prepare("
+            SELECT
+                SUM(CASE WHEN (ra.lag_id=1 AND COALESCE(res.lag_a_maal,0)>COALESCE(res.lag_b_maal,0)) OR (ra.lag_id=2 AND COALESCE(res.lag_b_maal,0)>COALESCE(res.lag_a_maal,0)) THEN 1 ELSE 0 END) AS seire,
+                SUM(CASE WHEN (ra.lag_id=1 AND COALESCE(res.lag_a_maal,0)<COALESCE(res.lag_b_maal,0)) OR (ra.lag_id=2 AND COALESCE(res.lag_b_maal,0)<COALESCE(res.lag_a_maal,0)) THEN 1 ELSE 0 END) AS tap,
+                SUM(CASE WHEN ra.lag_id=1 THEN COALESCE(res.lag_a_maal,0)-COALESCE(res.lag_b_maal,0) ELSE COALESCE(res.lag_b_maal,0)-COALESCE(res.lag_a_maal,0) END) AS pm
+            FROM (
+                SELECT MIN(r2.lag_id) AS lag_id, r2.trening_id FROM (
+                    SELECT trening_id, lag_id FROM rekker WHERE keeper=?
+                    UNION ALL SELECT trening_id, lag_id FROM rekker WHERE venstre_back=?
+                    UNION ALL SELECT trening_id, lag_id FROM rekker WHERE hoeyre_back=?
+                    UNION ALL SELECT trening_id, lag_id FROM rekker WHERE venstre_wing=?
+                    UNION ALL SELECT trening_id, lag_id FROM rekker WHERE senter=?
+                    UNION ALL SELECT trening_id, lag_id FROM rekker WHERE hoeyre_wing=?
+                ) r2 GROUP BY r2.trening_id
+            ) ra
+            JOIN treninger tr ON tr.id=ra.trening_id
+            JOIN kampsekretariat_kamper k ON k.trening_id=tr.id
+                AND (k.motstander IS NULL OR k.motstander IN ('','Intern'))
+                AND (k.er_demo=0 OR k.er_demo IS NULL) AND k.status='avsluttet'
+            LEFT JOIN treningsresultat res ON res.trening_id=tr.id");
+        $q->execute([$sp_id, $sp_id, $sp_id, $sp_id, $sp_id, $sp_id]); $r = $q->fetch();
+        $seire_int = (int)($r['seire'] ?? 0); $tap_int = (int)($r['tap'] ?? 0); $pm_int = (int)($r['pm'] ?? 0);
+    } catch (Exception $e) {}
+}
+
 // Aktiv fane — standard personalia; POST-feil styrer til riktig fane
 $aktiv_fane = $_GET['fane'] ?? 'personalia';
 
@@ -173,6 +323,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Valider aktiv fane mot tilgjengelige
 $gyldige = ['personalia'];
+if ($spiller) $gyldige[] = 'statistikk';
 foreach ($lag_profiler as $lp) $gyldige[] = 'lag-' . $lp['id'];
 if (!in_array($aktiv_fane, $gyldige)) $aktiv_fane = 'personalia';
 
@@ -208,6 +359,12 @@ require __DIR__ . '/../includes/header.php';
                 data-fane="personalia">
             <?= h(t('personalia')) ?>
         </button>
+        <?php if ($spiller): ?>
+        <button class="fane-knapp<?= $aktiv_fane === 'statistikk' ? ' fane-knapp--aktiv' : '' ?>"
+                data-fane="statistikk">
+            <?= h(t('mp_statistikk_fane')) ?>
+        </button>
+        <?php endif; ?>
         <?php foreach ($lag_profiler as $lp):
             $lf    = $lag_farger[$lp['id']] ?? [];
             $l_prim = $lf['farge_primaer'] ?? $p_prim;
@@ -373,6 +530,165 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
 
     </div><!-- /fane-personalia -->
+
+    <!-- FANE: Statistikk -->
+    <?php if ($spiller): ?>
+    <div id="fane-statistikk" class="fane-innhold" <?= $aktiv_fane !== 'statistikk' ? 'hidden' : '' ?>>
+
+        <?php
+        $tot_del = array_sum(array_column($opp_per_lag, 'del'));
+        $tot_all = array_sum(array_column($opp_per_lag, 'tot'));
+        $oppm_pct = $tot_all > 0 ? round($tot_del / $tot_all * 100) : 0;
+        $tot_maal  = $g_int + $g_eks;
+        $tot_ass   = $a_int + $a_eks;
+        $tot_poeng = $tot_maal + $tot_ass;
+        ?>
+
+        <!-- Nøkkeltall -->
+        <div class="statistikk-rad" style="margin-bottom:1.5rem">
+            <div class="statistikk-kort">
+                <span class="statistikk-kort__tall"><?= $tot_del ?>/<?= $tot_all ?></span>
+                <span class="statistikk-kort__etikett"><?= h(t('mp_oppmote_treninger')) ?> (<?= $oppm_pct ?>%)</span>
+            </div>
+            <div class="statistikk-kort">
+                <span class="statistikk-kort__tall"><?= $tot_maal ?: '–' ?></span>
+                <span class="statistikk-kort__etikett"><?= h(t('maal_header')) ?></span>
+            </div>
+            <div class="statistikk-kort">
+                <span class="statistikk-kort__tall"><?= $tot_ass ?: '–' ?></span>
+                <span class="statistikk-kort__etikett"><?= h(t('ast_header')) ?></span>
+            </div>
+            <div class="statistikk-kort">
+                <span class="statistikk-kort__tall"><?= $tot_poeng ?: '–' ?></span>
+                <span class="statistikk-kort__etikett"><?= h(t('poeng_header')) ?></span>
+            </div>
+        </div>
+
+        <!-- Siste aktiviteter -->
+        <div class="kort" style="margin-bottom:1.5rem">
+            <div class="kort__tittel"><?= h(t('mp_siste_aktiviteter')) ?></div>
+            <?php if (empty($siste_aktiviteter)): ?>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('mp_ingen_aktiviteter')) ?></p>
+            <?php else: ?>
+            <div class="tabell-wrapper" style="margin-top:0.75rem">
+                <table class="tabell tabell--kompakt">
+                    <thead><tr>
+                        <th><?= h(t('dato')) ?></th>
+                        <th><?= h(t('type')) ?></th>
+                        <th><?= h(t('lag')) ?></th>
+                        <th title="Mål"><?= h(t('maal_header')) ?></th>
+                        <th title="Assists"><?= h(t('ast_header')) ?></th>
+                        <th title="Straffeминutter">PIM</th>
+                        <th><?= h(t('resultat')) ?></th>
+                    </tr></thead>
+                    <tbody>
+                        <?php foreach ($siste_aktiviteter as $akt): ?>
+                        <tr>
+                            <td><?= h(dato_no($akt['dato'])) ?></td>
+                            <td><?php
+                                if ($akt['type'] === 'kamp') {
+                                    echo '<span class="merke merke--ok" style="font-size:0.75rem">' . h(t('kamp_type')) . '</span>';
+                                } elseif ($akt['type'] === 'intern') {
+                                    echo '<span class="merke merke--gra" style="font-size:0.75rem">' . h(t('mp_intern_kamp')) . '</span>';
+                                } else {
+                                    echo '<span style="color:var(--gra-500);font-size:0.875rem">' . h(t('trening')) . '</span>';
+                                }
+                            ?></td>
+                            <td style="font-size:0.875rem"><?= h($akt['lag_navn']) ?></td>
+                            <td><?= $akt['maal'] !== null ? ($akt['maal'] ?: '–') : '<span style="color:var(--gra-300)">–</span>' ?></td>
+                            <td><?= $akt['ass']  !== null ? ($akt['ass']  ?: '–') : '<span style="color:var(--gra-300)">–</span>' ?></td>
+                            <td style="color:var(--gra-600)"><?= $akt['pim'] !== null ? ($akt['pim'] ?: '–') : '<span style="color:var(--gra-300)">–</span>' ?></td>
+                            <td><?php
+                                if ($akt['vi'] !== null) {
+                                    $seier = $akt['vi'] > $akt['de'];
+                                    $tap_a = $akt['vi'] < $akt['de'];
+                                    $farge = $seier ? 'var(--farge-ok,#1a7a4a)' : ($tap_a ? 'var(--farge-feil,#c0392b)' : 'inherit');
+                                    echo '<span style="font-weight:600;color:' . $farge . '">' . $akt['vi'] . '–' . $akt['de'] . '</span>';
+                                    if ($akt['motstander']) echo ' <span style="font-size:0.8rem;color:var(--gra-500)">mot ' . h($akt['motstander']) . '</span>';
+                                } else {
+                                    echo '<span style="color:var(--gra-300)">–</span>';
+                                }
+                            ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- Karrierestatistikk -->
+        <div class="kort" style="margin-bottom:1.5rem">
+            <div class="kort__tittel"><?= h(t('mp_karrierestat')) ?></div>
+            <div class="tabell-wrapper" style="margin-top:0.75rem">
+                <table class="tabell tabell--kompakt">
+                    <thead><tr>
+                        <th></th>
+                        <th title="Kamper spilt">GP</th>
+                        <th title="Mål"><?= h(t('maal_header')) ?></th>
+                        <th title="Assists"><?= h(t('ast_header')) ?></th>
+                        <th title="Poeng"><?= h(t('poeng_header')) ?></th>
+                        <th title="Straffeминutter">PIM</th>
+                        <th title="Seire–Tap">V-T</th>
+                        <th title="Pluss/minus">+/-</th>
+                    </tr></thead>
+                    <tbody>
+                        <?php
+                        $rows = [
+                            ['label' => t('mp_intern_kamp_rad'), 'gp' => $gp_intern, 'g' => $g_int, 'a' => $a_int, 'pim' => $pim_int, 'seire' => $seire_int, 'tap' => $tap_int, 'pm' => $pm_int],
+                            ['label' => t('mp_ekstern_kamp_rad'), 'gp' => $gp_ekstern, 'g' => $g_eks, 'a' => $a_eks, 'pim' => $pim_eks, 'seire' => $seire_eks, 'tap' => $tap_eks, 'pm' => $pm_eks],
+                            ['label' => t('mp_total_rad'), 'gp' => $gp_intern + $gp_ekstern, 'g' => $tot_maal, 'a' => $tot_ass, 'pim' => $pim_int + $pim_eks, 'seire' => $seire_int + $seire_eks, 'tap' => $tap_int + $tap_eks, 'pm' => $pm_int + $pm_eks, 'bold' => true],
+                        ];
+                        foreach ($rows as $row):
+                            $pts   = $row['g'] + $row['a'];
+                            $pm    = $row['pm'];
+                            $pm_f  = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');
+                            $pm_s  = $pm > 0 ? "+{$pm}" : ($pm < 0 ? (string)$pm : '–');
+                            $wl    = ($row['seire'] || $row['tap']) ? "{$row['seire']}–{$row['tap']}" : '–';
+                        ?>
+                        <tr<?= !empty($row['bold']) ? ' style="font-weight:700;border-top:2px solid var(--gra-200)"' : '' ?>>
+                            <td style="color:var(--gra-700)"><?= h($row['label']) ?></td>
+                            <td><?= $row['gp'] ?: '–' ?></td>
+                            <td style="font-weight:600"><?= $row['g'] ?: '–' ?></td>
+                            <td><?= $row['a'] ?: '–' ?></td>
+                            <td style="color:var(--farge-primaer)"><?= $pts ?: '–' ?></td>
+                            <td style="color:var(--gra-600)"><?= $row['pim'] ?: '–' ?></td>
+                            <td><?= $wl ?></td>
+                            <td style="color:<?= $pm_f ?>"><?= $pm_s ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <p style="font-size:0.75rem;color:var(--gra-500);margin-top:0.5rem">V-T og +/- for internkamper er basert på lagoppstilling fra rekker. Eksternkamper beregnes fra kampresultat og deltakerliste.</p>
+        </div>
+
+        <!-- Treningsoppmøte per lag -->
+        <div class="kort" style="margin-bottom:1.5rem">
+            <div class="kort__tittel"><?= h(t('mp_oppmote_treninger')) ?></div>
+            <div style="margin-top:0.75rem;display:flex;flex-direction:column;gap:0.5rem">
+                <?php foreach ($opp_per_lag as $opp):
+                    $pct = $opp['tot'] > 0 ? round($opp['del'] / $opp['tot'] * 100) : 0;
+                    $farge = $pct >= 80 ? 'var(--farge-ok,#1a7a4a)' : ($pct >= 50 ? 'var(--farge-primaer)' : 'var(--farge-adv,#b7791f)');
+                ?>
+                <div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:0.3rem">
+                        <span style="font-weight:500"><?= h($opp['lag_navn']) ?></span>
+                        <span style="color:var(--gra-600)"><?= $opp['del'] ?>/<?= $opp['tot'] ?> (<?= $pct ?>%)</span>
+                    </div>
+                    <div style="background:var(--gra-100);border-radius:3px;height:10px;overflow:hidden">
+                        <div style="width:<?= $pct ?>%;background:<?= $farge ?>;height:100%;border-radius:3px;transition:width 0.3s"></div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+                <?php if (empty($opp_per_lag)): ?>
+                    <p style="color:var(--gra-500);font-size:0.9rem"><?= h(t('ingen_data')) ?></p>
+                <?php endif; ?>
+            </div>
+        </div>
+
+    </div><!-- /fane-statistikk -->
+    <?php endif; ?>
 
     <!-- FANE(R): Per lag -->
     <?php foreach ($lag_profiler as $lp):

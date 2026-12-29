@@ -560,4 +560,17 @@ return [
     'posisjon_kort'             => 'Pos.',
     'assist_header'             => 'Assist',
     'poeng_header'              => 'Poeng',
+
+    // Min profil – statistikk-fane
+    'mp_statistikk_fane'         => 'Statistikk',
+    'mp_siste_aktiviteter'       => 'Siste aktiviteter',
+    'mp_ingen_aktiviteter'       => 'Ingen aktiviteter ennå.',
+    'mp_intern_kamp'             => 'Intern',
+    'mp_oppmote_treninger'       => 'Treningsoppmøte',
+    'mp_karrierestat'            => 'Karrierestatistikk',
+    'mp_oppmote_pct'             => 'Oppmøte-%',
+    'mp_intern_kamp_rad'         => 'Internkamp',
+    'mp_ekstern_kamp_rad'        => 'Ekstern kamp',
+    'mp_total_rad'               => 'Totalt',
+    'mp_ingen_spillerprofil_stat'=> 'Koble kontoen til en spillerprofil for å se statistikk.',
 ];

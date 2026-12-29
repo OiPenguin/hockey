@@ -9,6 +9,18 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.43 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Statistikk: fikset SQL-feil som førte til feil telling av mål og assists (mål fra demo-/utekluderingskamper ble talt med)</li>
+            <li>Statistikk: posisjon fjernet fra spillertabeller i Trening- og Kamp-fanen</li>
+            <li>Statistikk: «Internkamp – spillerstatistikk» flyttet opp over Treningsoversikt og Internkamp – resultater</li>
+            <li>Kamphendelser: «Skåring»-etikett vises nå foran scorer i scoreboard og live-pub</li>
+            <li>Posisjoner: «ving» brukes konsekvent i stedet for «wing» (Venstre ving, Høyre ving)</li>
+            <li>Spillerliste: flash-melding vises etter deaktivering/aktivering av spiller</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.42 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Scoreboard: scorer og assists vises per mål, perioderesultat som skillelinje mellom perioder</li>

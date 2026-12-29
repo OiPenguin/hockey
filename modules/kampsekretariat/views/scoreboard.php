@@ -87,8 +87,8 @@ foreach ($alle_maal as $m) {
     $sek  = (int)$m['tid_sek'] % 60;
     $tid  = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
     $scorer_navn = trim($m['scorer_naam'] ?: (($m['scorer_fn'] ?? '') . ' ' . ($m['scorer_en'] ?? '')));
-    $info = h($tid);
-    if ($scorer_navn) $info .= ' · ' . h($scorer_navn);
+    $info = h($tid) . ' · Skåring';
+    if ($scorer_navn) $info .= ' ' . h($scorer_navn);
     $assists = [];
     if (!empty($m['assist1_naam'])) $assists[] = h($m['assist1_naam']);
     if (!empty($m['assist2_naam'])) $assists[] = h($m['assist2_naam']);
@@ -376,8 +376,8 @@ function renderMaalListe(maal) {
             html += '<div class="sb-maal-divider">P' + gjeldendePeriode + ': ' + scoreHjemme + '–' + scoreBorte + '</div>';
         }
         gjeldendePeriode = periode;
-        let txt = fmt(m.tid_sek);
-        if (m.scorer) txt += ' · ' + esc(m.scorer);
+        let txt = fmt(m.tid_sek) + ' · Skåring';
+        if (m.scorer) txt += ' ' + esc(m.scorer);
         const assists = [];
         if (m.assist1) assists.push(esc(m.assist1));
         if (m.assist2) assists.push(esc(m.assist2));

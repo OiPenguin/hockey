@@ -250,7 +250,7 @@ $ks_sp_intern_stmt = $pdo->prepare("
         AND k.lag_id = ? AND (k.er_demo = 0 OR k.er_demo IS NULL)
         AND (k.motstander IS NULL OR k.motstander IN ('','Intern'))
         AND k.dato BETWEEN ? AND ? AND k.status = 'avsluttet'
-    WHERE s.aktiv = 1 GROUP BY s.id HAVING gp > 0
+    WHERE s.aktiv = 1 AND (km.id IS NULL OR k.id IS NOT NULL) GROUP BY s.id HAVING gp > 0
     ORDER BY (ant_maal + ant_assist1 + ant_assist2) DESC, ant_maal DESC
 ");
 $ks_sp_intern_stmt->execute([$lag_id, $fra, $til, $lag_id, $lag_id, $fra, $til]);
@@ -277,7 +277,7 @@ $ks_sp_ekstern_stmt = $pdo->prepare("
         AND k.motstander IS NOT NULL AND k.motstander NOT IN ('','Intern')
         AND ((k.hjemme = 1 AND km.lag = 'hjemme') OR (k.hjemme = 0 AND km.lag = 'borte'))
         AND k.dato BETWEEN ? AND ? AND k.status = 'avsluttet'
-    WHERE s.aktiv = 1 GROUP BY s.id HAVING gp > 0
+    WHERE s.aktiv = 1 AND (km.id IS NULL OR k.id IS NOT NULL) GROUP BY s.id HAVING gp > 0
     ORDER BY (ant_maal + ant_assist1 + ant_assist2) DESC, ant_maal DESC
 ");
 $ks_sp_ekstern_stmt->execute([$lag_id, $fra, $til, $lag_id, $lag_id, $fra, $til]);
@@ -650,8 +650,58 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         </div>
     </div>
 
-    <!-- Treningsliste -->
+    <!-- Internkamp spillerstatistikk -->
+    <?php if (!empty($ks_spillere_intern)): ?>
     <div class="kort">
+        <div class="kort__tittel"><?= h(t('ks_intern_spillerstat')) ?></div>
+        <div class="tabell-wrapper" style="margin-top:0.75rem">
+            <table class="tabell tabell--kompakt tabell--sorterbar">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th data-col="1"><?= h(t('spiller')) ?></th>
+                        <th data-col="2" title="Kamper spilt">GP</th>
+                        <th data-col="3" title="Mål"><?= h(t('maal_header')) ?></th>
+                        <th data-col="4" title="Assists"><?= h(t('ast_header')) ?></th>
+                        <th data-col="5" title="Poeng"><?= h(t('poeng_header')) ?></th>
+                        <th data-col="6" title="Straffeминutter">PIM</th>
+                        <th data-col="7" title="Vinn-Tap">V-T</th>
+                        <th data-col="8" title="Pluss/minus">+/-</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($ks_spillere_intern as $i => $sp):
+                        $gp_sp  = (int)($sp['gp'] ?? 0);
+                        $g_sp   = (int)$sp['ant_maal'];
+                        $a_sp   = (int)$sp['ant_assist1'] + (int)$sp['ant_assist2'];
+                        $pts_sp = $g_sp + $a_sp;
+                        $pim_sp = $pim_map[(int)$sp['id']] ?? 0;
+                        $int_wl = $int_wl_map[(int)$sp['id']] ?? [];
+                        $seire  = (int)($int_wl['int_seire'] ?? 0);
+                        $tap_sp = (int)($int_wl['int_tap']   ?? 0);
+                        $pm     = (int)($int_wl['int_pm']    ?? 0);
+                        $pm_farge = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');
+                    ?>
+                    <tr>
+                        <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
+                        <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong></td>
+                        <td data-sort="<?= $gp_sp ?>"><?= $gp_sp ?: '–' ?></td>
+                        <td data-sort="<?= $g_sp ?>" style="font-weight:600"><?= $g_sp ?: '–' ?></td>
+                        <td data-sort="<?= $a_sp ?>"><?= $a_sp ?: '–' ?></td>
+                        <td data-sort="<?= $pts_sp ?>" style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?></td>
+                        <td data-sort="<?= $pim_sp ?>" style="color:var(--gra-600)"><?= $pim_sp ?: '–' ?></td>
+                        <td data-sort="<?= $seire ?>"><?= ($seire || $tap_sp) ? "{$seire}-{$tap_sp}" : '–' ?></td>
+                        <td data-sort="<?= $pm ?>" style="font-weight:600;color:<?= $pm_farge ?>"><?= $pm > 0 ? "+{$pm}" : ($pm < 0 ? $pm : '–') ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Treningsliste -->
+    <div class="kort" style="margin-top:1.5rem">
         <div class="kort__tittel"><?= h(t('treningsoversikt_siste10')) ?></div>
         <?php if (empty($siste_treninger)): ?>
             <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_treninger_reg')) ?></p>
@@ -733,57 +783,6 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     </div>
     <?php endif; ?>
 
-    <!-- Internkamp spillerstatistikk -->
-    <?php if (!empty($ks_spillere_intern)): ?>
-    <div class="kort" style="margin-top:1.5rem">
-        <div class="kort__tittel"><?= h(t('ks_intern_spillerstat')) ?></div>
-        <div class="tabell-wrapper" style="margin-top:0.75rem">
-            <table class="tabell tabell--kompakt tabell--sorterbar">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th data-col="1"><?= h(t('spiller')) ?></th>
-                        <th data-col="2" title="Kamper spilt">GP</th>
-                        <th data-col="3" title="Mål"><?= h(t('maal_header')) ?></th>
-                        <th data-col="4" title="Assists"><?= h(t('ast_header')) ?></th>
-                        <th data-col="5" title="Poeng"><?= h(t('poeng_header')) ?></th>
-                        <th data-col="6" title="Straffeминutter">PIM</th>
-                        <th data-col="7" title="Vinn-Tap">V-T</th>
-                        <th data-col="8" title="Pluss/minus">+/-</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($ks_spillere_intern as $i => $sp):
-                        $gp_sp  = (int)($sp['gp'] ?? 0);
-                        $g_sp   = (int)$sp['ant_maal'];
-                        $a_sp   = (int)$sp['ant_assist1'] + (int)$sp['ant_assist2'];
-                        $pts_sp = $g_sp + $a_sp;
-                        $pim_sp = $pim_map[(int)$sp['id']] ?? 0;
-                        $int_wl = $int_wl_map[(int)$sp['id']] ?? [];
-                        $seire  = (int)($int_wl['int_seire'] ?? 0);
-                        $tap_sp = (int)($int_wl['int_tap']   ?? 0);
-                        $pm     = (int)($int_wl['int_pm']    ?? 0);
-                        $pm_farge = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');
-                    ?>
-                    <tr>
-                        <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
-                        <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong>
-                            <span style="font-size:0.75rem;color:var(--gra-500)"> <?= h($pos_labels[$sp['posisjon1'] ?? ''] ?? '–') ?></span>
-                        </td>
-                        <td data-sort="<?= $gp_sp ?>"><?= $gp_sp ?: '–' ?></td>
-                        <td data-sort="<?= $g_sp ?>" style="font-weight:600"><?= $g_sp ?: '–' ?></td>
-                        <td data-sort="<?= $a_sp ?>"><?= $a_sp ?: '–' ?></td>
-                        <td data-sort="<?= $pts_sp ?>" style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?></td>
-                        <td data-sort="<?= $pim_sp ?>" style="color:var(--gra-600)"><?= $pim_sp ?: '–' ?></td>
-                        <td data-sort="<?= $seire ?>"><?= ($seire || $tap_sp) ? "{$seire}-{$tap_sp}" : '–' ?></td>
-                        <td data-sort="<?= $pm ?>" style="font-weight:600;color:<?= $pm_farge ?>"><?= $pm > 0 ? "+{$pm}" : ($pm < 0 ? $pm : '–') ?></td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-    <?php endif; ?>
 </div>
 
 <!-- ══ FANE: KAMP ══════════════════════════════════════════════════════════════ -->
@@ -877,9 +876,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                     ?>
                     <tr>
                         <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
-                        <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong>
-                            <span style="font-size:0.75rem;color:var(--gra-500)"> <?= h($pos_labels[$sp['posisjon1'] ?? ''] ?? '–') ?></span>
-                        </td>
+                        <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong></td>
                         <td data-sort="<?= $gp_sp ?>"><?= $gp_sp ?: '–' ?></td>
                         <td data-sort="<?= $g_sp ?>" style="font-weight:600"><?= $g_sp ?: '–' ?></td>
                         <td data-sort="<?= $a_sp ?>"><?= $a_sp ?: '–' ?></td>

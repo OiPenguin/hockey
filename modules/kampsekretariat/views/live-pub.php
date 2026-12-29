@@ -243,7 +243,7 @@ function utv_etikett_pub2(string $type, int $min): string {
                             <?= $ev['lag'] === 'hjemme' ? h($hjemme_navn) : h($borte_navn) ?>
                         </span>
                         <span class="pub-h-info">
-                            <?= $ev['scorer'] ? h($ev['scorer']) : '' ?>
+                            <span class="pub-h-straf">Skåring</span><?= $ev['scorer'] ? ' ' . h($ev['scorer']) : '' ?>
                             <?php if ($ev['assist1']): ?>
                                 <span class="pub-h-assist">(<?= h($ev['assist1']) ?><?= $ev['assist2'] ? ', ' . h($ev['assist2']) : '' ?>)</span>
                             <?php endif; ?>
@@ -352,7 +352,8 @@ function renderKamphendelser(maal, utvisninger) {
         const lagKlass = ev.lag === 'hjemme' ? 'hjemme' : 'borte';
         const lagNavn  = ev.lag === 'hjemme' ? esc(PUB_HJEMME_NAVN) : esc(PUB_BORTE_NAVN);
         if (ev.type === 'maal') {
-            let info = ev.scorer ? esc(ev.scorer) : '';
+            let info = '<span class="pub-h-straf">Skåring</span>';
+            if (ev.scorer) info += ' ' + esc(ev.scorer);
             if (ev.assist1) {
                 info += ` <span class="pub-h-assist">(${esc(ev.assist1)}${ev.assist2 ? ', ' + esc(ev.assist2) : ''})</span>`;
             }

@@ -8,7 +8,7 @@ $felt  = $_POST['felt'] ?? '';
 $verdi = $_POST['verdi'] ?? '';
 
 parse_str($_POST['tilbake_qs'] ?? '', $tilbake_params);
-$safe_qs = array_filter(array_intersect_key($tilbake_params, array_flip(['sorter', 'ret', 'inaktive', 'status', 'pos'])));
+$safe_qs = array_filter(array_intersect_key($tilbake_params, array_flip(['sorter', 'ret', 'inaktive', 'status', 'pos', 'akt'])));
 $tilbake = 'admin/spillere' . ($safe_qs ? '?' . http_build_query($safe_qs) : '');
 
 $tillattefelt_lag      = ['spillerstatus', 'nivaa', 'posisjon1', 'foretrukket_medspiller1', 'foretrukket_medspiller2', 'draktnummer', 'aktiv'];
@@ -44,6 +44,7 @@ if (in_array($felt, ['foretrukket_medspiller1', 'foretrukket_medspiller2'], true
 
 if ($felt === 'aktiv') {
     $verdi = $verdi === '1' ? '1' : '0';
+    flash_sett('ok', $verdi === '1' ? 'Spiller aktivert.' : 'Spiller deaktivert.');
 }
 
 $pdo = db();

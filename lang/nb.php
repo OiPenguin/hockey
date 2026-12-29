@@ -404,8 +404,8 @@ return [
 
     // Posisjoner (fulle navn)
     'pos_keeper'             => 'Keeper',
-    'pos_venstre_wing'       => 'Venstre wing',
-    'pos_hoeyre_wing'        => 'Høyre wing',
+    'pos_venstre_wing'       => 'Venstre ving',
+    'pos_hoeyre_wing'        => 'Høyre ving',
     'pos_senter'             => 'Senter',
     'pos_venstre_back'       => 'Venstre back',
     'pos_hoeyre_back'        => 'Høyre back',

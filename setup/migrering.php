@@ -524,6 +524,52 @@ $migreringer = [
             try { $pdo->exec("ALTER TABLE treninger ADD COLUMN avlyst INTEGER NOT NULL DEFAULT 0"); } catch (\Exception $e) {}
         }
     ],
+    '1.9.45' => [
+        'Posisjonslogg: ny tabell spiller_posisjon_logg + backfill fra rekker',
+        function(HockeyDb $pdo): void {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS spiller_posisjon_logg (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    lag_id      INTEGER NOT NULL,
+                    spiller_id  INTEGER NOT NULL,
+                    trening_id  INTEGER NOT NULL,
+                    dato        TEXT    NOT NULL,
+                    posisjon    TEXT    NOT NULL,
+                    rekke_lag   INTEGER NOT NULL DEFAULT 1,
+                    rekke_nr    INTEGER NOT NULL DEFAULT 1,
+                    er_kamp     INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX IF NOT EXISTS idx_poslogg_spiller ON spiller_posisjon_logg (spiller_id, dato);
+                CREATE INDEX IF NOT EXISTS idx_poslogg_trening ON spiller_posisjon_logg (trening_id);
+            ");
+            // Backfill fra eksisterende rekker-data
+            $posisjoner = ['keeper', 'venstre_back', 'hoeyre_back', 'venstre_wing', 'senter', 'hoeyre_wing'];
+            $ins = $pdo->prepare("
+                INSERT OR IGNORE INTO spiller_posisjon_logg
+                    (lag_id, spiller_id, trening_id, dato, posisjon, rekke_lag, rekke_nr, er_kamp)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+            $rader = $pdo->query("
+                SELECT r.trening_id, r.lag_id AS rekke_lag, r.rekke_nr,
+                       r.keeper, r.venstre_back, r.hoeyre_back, r.venstre_wing, r.senter, r.hoeyre_wing,
+                       t.lag_id, t.dato,
+                       (SELECT COUNT(*) FROM kampsekretariat_kamper k WHERE k.trening_id = t.id) AS er_kamp
+                FROM rekker r
+                JOIN treninger t ON t.id = r.trening_id
+            ")->fetchAll();
+            foreach ($rader as $r) {
+                foreach ($posisjoner as $pos) {
+                    if ($r[$pos] !== null && $r[$pos] > 0) {
+                        $ins->execute([
+                            $r['lag_id'], $r[$pos], $r['trening_id'],
+                            $r['dato'], $pos, $r['rekke_lag'], $r['rekke_nr'],
+                            (int)$r['er_kamp'] > 0 ? 1 : 0,
+                        ]);
+                    }
+                }
+            }
+        }
+    ],
 ];
 
 $pdo = db();

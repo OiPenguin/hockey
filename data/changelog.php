@@ -9,6 +9,14 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.45 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Internkamp-statistikk: Mål/GP, Ass/GP og Poeng/GP er egne sorterbare kolonner, ikke staplede verdier</li>
+            <li>Posisjonslogg: ny tabell <code>spiller_posisjon_logg</code> som logger hvilken posisjon hver spiller har hatt per trenings-/kampoppsett</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.44 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Internkamp-statistikk: ratio per kamp (Mål/GP, Ass/GP, Poeng/GP) vises under absolutt verdi i tabellen</li>

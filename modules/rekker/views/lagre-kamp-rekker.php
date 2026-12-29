@@ -49,5 +49,30 @@ for ($rekke = 1; $rekke <= $antall_rekker; $rekke++) {
     ]);
 }
 
+// Logg posisjoner per spiller (ekstern kamp, bare lag_id=1)
+try {
+    $lag_id_pl = aktiv_lag_id();
+    $dato_pl   = $pdo->prepare('SELECT dato FROM treninger WHERE id = ?');
+    $dato_pl->execute([$trening_id]);
+    $dato_pl   = (string)($dato_pl->fetchColumn() ?: date('Y-m-d'));
+
+    $pdo->prepare('DELETE FROM spiller_posisjon_logg WHERE trening_id = ?')->execute([$trening_id]);
+    $poslogg = $pdo->prepare('INSERT INTO spiller_posisjon_logg
+        (lag_id, spiller_id, trening_id, dato, posisjon, rekke_lag, rekke_nr, er_kamp)
+        VALUES (?, ?, ?, ?, ?, 1, ?, 1)');
+    $keeper_id_pl = (int)($_POST['keeper_id'] ?? 0) ?: null;
+    if ($keeper_id_pl) {
+        $poslogg->execute([$lag_id_pl, $keeper_id_pl, $trening_id, $dato_pl, 'keeper', 1]);
+    }
+    for ($rekke = 1; $rekke <= $antall_rekker; $rekke++) {
+        foreach (['venstre_back', 'hoeyre_back', 'venstre_wing', 'senter', 'hoeyre_wing'] as $pos) {
+            $sp_pl = (int)($_POST["rekke{$rekke}_{$pos}"] ?? 0) ?: null;
+            if ($sp_pl) {
+                $poslogg->execute([$lag_id_pl, $sp_pl, $trening_id, $dato_pl, $pos, $rekke]);
+            }
+        }
+    }
+} catch (Exception $_e) {}
+
 flash_sett('ok', 'Rekker lagret.');
 redirect('rekker/kamp-rediger?trening_id=' . $trening_id);

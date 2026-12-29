@@ -661,34 +661,43 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                         <th>#</th>
                         <th data-col="1"><?= h(t('spiller')) ?></th>
                         <th data-col="2" title="Kamper spilt">GP</th>
-                        <th data-col="3" title="Mål"><?= h(t('maal_header')) ?><small class="stat-ratio-hd">/GP</small></th>
-                        <th data-col="4" title="Assists"><?= h(t('ast_header')) ?><small class="stat-ratio-hd">/GP</small></th>
-                        <th data-col="5" title="Poeng"><?= h(t('poeng_header')) ?><small class="stat-ratio-hd">/GP</small></th>
-                        <th data-col="6" title="Straffeминutter">PIM</th>
-                        <th data-col="7" title="Vinn-Tap">V-T</th>
-                        <th data-col="8" title="Pluss/minus">+/-</th>
+                        <th data-col="3" title="Mål" class="stat-abs-kol"><?= h(t('maal_header')) ?></th>
+                        <th data-col="4" title="Mål per kamp" class="stat-gp-kol">/GP</th>
+                        <th data-col="5" title="Assists" class="stat-abs-kol"><?= h(t('ast_header')) ?></th>
+                        <th data-col="6" title="Assists per kamp" class="stat-gp-kol">/GP</th>
+                        <th data-col="7" title="Poeng" class="stat-abs-kol"><?= h(t('poeng_header')) ?></th>
+                        <th data-col="8" title="Poeng per kamp" class="stat-gp-kol">/GP</th>
+                        <th data-col="9" title="Straffeминutter">PIM</th>
+                        <th data-col="10" title="Vinn-Tap">V-T</th>
+                        <th data-col="11" title="Pluss/minus">+/-</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($ks_spillere_intern as $i => $sp):
-                        $gp_sp  = (int)($sp['gp'] ?? 0);
-                        $g_sp   = (int)$sp['ant_maal'];
-                        $a_sp   = (int)$sp['ant_assist1'] + (int)$sp['ant_assist2'];
-                        $pts_sp = $g_sp + $a_sp;
-                        $pim_sp = $pim_map[(int)$sp['id']] ?? 0;
-                        $int_wl = $int_wl_map[(int)$sp['id']] ?? [];
-                        $seire  = (int)($int_wl['int_seire'] ?? 0);
-                        $tap_sp = (int)($int_wl['int_tap']   ?? 0);
-                        $pm     = (int)($int_wl['int_pm']    ?? 0);
+                        $gp_sp    = (int)($sp['gp'] ?? 0);
+                        $g_sp     = (int)$sp['ant_maal'];
+                        $a_sp     = (int)$sp['ant_assist1'] + (int)$sp['ant_assist2'];
+                        $pts_sp   = $g_sp + $a_sp;
+                        $pim_sp   = $pim_map[(int)$sp['id']] ?? 0;
+                        $int_wl   = $int_wl_map[(int)$sp['id']] ?? [];
+                        $seire    = (int)($int_wl['int_seire'] ?? 0);
+                        $tap_sp   = (int)($int_wl['int_tap']   ?? 0);
+                        $pm       = (int)($int_wl['int_pm']    ?? 0);
                         $pm_farge = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');
+                        $g_per_gp   = $gp_sp > 0 ? round($g_sp   / $gp_sp, 4) : -1;
+                        $a_per_gp   = $gp_sp > 0 ? round($a_sp   / $gp_sp, 4) : -1;
+                        $pts_per_gp = $gp_sp > 0 ? round($pts_sp / $gp_sp, 4) : -1;
                     ?>
                     <tr>
                         <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
                         <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong></td>
                         <td data-sort="<?= $gp_sp ?>"><?= $gp_sp ?: '–' ?></td>
-                        <td data-sort="<?= $g_sp ?>" style="font-weight:600"><?= $g_sp ?: '–' ?><?php if ($gp_sp > 0 && $g_sp > 0): ?><small class="stat-ratio"><?= number_format($g_sp/$gp_sp, 2, '.', '') ?></small><?php endif; ?></td>
-                        <td data-sort="<?= $a_sp ?>"><?= $a_sp ?: '–' ?><?php if ($gp_sp > 0 && $a_sp > 0): ?><small class="stat-ratio"><?= number_format($a_sp/$gp_sp, 2, '.', '') ?></small><?php endif; ?></td>
-                        <td data-sort="<?= $pts_sp ?>" style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?><?php if ($gp_sp > 0 && $pts_sp > 0): ?><small class="stat-ratio"><?= number_format($pts_sp/$gp_sp, 2, '.', '') ?></small><?php endif; ?></td>
+                        <td data-sort="<?= $g_sp ?>" class="stat-abs-kol" style="font-weight:600"><?= $g_sp ?: '–' ?></td>
+                        <td data-sort="<?= $g_per_gp ?>" class="stat-gp-kol"><?= $gp_sp > 0 ? number_format($g_sp/$gp_sp, 2, '.', '') : '–' ?></td>
+                        <td data-sort="<?= $a_sp ?>" class="stat-abs-kol"><?= $a_sp ?: '–' ?></td>
+                        <td data-sort="<?= $a_per_gp ?>" class="stat-gp-kol"><?= $gp_sp > 0 ? number_format($a_sp/$gp_sp, 2, '.', '') : '–' ?></td>
+                        <td data-sort="<?= $pts_sp ?>" class="stat-abs-kol" style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?></td>
+                        <td data-sort="<?= $pts_per_gp ?>" class="stat-gp-kol"><?= $gp_sp > 0 ? number_format($pts_sp/$gp_sp, 2, '.', '') : '–' ?></td>
                         <td data-sort="<?= $pim_sp ?>" style="color:var(--gra-600)"><?= $pim_sp ?: '–' ?></td>
                         <td data-sort="<?= $seire ?>"><?= ($seire || $tap_sp) ? "{$seire}-{$tap_sp}" : '–' ?></td>
                         <td data-sort="<?= $pm ?>" style="font-weight:600;color:<?= $pm_farge ?>"><?= $pm > 0 ? "+{$pm}" : ($pm < 0 ? $pm : '–') ?></td>
@@ -1083,8 +1092,8 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 .sorterbar-kol:hover { background: var(--gra-50, #f9fafb); }
 .sorterbar-kol--asc::after { content: ' ▲'; font-size: 0.65em; opacity: 0.5; }
 .sorterbar-kol--desc::after { content: ' ▼'; font-size: 0.65em; opacity: 0.5; }
-.stat-ratio { display:block; font-size:0.7em; color:var(--gra-400); font-weight:400; line-height:1.2; }
-.stat-ratio-hd { display:block; font-size:0.7em; font-weight:400; color:var(--gra-500); opacity:0.7; line-height:1.2; }
+.stat-abs-kol { padding-right: 0.1rem !important; }
+.stat-gp-kol  { padding-left:  0.1rem !important; color: var(--gra-500); font-size: 0.82em; }
 </style>
 
 <script>

@@ -62,6 +62,36 @@ for ($lag = 1; $lag <= 2; $lag++) {
     }
 }
 
+// Logg posisjoner per spiller
+try {
+    $lag_id_pl  = aktiv_lag_id();
+    $dato_pl    = $pdo->prepare('SELECT dato FROM treninger WHERE id = ?');
+    $dato_pl->execute([$trening_id]);
+    $dato_pl    = (string)($dato_pl->fetchColumn() ?: date('Y-m-d'));
+    $kamp_pl    = $pdo->prepare('SELECT COUNT(*) FROM kampsekretariat_kamper WHERE trening_id = ? AND lag_id = ?');
+    $kamp_pl->execute([$trening_id, $lag_id_pl]);
+    $er_kamp_pl = (int)$kamp_pl->fetchColumn() > 0 ? 1 : 0;
+
+    $pdo->prepare('DELETE FROM spiller_posisjon_logg WHERE trening_id = ?')->execute([$trening_id]);
+    $poslogg = $pdo->prepare('INSERT INTO spiller_posisjon_logg
+        (lag_id, spiller_id, trening_id, dato, posisjon, rekke_lag, rekke_nr, er_kamp)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    for ($lag = 1; $lag <= 2; $lag++) {
+        $keeper_id_pl = (int)($_POST["lag{$lag}_keeper"] ?? 0) ?: null;
+        if ($keeper_id_pl) {
+            $poslogg->execute([$lag_id_pl, $keeper_id_pl, $trening_id, $dato_pl, 'keeper', $lag, 1, $er_kamp_pl]);
+        }
+        for ($rekke = 1; $rekke <= 4; $rekke++) {
+            foreach (['venstre_back', 'hoeyre_back', 'venstre_wing', 'senter', 'hoeyre_wing'] as $pos) {
+                $sp_pl = (int)($_POST["lag{$lag}_rekke{$rekke}_{$pos}"] ?? 0) ?: null;
+                if ($sp_pl) {
+                    $poslogg->execute([$lag_id_pl, $sp_pl, $trening_id, $dato_pl, $pos, $lag, $rekke, $er_kamp_pl]);
+                }
+            }
+        }
+    }
+} catch (Exception $_e) {}
+
 // Lagre historikk for lærende system
 try {
     $lag_id_hist = aktiv_lag_id();

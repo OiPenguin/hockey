@@ -92,12 +92,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$data['fornavn'])   $feil[] = 'Fornavn er påkrevd.';
     if (!$data['etternavn']) $feil[] = 'Etternavn er påkrevd.';
 
-    // Duplikatsjekk ved ny spiller
+    // Duplikatsjekk ved ny spiller (eksakt match + samme ord i annen rekkefølge)
     $duplikat_advarsel = null;
     if ($er_ny && $data['fornavn'] && $data['etternavn'] && empty($feil) && !isset($_POST['bekreft_duplikat'])) {
+        $dup_rad = null;
         $dup = $pdo->prepare('SELECT id FROM spillere WHERE fornavn = ? AND etternavn = ? AND aktiv = 1 LIMIT 1');
         $dup->execute([$data['fornavn'], $data['etternavn']]);
-        if ($dup_rad = $dup->fetch()) {
+        $dup_rad = $dup->fetch() ?: null;
+        if (!$dup_rad) {
+            // Sjekk om samme ord finnes i annen rekkefølge (f.eks. Yazdan Panah ↔ Panah, Aedin Yazdan)
+            $ord_ny = array_unique(array_filter(preg_split('/\s+/', mb_strtolower(trim($data['fornavn'] . ' ' . $data['etternavn'])))));
+            sort($ord_ny);
+            if (count($ord_ny) >= 2) {
+                $alle_stmt = $pdo->prepare("SELECT id, fornavn, etternavn FROM spillere WHERE aktiv = 1");
+                $alle_stmt->execute();
+                foreach ($alle_stmt->fetchAll() as $eks) {
+                    $ord_eks = array_unique(array_filter(preg_split('/\s+/', mb_strtolower(trim($eks['fornavn'] . ' ' . $eks['etternavn'])))));
+                    sort($ord_eks);
+                    if ($ord_ny === $ord_eks) { $dup_rad = $eks; break; }
+                }
+            }
+        }
+        if ($dup_rad) {
             $duplikat_advarsel = $dup_rad['id'];
             $feil[] = '__duplikat__';
         }
@@ -309,6 +325,10 @@ require __DIR__ . '/../../includes/header.php';
                     <?php foreach (['medspiller1' => 'Foretrukket medspiller', 'medspiller2' => 'Andrevalg medspiller'] as $felt => $etikett): ?>
                     <div class="felt">
                         <label for="<?= $felt ?>"><?= $etikett ?></label>
+                        <input type="text" placeholder="Søk etter navn…"
+                               oninput="filtrerMedspillere(this,'<?= $felt ?>')"
+                               style="margin-bottom:0.25rem;padding:0.4rem 0.6rem;border:1px solid var(--gra-200);border-radius:var(--radius-s);width:100%;font-size:inherit;box-sizing:border-box"
+                               autocomplete="off">
                         <select id="<?= $felt ?>" name="<?= $felt ?>">
                             <option value="">– Ingen –</option>
                             <?php $db_felt = str_replace('medspiller', 'foretrukket_medspiller', $felt); ?>
@@ -377,4 +397,21 @@ require __DIR__ . '/../../includes/header.php';
         </div>
     </div>
 </div>
+<script>
+function filtrerMedspillere(inp, selectId) {
+    const filter = inp.value.toLowerCase().trim();
+    const sel = document.getElementById(selectId);
+    let treff = 0, eneste = null;
+    sel.querySelectorAll('option').forEach(opt => {
+        if (!opt.value) return;
+        const navn = opt.textContent.trim().toLowerCase();
+        const skjul = filter.length > 0 && !navn.includes(filter);
+        opt.hidden = skjul;
+        if (!skjul) { treff++; eneste = opt; }
+    });
+    const valgt = sel.options[sel.selectedIndex];
+    if (valgt && valgt.value && valgt.hidden) sel.value = '';
+    if (filter && treff === 1 && eneste) sel.value = eneste.value;
+}
+</script>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

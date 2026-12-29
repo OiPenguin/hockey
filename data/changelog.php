@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.41 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spillerliste: aktivitetsfilter – vis kun spillere som deltok på en bestemt trening/kamp</li>
+            <li>Rediger spiller: søkefelt for foretrukket medspiller (som Min profil)</li>
+            <li>Rediger spiller: duplikatsjekk fanger nå også navn med ord i annen rekkefølge</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.40 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Statistikk: Trening-fanen viser nå internkamp kampresultater og spillerstatistikk (sortérbare kolonner)</li>

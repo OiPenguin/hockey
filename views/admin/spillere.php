@@ -23,14 +23,32 @@ $filter_status  = in_array($_GET['status'] ?? '', ['lag', 'gjest', 'lagledelse',
     ? $_GET['status'] : '';
 $filter_posisjon = in_array($_GET['pos'] ?? '', ['keeper', 'venstre_wing', 'senter', 'hoeyre_wing', 'venstre_back', 'hoeyre_back'])
     ? $_GET['pos'] : '';
+$filter_aktivitet = max(0, (int)($_GET['akt'] ?? 0));
 
 $lag_id = aktiv_lag_id();
+
+// Hent siste aktiviteter for aktivitetsfilter-dropdown
+$aktiviteter_stmt = $pdo->prepare(
+    "SELECT t.id, t.dato, t.type, s.navn AS sted_navn,
+            COUNT(d.id) AS ant_deltakere
+     FROM treninger t
+     LEFT JOIN steder s ON s.id = t.sted_id
+     LEFT JOIN deltakelse d ON d.trening_id = t.id
+     WHERE t.lag_id = ? AND t.dato <= date('now')
+     GROUP BY t.id ORDER BY t.dato DESC LIMIT 25"
+);
+$aktiviteter_stmt->execute([$lag_id]);
+$aktiviteter_for_filter = $aktiviteter_stmt->fetchAll();
 
 $where = ['s.aktiv = 1'];
 $params = [$lag_id];
 if (!$vis_inaktive) $where[] = 'ls.aktiv = 1';
 if ($filter_status)   { $where[] = 'ls.spillerstatus = ?'; $params[] = $filter_status; }
 if ($filter_posisjon) { $where[] = 'ls.posisjon1 = ?';     $params[] = $filter_posisjon; }
+if ($filter_aktivitet) {
+    $where[] = 's.id IN (SELECT spiller_id FROM deltakelse WHERE trening_id = ?)';
+    $params[] = $filter_aktivitet;
+}
 $where_sql = implode(' AND ', $where);
 
 $stmt = $pdo->prepare(
@@ -68,6 +86,7 @@ $tilbake_qs = http_build_query(array_filter([
     'inaktive' => isset($_GET['inaktive']) ? '1' : '',
     'status'   => $_GET['status']   ?? '',
     'pos'      => $_GET['pos']      ?? '',
+    'akt'      => $filter_aktivitet ?: '',
 ]));
 
 $sidetittel = t('spillere');
@@ -88,12 +107,14 @@ require __DIR__ . '/../../includes/header.php';
 
             <?php
             function filter_url(array|string $endre, string $verdi = ''): string {
+                global $filter_aktivitet;
                 $p = array_filter([
                     'sorter'   => $_GET['sorter']  ?? '',
                     'ret'      => $_GET['ret']     ?? '',
                     'inaktive' => isset($_GET['inaktive']) ? '1' : '',
                     'status'   => $_GET['status']  ?? '',
                     'pos'      => $_GET['pos']     ?? '',
+                    'akt'      => $filter_aktivitet ?: '',
                 ]);
                 $endringer = is_array($endre) ? $endre : [$endre => $verdi];
                 foreach ($endringer as $k => $v) {
@@ -128,6 +149,33 @@ require __DIR__ . '/../../includes/header.php';
                     <?= h(t('vis_inaktive')) ?>
                 </a>
             </div>
+            <?php if (!empty($aktiviteter_for_filter)): ?>
+            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:var(--gap-m);flex-wrap:wrap">
+                <span style="font-size:0.8rem;color:var(--gra-500)">Aktivitetsfilter:</span>
+                <form method="GET" action="" style="display:flex;gap:0.5rem;align-items:center">
+                    <?php foreach (['sorter','ret','status','pos'] as $_k): if (!empty($_GET[$_k])): ?>
+                        <input type="hidden" name="<?= h($_k) ?>" value="<?= h($_GET[$_k]) ?>">
+                    <?php endif; endforeach; ?>
+                    <?php if (isset($_GET['inaktive'])): ?><input type="hidden" name="inaktive" value="1"><?php endif; ?>
+                    <select name="akt" onchange="this.form.submit()" style="font-size:0.85rem;padding:0.3rem 0.5rem;border:1px solid var(--gra-200);border-radius:var(--radius-s);max-width:280px">
+                        <option value="">– Alle spillere –</option>
+                        <?php foreach ($aktiviteter_for_filter as $akt): ?>
+                        <option value="<?= (int)$akt['id'] ?>" <?= $filter_aktivitet === (int)$akt['id'] ? 'selected' : '' ?>>
+                            <?= h(dato_no($akt['dato'])) ?><?= $akt['type'] === 'kamp' ? ' (kamp)' : '' ?><?= $akt['sted_navn'] ? ' – ' . h($akt['sted_navn']) : '' ?> (<?= (int)$akt['ant_deltakere'] ?>)
+                        </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if ($filter_aktivitet): ?>
+                    <a href="<?= filter_url('akt', '') ?>" class="knapp knapp--liten knapp--sekunder">×</a>
+                    <?php endif; ?>
+                </form>
+                <?php if ($filter_aktivitet): ?>
+                <span style="font-size:0.8rem;color:var(--farge-primaer);font-weight:600">
+                    <?= count($spillere) ?> spillere i denne aktiviteten
+                </span>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
 
             <div class="tabell-wrapper">
                 <table class="tabell">

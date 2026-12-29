@@ -9,6 +9,14 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.39 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: Spond-melding bruker innstilt lagnavn (fra Innstillinger) for interne kamper, med rekkenavn som overstyring</li>
+            <li>Statistikk: personlig +/- inkluderer nå internkamper basert på hvilket lag spilleren var på (fra rekker)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.38 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kampsekretariat: alle spillere på rekke tilgjengelig som scorer/assist uavhengig av spillerstatus</li>

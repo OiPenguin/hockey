@@ -282,6 +282,41 @@ foreach ($gp_wl_stmt->fetchAll() as $row) {
     $gp_wl_map[(int)$row['spiller_id']] = $row;
 }
 
+// +/- for interne kamper via rekker-unpivot
+$int_wl_map = [];
+try {
+    $int_wl_stmt = $pdo->prepare("
+        SELECT ra.sp_id,
+            SUM(CASE WHEN (ra.lag_id = 1 AND COALESCE(res.lag_a_maal,0) > COALESCE(res.lag_b_maal,0))
+                      OR (ra.lag_id = 2 AND COALESCE(res.lag_b_maal,0) > COALESCE(res.lag_a_maal,0)) THEN 1 ELSE 0 END) AS int_seire,
+            SUM(CASE WHEN (ra.lag_id = 1 AND COALESCE(res.lag_a_maal,0) < COALESCE(res.lag_b_maal,0))
+                      OR (ra.lag_id = 2 AND COALESCE(res.lag_b_maal,0) < COALESCE(res.lag_a_maal,0)) THEN 1 ELSE 0 END) AS int_tap,
+            SUM(CASE WHEN ra.lag_id = 1
+                     THEN COALESCE(res.lag_a_maal,0) - COALESCE(res.lag_b_maal,0)
+                     ELSE COALESCE(res.lag_b_maal,0) - COALESCE(res.lag_a_maal,0) END) AS int_pm
+        FROM (
+            SELECT MIN(r2.lag_id) AS lag_id, r2.trening_id, r2.sp_id FROM (
+                SELECT trening_id, lag_id, keeper      AS sp_id FROM rekker WHERE keeper IS NOT NULL
+                UNION ALL SELECT trening_id, lag_id, venstre_back FROM rekker WHERE venstre_back IS NOT NULL
+                UNION ALL SELECT trening_id, lag_id, hoeyre_back  FROM rekker WHERE hoeyre_back IS NOT NULL
+                UNION ALL SELECT trening_id, lag_id, venstre_wing FROM rekker WHERE venstre_wing IS NOT NULL
+                UNION ALL SELECT trening_id, lag_id, senter       FROM rekker WHERE senter IS NOT NULL
+                UNION ALL SELECT trening_id, lag_id, hoeyre_wing  FROM rekker WHERE hoeyre_wing IS NOT NULL
+            ) r2 GROUP BY r2.trening_id, r2.sp_id
+        ) ra
+        JOIN treninger tr ON tr.id = ra.trening_id AND tr.lag_id = ? AND tr.dato BETWEEN ? AND ?
+        JOIN kampsekretariat_kamper k ON k.trening_id = tr.id AND k.lag_id = ?
+            AND (k.motstander IS NULL OR k.motstander IN ('','Intern'))
+            AND (k.er_demo = 0 OR k.er_demo IS NULL) AND k.status = 'avsluttet'
+        LEFT JOIN treningsresultat res ON res.trening_id = tr.id
+        GROUP BY ra.sp_id
+    ");
+    $int_wl_stmt->execute([$lag_id, $fra, $til, $lag_id]);
+    foreach ($int_wl_stmt->fetchAll() as $row) {
+        $int_wl_map[(int)$row['sp_id']] = $row;
+    }
+} catch (Exception $e) {}
+
 // PIM-indeks fra ks_utvisninger (fylles etter $ks_utvisninger er hentet)
 $pim_map = [];
 
@@ -774,9 +809,10 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                             $pts_sp  = $g_sp + $a_sp;
                             $pim_sp  = $pim_map[(int)$sp['id']] ?? 0;
                             $wl      = $gp_wl_map[(int)$sp['id']] ?? [];
-                            $seire   = (int)($wl['ant_seire'] ?? 0);
-                            $tap     = (int)($wl['ant_tap']   ?? 0);
-                            $pm      = (int)($wl['plusminus'] ?? 0);
+                            $int_wl  = $int_wl_map[(int)$sp['id']] ?? [];
+                            $seire   = (int)($wl['ant_seire'] ?? 0) + (int)($int_wl['int_seire'] ?? 0);
+                            $tap     = (int)($wl['ant_tap']   ?? 0) + (int)($int_wl['int_tap']   ?? 0);
+                            $pm      = (int)($wl['plusminus'] ?? 0) + (int)($int_wl['int_pm']    ?? 0);
                             $g_per_gp = $gp_sp > 0 ? number_format($g_sp / $gp_sp, 2) : '–';
                             $p_per_gp = $gp_sp > 0 ? number_format($pts_sp / $gp_sp, 2) : '–';
                             $pm_farge = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');

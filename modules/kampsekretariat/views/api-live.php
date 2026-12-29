@@ -145,18 +145,20 @@ switch ($handling) {
                         $hjemme_maal = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'hjemme'));
                         $borte_maal  = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'borte'));
                         $er_intern_sp = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
-                        if ($er_intern_sp && $kamp['trening_id']) {
-                            $ln_stmt = $pdo->prepare(
-                                'SELECT lag_id, lag_navn FROM rekker
-                                 WHERE trening_id = ? AND lag_navn IS NOT NULL AND lag_navn != ""
-                                 GROUP BY lag_id ORDER BY lag_id LIMIT 2'
-                            );
-                            $ln_stmt->execute([$kamp['trening_id']]);
-                            $hjemme_lag = 'Hjemme';
-                            $borte_lag  = 'Borte';
-                            foreach ($ln_stmt->fetchAll() as $ln_rad) {
-                                if ((int)$ln_rad['lag_id'] === 1) $hjemme_lag = $ln_rad['lag_navn'];
-                                if ((int)$ln_rad['lag_id'] === 2) $borte_lag  = $ln_rad['lag_navn'];
+                        if ($er_intern_sp) {
+                            $hjemme_lag = innstilling('lag_a_navn', 'Lag A');
+                            $borte_lag  = innstilling('lag_b_navn', 'Lag B');
+                            if ($kamp['trening_id']) {
+                                $ln_stmt = $pdo->prepare(
+                                    'SELECT lag_id, lag_navn FROM rekker
+                                     WHERE trening_id = ? AND lag_navn IS NOT NULL AND lag_navn != ""
+                                     GROUP BY lag_id ORDER BY lag_id LIMIT 2'
+                                );
+                                $ln_stmt->execute([$kamp['trening_id']]);
+                                foreach ($ln_stmt->fetchAll() as $ln_rad) {
+                                    if ((int)$ln_rad['lag_id'] === 1) $hjemme_lag = $ln_rad['lag_navn'];
+                                    if ((int)$ln_rad['lag_id'] === 2) $borte_lag  = $ln_rad['lag_navn'];
+                                }
                             }
                         } else {
                             $lag_obj    = aktiv_lag();

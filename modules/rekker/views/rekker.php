@@ -40,11 +40,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'spo
     $fornavn   = trim($_POST['fornavn']   ?? '');
     $etternavn = trim($_POST['etternavn'] ?? '');
     $epost     = trim($_POST['epost']     ?? '') ?: null;
+    $telefon   = trim($_POST['telefon']   ?? '') ?: null;
     $spond_id  = trim($_POST['spond_id']  ?? '') ?: null;
     $idx       = (int)($_POST['ukjent_idx'] ?? -1);
     if ($fornavn && $etternavn) {
-        $pdo->prepare('INSERT INTO spillere (fornavn, etternavn, epost, spond_id, aktiv) VALUES (?, ?, ?, ?, 1)')
-            ->execute([$fornavn, $etternavn, $epost, $spond_id]);
+        $pdo->prepare('INSERT INTO spillere (fornavn, etternavn, epost, telefon, spond_id, aktiv) VALUES (?, ?, ?, ?, ?, 1)')
+            ->execute([$fornavn, $etternavn, $epost, $telefon, $spond_id]);
         $spiller_id = (int)$pdo->lastInsertId();
         $pdo->prepare('INSERT OR IGNORE INTO lag_spillere (lag_id, spiller_id, aktiv) VALUES (?, ?, 1)')
             ->execute([$lag_id, $spiller_id]);
@@ -552,9 +553,9 @@ require __DIR__ . '/../../../includes/header.php';
 
     <!-- Ukjente Spond-deltakere -->
     <?php foreach ($spond_ukjente as $idx => $uk): ?>
-    <?php $uk_ukjent_navn = ($uk['navn'] === 'Ukjent medlem'); ?>
+    <?php $uk_ukjent_navn = (($uk['fornavn'] ?? '') === '' && ($uk['etternavn'] ?? '') === ''); ?>
     <div class="melding melding--advarsel" style="margin-bottom:0.75rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
-        <span>⚠️ <?php if ($uk_ukjent_navn): ?><strong>Ukjent Spond-deltaker</strong> – fyll inn navn<?php else: ?><strong><?= h($uk['navn']) ?></strong> er påmeldt i Spond, men mangler i spillerlisten<?php endif; ?>.</span>
+        <span>⚠️ <?php if ($uk_ukjent_navn): ?><strong>Ukjent Spond-deltaker</strong> – fyll inn navn<?php else: ?><strong><?= h($uk['navn']) ?></strong><?= !empty($uk['ekstern']) ? ' (ekstern gjest)' : '' ?> er påmeldt i Spond, men mangler i spillerlisten<?php endif; ?>.</span>
         <div style="display:flex;gap:0.5rem">
             <button type="button" class="knapp knapp--primaer knapp--liten"
                     onclick="document.getElementById('modal-ukjent-<?= $idx ?>').showModal()">
@@ -587,10 +588,16 @@ require __DIR__ . '/../../../includes/header.php';
                     <input class="input" name="etternavn" value="<?= h($uk['etternavn']) ?>" required style="font-size:1rem">
                 </label>
             </div>
-            <label style="display:flex;flex-direction:column;gap:0.25rem;font-size:0.85rem;font-weight:600;margin-bottom:1.25rem">
-                E-post
-                <input class="input" name="epost" type="email" value="<?= h($uk['epost']) ?>" style="font-size:1rem">
-            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1.25rem">
+                <label style="display:flex;flex-direction:column;gap:0.25rem;font-size:0.85rem;font-weight:600">
+                    E-post
+                    <input class="input" name="epost" type="email" value="<?= h($uk['epost'] ?? '') ?>" style="font-size:1rem">
+                </label>
+                <label style="display:flex;flex-direction:column;gap:0.25rem;font-size:0.85rem;font-weight:600">
+                    Telefon
+                    <input class="input" name="telefon" type="tel" value="<?= h($uk['telefon'] ?? '') ?>" style="font-size:1rem">
+                </label>
+            </div>
             <div style="display:flex;justify-content:flex-end;gap:0.5rem">
                 <button type="button" class="knapp knapp--sekunder" onclick="this.closest('dialog').close()">Avbryt</button>
                 <button type="submit" class="knapp knapp--primaer">Legg til og synkroniser</button>

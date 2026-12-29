@@ -212,8 +212,9 @@ function spond_finn_pameldte(SpondKlient $klient, array $hendelse, string $grupp
     ];
     foreach ($kart_kilder as $medlemmer) {
         foreach ($medlemmer as $m) {
-            foreach ([$m['id'] ?? null, $m['profile']['id'] ?? null] as $id) {
-                if ($id) $kart[$id] = $m;
+            // Registrer alle kjente ID-varianter som nøkler
+            foreach ([$m['id'] ?? null, $m['profile']['id'] ?? null, $m['profileId'] ?? null] as $kid) {
+                if ($kid) $kart[$kid] = $m;
             }
         }
     }
@@ -231,11 +232,13 @@ function spond_finn_pameldte(SpondKlient $klient, array $hendelse, string $grupp
     $spillere = $ukjente = [];
     foreach ($hendelse['responses']['acceptedIds'] ?? [] as $id) {
         $m         = $kart[$id] ?? [];
-        $profil_id = $m['profile']['id'] ?? $m['id'] ?? $id;
+        // profileId er stabilt Spond-profil-ID; for gruppe-medlemmer er profile.id brukt
+        $profil_id = $m['profile']['id'] ?? $m['profileId'] ?? $m['id'] ?? $id;
         $medlem_id = $m['id'] ?? $id;
         $fornavn   = trim($m['profile']['firstName'] ?? $m['firstName'] ?? '');
         $etternavn = trim($m['profile']['lastName']  ?? $m['lastName']  ?? '');
         $epost     = trim($m['profile']['email']     ?? $m['email']     ?? '');
+        $telefon   = trim($m['profile']['phoneNumber'] ?? $m['phoneNumber'] ?? '');
 
         $paa_id->execute([$lag_id, $profil_id, $medlem_id]);
         $treff = $paa_id->fetchAll();
@@ -255,11 +258,13 @@ function spond_finn_pameldte(SpondKlient $klient, array $hendelse, string $grupp
             $spillere[(int)$treff[0]['id']] = trim($treff[0]['fornavn'] . ' ' . $treff[0]['etternavn']);
         } else {
             $ukjente[] = [
-                'navn'      => trim("$fornavn $etternavn") ?: 'Ukjent medlem',
+                'navn'      => trim("$fornavn $etternavn") ?: 'Ukjent Spond-deltaker',
                 'fornavn'   => $fornavn,
                 'etternavn' => $etternavn,
                 'epost'     => $epost,
+                'telefon'   => $telefon,
                 'spond_id'  => $profil_id,
+                'ekstern'   => empty($m['profile']), // true for eksterne (ikke gruppe-medlemmer)
             ];
         }
     }

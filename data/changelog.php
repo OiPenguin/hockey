@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.37 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Spond-sync: eksterne gjester (invitert via SMS, ikke gruppe-medlem) vises nå med navn og telefonnummer</li>
+            <li>Telefon fra Spond forhåndsutfylles i «Legg til spiller»-dialogen og lagres i spillerlisten</li>
+            <li>Ekstern gjest merkes tydelig i varselpanelet</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.36 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spillerrangering (nivå-tall) fjernet fra rekker-visningen — eksisterer i systemet, men vises ikke i UI</li>

@@ -61,16 +61,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'spo
         flash_sett('feil', 'Kunne ikke hente deltakerliste fra Spond. ' . $klient->sisteFeil);
         redirect('rekker/rediger?trening_id=' . $trening_id);
     }
+    $akseptert = array_keys($pameldte['spillere']);
+
     $tel = $pdo->prepare('SELECT COUNT(*) FROM deltakelse WHERE trening_id = ?');
     $tel->execute([$trening_id]);
     $for = (int)$tel->fetchColumn();
     $ins = $pdo->prepare('INSERT OR IGNORE INTO deltakelse (trening_id, spiller_id) VALUES (?, ?)');
-    foreach (array_keys($pameldte['spillere']) as $sid) { $ins->execute([$trening_id, $sid]); }
+    foreach ($akseptert as $sid) { $ins->execute([$trening_id, $sid]); }
     $tel->execute([$trening_id]);
     $lagt_til = (int)$tel->fetchColumn() - $for;
-    $melding  = $lagt_til > 0
-        ? "{$lagt_til} ny" . ($lagt_til === 1 ? '' : 'e') . " deltaker" . ($lagt_til === 1 ? '' : 'e') . " lagt til fra Spond."
-        : "Ingen nye påmeldte i Spond siden sist.";
+
+    // Fjern deltakere som er Spond-koblet men ikke lenger er påmeldt
+    $koblet_stmt = $pdo->prepare(
+        'SELECT d.spiller_id FROM deltakelse d
+         JOIN spillere s ON s.id = d.spiller_id
+         WHERE d.trening_id = ? AND s.spond_id IS NOT NULL'
+    );
+    $koblet_stmt->execute([$trening_id]);
+    $fjern = array_diff(
+        array_map('intval', array_column($koblet_stmt->fetchAll(), 'spiller_id')),
+        $akseptert
+    );
+    $del_stmt = $pdo->prepare('DELETE FROM deltakelse WHERE trening_id = ? AND spiller_id = ?');
+    foreach ($fjern as $sid) { $del_stmt->execute([$trening_id, $sid]); }
+    $fjernet = count($fjern);
+
+    $deler = [];
+    if ($lagt_til > 0) $deler[] = "{$lagt_til} ny" . ($lagt_til === 1 ? '' : 'e') . " deltaker" . ($lagt_til === 1 ? '' : 'e') . " lagt til";
+    if ($fjernet  > 0) $deler[] = "{$fjernet} fjernet";
+    $melding = $deler ? implode(', ', $deler) . ' fra Spond.' : 'Ingen endringer i Spond siden sist.';
     flash_sett('ok', $melding . spond_ukjente_tekst($pameldte['ukjente']));
     redirect('rekker/rediger?trening_id=' . $trening_id);
 }

@@ -248,7 +248,13 @@ function spond_finn_pameldte(SpondKlient $klient, array $hendelse, string $grupp
         if (count($treff) === 1) {
             $spillere[(int)$treff[0]['id']] = trim($treff[0]['fornavn'] . ' ' . $treff[0]['etternavn']);
         } else {
-            $ukjente[] = trim("$fornavn $etternavn") ?: 'Ukjent medlem';
+            $ukjente[] = [
+                'navn'      => trim("$fornavn $etternavn") ?: 'Ukjent medlem',
+                'fornavn'   => $fornavn,
+                'etternavn' => $etternavn,
+                'epost'     => $epost,
+                'spond_id'  => $profil_id,
+            ];
         }
     }
     return ['spillere' => $spillere, 'ukjente' => $ukjente];
@@ -257,7 +263,9 @@ function spond_finn_pameldte(SpondKlient $klient, array $hendelse, string $grupp
 /** Tekst om påmeldte som ikke finnes i spillerlisten (tom hvis ingen). */
 function spond_ukjente_tekst(array $ukjente): string
 {
-    return $ukjente ? ' Ikke funnet i spillerlisten: ' . implode(', ', $ukjente) . '.' : '';
+    if (!$ukjente) return '';
+    $navn = array_map(fn($u) => is_array($u) ? $u['navn'] : $u, $ukjente);
+    return ' Ikke funnet i spillerlisten: ' . implode(', ', $navn) . '.';
 }
 
 function spond_krypter(string $klartekst): string

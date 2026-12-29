@@ -66,16 +66,19 @@ $sp_stmt->execute([$lag_id]);
 $alle_spillere = $sp_stmt->fetchAll();
 $alle_brukere  = $pdo->query('SELECT id, navn, epost FROM brukere WHERE aktiv = 1 ORDER BY navn')->fetchAll();
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'toggle_statistikk' && !$er_ny) {
-    csrf_verifiser();
-    $pdo->prepare(
-        'UPDATE lag_spillere SET skjul_statistikk = CASE WHEN skjul_statistikk = 1 THEN 0 ELSE 1 END WHERE spiller_id = ? AND lag_id = ?'
-    )->execute([$id, $lag_id]);
-    redirect('admin/spillere/rediger?' . http_build_query(array_filter([
-        'id'      => $id,
-        'ids'     => $ids_param ?: null,
-        'tilbake' => http_build_query($safe_tilbake_qs) ?: null,
-    ])));
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'toggle_statistikk') {
+    $toggle_id = (int)($_POST['spiller_id'] ?? 0);
+    if ($toggle_id > 0) {
+        csrf_verifiser();
+        $pdo->prepare(
+            'UPDATE lag_spillere SET skjul_statistikk = CASE WHEN skjul_statistikk = 1 THEN 0 ELSE 1 END WHERE spiller_id = ? AND lag_id = ?'
+        )->execute([$toggle_id, $lag_id]);
+        redirect('admin/spillere/rediger?' . http_build_query(array_filter([
+            'id'      => $toggle_id,
+            'ids'     => $ids_param ?: null,
+            'tilbake' => http_build_query($safe_tilbake_qs) ?: null,
+        ])));
+    }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -272,6 +275,7 @@ require __DIR__ . '/../../includes/header.php';
                     <form method="POST" style="flex-shrink:0">
                         <?= csrf_felt() ?>
                         <input type="hidden" name="handling" value="toggle_statistikk">
+                        <input type="hidden" name="spiller_id" value="<?= $id ?>">
                         <input type="hidden" name="ids" value="<?= h($ids_param) ?>">
                         <input type="hidden" name="tilbake" value="<?= h(http_build_query($safe_tilbake_qs)) ?>">
                         <button type="submit" class="knapp <?= $er_skjult ? 'knapp--primaer' : 'knapp--sekunder' ?> knapp--liten">

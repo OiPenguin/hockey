@@ -552,8 +552,9 @@ require __DIR__ . '/../../../includes/header.php';
 
     <!-- Ukjente Spond-deltakere -->
     <?php foreach ($spond_ukjente as $idx => $uk): ?>
+    <?php $uk_ukjent_navn = ($uk['navn'] === 'Ukjent medlem'); ?>
     <div class="melding melding--advarsel" style="margin-bottom:0.75rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
-        <span>⚠️ <strong><?= h($uk['navn']) ?></strong> er påmeldt i Spond, men mangler i spillerlisten.</span>
+        <span>⚠️ <?php if ($uk_ukjent_navn): ?><strong>Ukjent Spond-deltaker</strong> – fyll inn navn<?php else: ?><strong><?= h($uk['navn']) ?></strong> er påmeldt i Spond, men mangler i spillerlisten<?php endif; ?>.</span>
         <div style="display:flex;gap:0.5rem">
             <button type="button" class="knapp knapp--primaer knapp--liten"
                     onclick="document.getElementById('modal-ukjent-<?= $idx ?>').showModal()">
@@ -596,6 +597,9 @@ require __DIR__ . '/../../../includes/header.php';
             </div>
         </form>
     </dialog>
+    <?php if ($uk_ukjent_navn): ?>
+    <script>document.getElementById('modal-ukjent-<?= $idx ?>').showModal();</script>
+    <?php endif; ?>
     <?php endforeach; ?>
 
     <!-- Legg til deltaker -->

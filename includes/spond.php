@@ -204,7 +204,13 @@ function spond_finn_pameldte(SpondKlient $klient, array $hendelse, string $grupp
     if (!$gruppe) return null;
 
     $kart = [];
-    foreach ([$hendelse['recipients']['group']['members'] ?? [], $gruppe['members'] ?? []] as $medlemmer) {
+    $kart_kilder = [
+        $hendelse['recipients']['group']['members'] ?? [],
+        $hendelse['recipients']['groupMembers']     ?? [],
+        $hendelse['recipients']['profiles']         ?? [],
+        $gruppe['members']                          ?? [],
+    ];
+    foreach ($kart_kilder as $medlemmer) {
         foreach ($medlemmer as $m) {
             foreach ([$m['id'] ?? null, $m['profile']['id'] ?? null] as $id) {
                 if ($id) $kart[$id] = $m;

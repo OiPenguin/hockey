@@ -506,6 +506,51 @@ if ($db_versjon < 1926) {
     echo "Migrering 1.9.26 ferdig.\n";
 }
 
+// --- Migrering 1.9.45 (versjon 1945) ---
+if ($db_versjon < 1945) {
+    $run('spiller_posisjon_logg', "CREATE TABLE IF NOT EXISTS spiller_posisjon_logg (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        lag_id      INTEGER NOT NULL,
+        spiller_id  INTEGER NOT NULL,
+        trening_id  INTEGER NOT NULL,
+        dato        TEXT    NOT NULL,
+        posisjon    TEXT    NOT NULL,
+        rekke_lag   INTEGER NOT NULL DEFAULT 1,
+        rekke_nr    INTEGER NOT NULL DEFAULT 1,
+        er_kamp     INTEGER NOT NULL DEFAULT 0
+    )");
+    $run('idx_poslogg_spiller', "CREATE INDEX IF NOT EXISTS idx_poslogg_spiller ON spiller_posisjon_logg (spiller_id, dato)");
+    $run('idx_poslogg_trening', "CREATE INDEX IF NOT EXISTS idx_poslogg_trening ON spiller_posisjon_logg (trening_id)");
+    // Backfill fra eksisterende rekker
+    $posisjoner = ['keeper', 'venstre_back', 'hoeyre_back', 'venstre_wing', 'senter', 'hoeyre_wing'];
+    $rader = $db->query("
+        SELECT r.trening_id, r.lag_id AS rekke_lag, r.rekke_nr,
+               r.keeper, r.venstre_back, r.hoeyre_back, r.venstre_wing, r.senter, r.hoeyre_wing,
+               t.lag_id, t.dato,
+               (SELECT COUNT(*) FROM kampsekretariat_kamper k WHERE k.trening_id = t.id) AS er_kamp
+        FROM rekker r JOIN treninger t ON t.id = r.trening_id
+    ");
+    while ($r = $rader->fetchArray(SQLITE3_ASSOC)) {
+        foreach ($posisjoner as $pos) {
+            if (!empty($r[$pos]) && (int)$r[$pos] > 0) {
+                $sp  = (int)$r[$pos]; $lid = (int)$r['lag_id'];
+                $tid = (int)$r['trening_id']; $dato = $db->escapeString($r['dato']);
+                $rl  = (int)$r['rekke_lag']; $rn = (int)$r['rekke_nr'];
+                $ek  = (int)$r['er_kamp'] > 0 ? 1 : 0;
+                $db->exec("INSERT OR IGNORE INTO spiller_posisjon_logg
+                    (lag_id,spiller_id,trening_id,dato,posisjon,rekke_lag,rekke_nr,er_kamp)
+                    VALUES ($lid,$sp,$tid,'$dato','$pos',$rl,$rn,$ek)");
+            }
+        }
+    }
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '1945')");
+    }
+    $db_versjon = 1945;
+    echo "Migrering 1.9.45 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

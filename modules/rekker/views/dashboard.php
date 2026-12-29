@@ -43,12 +43,14 @@ $sql_felles =
             COUNT(DISTINCT d.id) AS antall_deltakere,
             MAX(CASE WHEN r.id IS NOT NULL THEN 1 ELSE 0 END) AS har_rekker,
             MAX(tr.lag_a_maal) AS lag_a_maal, MAX(tr.lag_b_maal) AS lag_b_maal,
-            COALESCE(t.avlyst, 0) AS avlyst
+            COALESCE(t.avlyst, 0) AS avlyst,
+            MAX(CASE WHEN kk.status = 'avsluttet' THEN 1 ELSE 0 END) AS ks_avsluttet
      FROM treninger t
      LEFT JOIN steder s ON s.id = t.sted_id
      LEFT JOIN deltakelse d ON d.trening_id = t.id
      LEFT JOIN rekker r ON r.trening_id = t.id
      LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
+     LEFT JOIN kampsekretariat_kamper kk ON kk.trening_id = t.id AND (kk.er_demo = 0 OR kk.er_demo IS NULL)
      WHERE t.lag_id = ? AND t.dato %s ?
      GROUP BY t.id";
 $i_dag = (new DateTimeImmutable('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d');
@@ -193,11 +195,12 @@ require __DIR__ . '/../../../includes/header.php';
                 </thead>
                 <tbody>
                     <?php foreach ($liste as $t):
-                        $n          = (int)$t['antall_deltakere'];
-                        $har_rekker = (bool)$t['har_rekker'];
-                        $er_kamp    = $t['type'] === 'kamp';
-                        $er_avlyst  = !empty($t['avlyst']);
-                        $rediger_url = url('rekker/rediger') . '?trening_id=' . $t['id'];
+                        $n              = (int)$t['antall_deltakere'];
+                        $har_rekker     = (bool)$t['har_rekker'];
+                        $er_kamp        = $t['type'] === 'kamp';
+                        $er_avlyst      = !empty($t['avlyst']);
+                        $ks_avsluttet   = !empty($t['ks_avsluttet']);
+                        $rediger_url    = url('rekker/rediger') . '?trening_id=' . $t['id'];
                     ?>
                     <tr<?= $er_avlyst ? ' class="rad-avlyst"' : '' ?>>
                         <td>
@@ -260,6 +263,11 @@ require __DIR__ . '/../../../includes/header.php';
                             <?php if ($t['lag_a_maal'] !== null): ?>
                                 <a href="<?= url('rekker/vis') ?>?trening_id=<?= $t['id'] ?>#resultat" title="Se resultat"
                                    style="font-weight:700;text-decoration:none"><?= (int)$t['lag_a_maal'] ?> – <?= (int)$t['lag_b_maal'] ?></a>
+                                <?php if ($ks_avsluttet): ?>
+                                    <span class="merke merke--ok" style="font-size:0.7rem;margin-left:0.3rem">Ferdig</span>
+                                <?php endif; ?>
+                            <?php elseif ($ks_avsluttet): ?>
+                                <span class="merke merke--ok" style="font-size:0.75rem">Ferdig</span>
                             <?php elseif ($kan_redigere && aktivitet_startet($t['dato'], $t['starttid'])): ?>
                                 <a href="<?= $er_kamp ? url('rekker/kamp-maal').'?trening_id='.$t['id'] : url('rekker/vis').'?trening_id='.$t['id'].'#resultat' ?>" style="font-size:0.85rem"><?= h(t('registrer')) ?></a>
                             <?php else: ?>

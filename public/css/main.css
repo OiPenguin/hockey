@@ -1097,23 +1097,23 @@ p + p { margin-top: var(--gap-m); }
 }
 
 .sjekkinn-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: var(--gap-s);
+    display: flex;
+    flex-direction: column;
     margin-bottom: var(--gap-l);
 }
 
 .sjekkinn-kort {
     background: var(--hvit);
-    border-radius: var(--radius-m);
-    border: 2px solid var(--gra-200);
-    padding: 0.75rem;
+    border-bottom: 1px solid var(--gra-100);
+    border-left: 3px solid transparent;
+    padding: 0.45rem 0.75rem;
     cursor: pointer;
     display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    min-height: 3.75rem;
-    transition: border-color 0.1s, background 0.1s;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.2rem;
+    transition: background 0.1s;
     user-select: none;
 }
 
@@ -1124,11 +1124,15 @@ p + p { margin-top: var(--gap-m); }
 .sjekkinn-seksjon-tittel[hidden] { display: none; }
 
 .sjekkinn-kort:hover {
-    border-color: var(--farge-primaer);
+    background: var(--gra-50);
 }
 
 .sjekkinn-kort--aktiv {
-    border-color: var(--farge-ok);
+    border-left-color: var(--farge-ok);
+    background: var(--farge-ok-lys);
+}
+
+.sjekkinn-kort--aktiv:hover {
     background: var(--farge-ok-lys);
 }
 
@@ -1136,9 +1140,9 @@ p + p { margin-top: var(--gap-m); }
 
 .sjekkinn-kort__navn {
     font-weight: 600;
-    font-size: 0.88rem;
-    line-height: 1.2;
+    font-size: 0.9rem;
     color: var(--svart);
+    flex: 1;
 }
 
 .sjekkinn-kort__pos {
@@ -1149,7 +1153,6 @@ p + p { margin-top: var(--gap-m); }
     background: var(--gra-100);
     border-radius: 999px;
     padding: 0 0.45rem;
-    margin-top: 2px;
 }
 
 .sjekkinn-bunn {

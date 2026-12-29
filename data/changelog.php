@@ -9,6 +9,24 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.38 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: alle spillere på rekke tilgjengelig som scorer/assist uavhengig av spillerstatus</li>
+            <li>Kampsekretariat: utvisning viser riktig navn selv når visningsnavn mangler</li>
+            <li>Kampsekretariat: Spond-melding bruker rekkenavn (f.eks. Rødt/Svart) for interne kamper</li>
+            <li>Kampsekretariat: resultat lagres automatisk til treningsresultat når kamp avsluttes</li>
+            <li>Dashboard: «Ferdig»-merke vises for avsluttede kamper (fra kampsekretariat)</li>
+            <li>Statistikk: toppscoreliste utvidet med GP, PIM, V-T, +/-, G/GP og P/GP per spiller</li>
+            <li>Statistikk: viser alle spillere med deltakelse i kamp, ikke bare de som har scoret</li>
+            <li>Sjekkinn: standard aktivitet er nå nærmeste (ikke lengst frem)</li>
+            <li>Sjekkinn: listeformat i stedet for boks/grid-visning</li>
+            <li>Sjekkinn: teller viser Lagspillere, Gjester og Totalt separat</li>
+            <li>Sjekkinn: «Lim inn fra Spond» fjernet (erstattet av Spond API-import)</li>
+            <li>Sjekkinn: synkroniser og generer rekker skjules for tidligere aktiviteter</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.37 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spond-sync: eksterne gjester (invitert via SMS, ikke gruppe-medlem) vises nå med navn og telefonnummer</li>

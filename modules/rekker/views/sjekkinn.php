@@ -18,9 +18,20 @@ $tr_stmt = $pdo->prepare(
 $tr_stmt->execute([$lag_id]);
 $treninger = $tr_stmt->fetchAll();
 
-// Standard: siste trening
+// Standard: aktivitet nærmest i tid (fremtidig foretrekkes over fortid ved lik avstand)
 if (!$trening_id && !empty($treninger)) {
-    $trening_id = (int)$treninger[0]['id'];
+    $i_dag_sek  = strtotime(date('Y-m-d'));
+    $naermest   = $treninger[0];
+    $beste_diff = PHP_INT_MAX;
+    foreach ($treninger as $tr_v) {
+        $diff   = strtotime($tr_v['dato']) - $i_dag_sek;
+        $vektet = $diff >= 0 ? $diff : abs($diff) * 2; // fortid teller dobbelt
+        if ($vektet < $beste_diff) {
+            $beste_diff = $vektet;
+            $naermest   = $tr_v;
+        }
+    }
+    $trening_id = (int)$naermest['id'];
 }
 
 $trening = null;
@@ -142,6 +153,21 @@ if ($trening_id) {
     $deltakere_ids = array_map('intval', array_column($d->fetchAll(), 'spiller_id'));
 }
 
+$er_fortid = $trening && $trening['dato'] < date('Y-m-d');
+
+// Opptelling per status for teller
+$teller_lag = $teller_gjest = 0;
+$har_lag_seksjon = $har_gjest_seksjon = false;
+foreach ($alle_spillere as $sj) {
+    if ($sj['spillerstatus'] === 'lag') {
+        $har_lag_seksjon = true;
+        if (in_array((int)$sj['id'], $deltakere_ids, true)) $teller_lag++;
+    } elseif ($sj['spillerstatus'] === 'gjest') {
+        $har_gjest_seksjon = true;
+        if (in_array((int)$sj['id'], $deltakere_ids, true)) $teller_gjest++;
+    }
+}
+
 $posisjon_visning = [
     'keeper'       => 'K',
     'venstre_back' => 'VB', 'hoeyre_back'  => 'HB',
@@ -227,6 +253,7 @@ require __DIR__ . '/../../../includes/header.php';
         ?>
                 <label class="sjekkinn-kort <?= $er_med ? 'sjekkinn-kort--aktiv' : '' ?>"
                        data-sok="<?= h(mb_strtolower($s['fornavn'] . ' ' . $s['etternavn'] . ' ' . $vn)) ?>"
+                       data-status="<?= h($s['spillerstatus']) ?>"
                        <?= $er_med ? 'data-vis' : 'hidden' ?>>
                     <input type="checkbox" name="spillere[]" value="<?= $s['id'] ?>"
                            <?= $er_med ? 'checked' : '' ?> class="sjekkinn-cb">
@@ -239,11 +266,15 @@ require __DIR__ . '/../../../includes/header.php';
         <?php if ($forrige_status !== null) echo '</div>'; ?>
 
         <div class="sjekkinn-bunn">
-            <span class="sjekkinn-teller" id="sjekkinn-teller">
-                <?= count($deltakere_ids) ?> valgt
-            </span>
+            <span class="sjekkinn-teller" id="sjekkinn-teller"><?php
+                $teller_deler = [];
+                if ($har_lag_seksjon)   $teller_deler[] = 'Lagspillere: ' . $teller_lag;
+                if ($har_gjest_seksjon) $teller_deler[] = 'Gjester: '     . $teller_gjest;
+                $teller_deler[] = 'Totalt: ' . count($deltakere_ids);
+                echo h(implode(' | ', $teller_deler));
+            ?></span>
             <button type="submit" class="knapp knapp--primaer knapp--stor">Lagre</button>
-            <?php if (!empty($deltakere_ids)): ?>
+            <?php if (!empty($deltakere_ids) && !$er_fortid): ?>
             <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $trening_id ?>"
                class="knapp knapp--sekunder">Generer rekker →</a>
             <?php endif; ?>
@@ -251,7 +282,7 @@ require __DIR__ . '/../../../includes/header.php';
     </form>
 
     <!-- Hent påmeldte fra Spond API -->
-    <?php if (innstilling('spond_gruppe_id', '')): ?>
+    <?php if (!$er_fortid && innstilling('spond_gruppe_id', '')): ?>
 
     <?php if (!empty($trening['spond_event_id'])): ?>
     <!-- Trening er importert fra Spond — vis direkte synkroniseringsknapp -->
@@ -328,31 +359,6 @@ require __DIR__ . '/../../../includes/header.php';
 
     <?php endif; ?>
 
-    <!-- Lim inn fra Spond -->
-    <details id="spond-panel" style="margin-bottom:1.5rem">
-        <summary style="cursor:pointer;font-weight:600;padding:0.5rem 0;color:var(--farge-primaer)">
-            📋 Lim inn påmeldingsliste fra Spond
-        </summary>
-        <div class="kort" style="margin-top:0.75rem">
-            <div class="felt">
-                <label for="spond-tekst">Lim inn tekst fra Spond-deltakerlisten:</label>
-                <textarea id="spond-tekst" rows="8"
-                    style="width:100%;font-family:var(--font-mono);font-size:0.85rem;resize:vertical"
-                    placeholder="Ola Nordmann&#10;  Betalt 0 kr&#10;Kari Hansen&#10;  Betalt 50 kr&#10;…"></textarea>
-            </div>
-            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
-                <button type="button" class="knapp knapp--primaer" onclick="analysertSpond()">Analyser og merk</button>
-                <span id="spond-resultat" style="font-size:0.9rem;color:var(--gra-600)"></span>
-            </div>
-            <div id="spond-ukjente" style="display:none;margin-top:0.75rem">
-                <div style="font-size:0.85rem;font-weight:600;color:var(--farge-adv);margin-bottom:0.4rem">
-                    Navn som ikke ble matchet – merk manuelt:
-                </div>
-                <div id="spond-ukjente-liste" style="display:flex;flex-wrap:wrap;gap:0.4rem"></div>
-            </div>
-        </div>
-    </details>
-
     <?php endif; ?>
         </div>
     </div>
@@ -391,7 +397,17 @@ function merkSpiller(cb, valgt) {
 
 function oppdaterTeller() {
     const el = document.getElementById('sjekkinn-teller');
-    if (el) el.textContent = document.querySelectorAll('.sjekkinn-cb:checked').length + ' valgt';
+    if (!el) return;
+    const harLag   = !!document.querySelector('.sjekkinn-kort[data-status="lag"]');
+    const harGjest = !!document.querySelector('.sjekkinn-kort[data-status="gjest"]');
+    const lag      = document.querySelectorAll('.sjekkinn-kort[data-status="lag"] .sjekkinn-cb:checked').length;
+    const gjest    = document.querySelectorAll('.sjekkinn-kort[data-status="gjest"] .sjekkinn-cb:checked').length;
+    const totalt   = document.querySelectorAll('.sjekkinn-cb:checked').length;
+    const deler    = [];
+    if (harLag)   deler.push('Lagspillere: ' + lag);
+    if (harGjest) deler.push('Gjester: ' + gjest);
+    deler.push('Totalt: ' + totalt);
+    el.textContent = deler.join(' | ');
 }
 
 function filtrerSpillere(q) {
@@ -425,136 +441,9 @@ function fremhevSoek(navn) {
     sokFelt.focus();
 }
 
-// ─── Spond-import ─────────────────────────────────────────────────────────────
-
-const SPILLERE_DB = <?= json_encode(array_map(fn($s) => [
-    'id'       => $s['id'],
-    'fornavn'  => mb_strtolower($s['fornavn']),
-    'etternavn'=> mb_strtolower($s['etternavn']),
-    'vn'       => mb_strtolower($s['visningsnavn'] ?? ''),
-], $alle_spillere), JSON_UNESCAPED_UNICODE) ?>;
-
-function rensSpond(tekst) {
-    return tekst.split('\n')
-        .map(l => l.trim())
-        .filter(l => l &&
-            !l.match(/^betalt/i) &&
-            !l.match(/^\d+\s*kr/i) &&
-            !l.match(/@/) &&
-            !l.match(/^[+\d][\d\s\-]{6,}$/) &&
-            !l.match(/^https?:\/\//)
-        )
-        .map(l => l
-            .replace(/\(.*?\)/g, '')
-            .replace(/[-–—].*$/, '')
-            .replace(/^\d+\.\s*/, '')
-            .replace(/\s+/g, ' ')
-            .trim()
-        )
-        .filter(l => l.length > 2 && l.includes(' '));
+function rensSpond(dummy) { return []; // fjernet – bruk Spond API-import
 }
 
-function levenshtein(a, b) {
-    const m = a.length, n = b.length;
-    const dp = Array.from({length: m+1}, (_, i) => Array.from({length: n+1}, (_, j) => i || j));
-    for (let i = 1; i <= m; i++)
-        for (let j = 1; j <= n; j++)
-            dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1]
-                : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
-    return dp[m][n];
-}
-
-function matchNavn(inputNavn) {
-    const inp = inputNavn.toLowerCase().trim();
-    const deler = inp.split(/\s+/);
-    const fornavn0 = deler[0];
-    const sistOrd  = deler[deler.length - 1];
-
-    // 1. Eksakt match på fullt navn eller visningsnavn
-    for (const s of SPILLERE_DB) {
-        if (s.fornavn + ' ' + s.etternavn === inp || s.vn === inp) return s.id;
-    }
-
-    // 2. Levenshtein ≤ 2 på fullt navn
-    for (const s of SPILLERE_DB) {
-        if (levenshtein(s.fornavn + ' ' + s.etternavn, inp) <= 2) return s.id;
-    }
-
-    // 3. Fornavn-match (første ord ≤ 1 edit) + etternavn inneholder siste ord
-    if (deler.length >= 2) {
-        for (const s of SPILLERE_DB) {
-            if (levenshtein(s.fornavn.split(' ')[0], fornavn0) <= 1 &&
-                (s.etternavn.includes(sistOrd) || levenshtein(s.etternavn, sistOrd) <= 2)) {
-                return s.id;
-            }
-        }
-    }
-
-    // 4. Fullt navn (fra Spond) matchet mot fornavn+etternavn med 3 edits (grov fallback)
-    if (inp.length > 6) {
-        let best = null, bestDist = 4;
-        for (const s of SPILLERE_DB) {
-            const d = levenshtein(s.fornavn + ' ' + s.etternavn, inp);
-            if (d < bestDist) { bestDist = d; best = s.id; }
-        }
-        if (best) return best;
-    }
-
-    return null;
-}
-
-function analysertSpond() {
-    const tekst = document.getElementById('spond-tekst').value;
-    const linjer = rensSpond(tekst);
-    if (!linjer.length) {
-        document.getElementById('spond-resultat').textContent = 'Ingen navn funnet i teksten.';
-        return;
-    }
-
-    // Fjern alle avkrysninger, start friskt
-    document.querySelectorAll('.sjekkinn-cb').forEach(cb => {
-        merkSpiller(cb, false);
-    });
-
-    let matchet = 0, ukjente = [];
-    linjer.forEach(navn => {
-        const id = matchNavn(navn);
-        if (id) {
-            const cb = document.querySelector(`.sjekkinn-cb[value="${id}"]`);
-            if (cb) {
-                merkSpiller(cb, true);
-                matchet++;
-            }
-        } else {
-            ukjente.push(navn);
-        }
-    });
-
-    sokFelt.value = '';
-    filtrerSpillere('');
-    oppdaterTeller();
-    document.getElementById('spond-resultat').textContent =
-        matchet + ' av ' + linjer.length + ' navn matchet.';
-
-    const ukjEl    = document.getElementById('spond-ukjente');
-    const ukjListe = document.getElementById('spond-ukjente-liste');
-    if (ukjente.length) {
-        ukjEl.style.display = 'block';
-        ukjListe.innerHTML = '';
-        ukjente.forEach(navn => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'knapp knapp--sekunder knapp--liten';
-            btn.textContent = navn;
-            btn.title = 'Søk etter ' + navn + ' i listen under';
-            btn.onclick = () => fremhevSoek(navn);
-            ukjListe.appendChild(btn);
-        });
-    } else {
-        ukjEl.style.display = 'none';
-        ukjListe.innerHTML = '';
-    }
-}
 </script>
 
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

@@ -37,7 +37,7 @@ $maal_borte  = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'borte'));
 $alle_utvisninger = [];
 try {
     $utv_stmt = $pdo->prepare(
-        "SELECT u.*, s.visningsnavn AS spiller_navn, ls.draktnummer
+        "SELECT u.*, s.visningsnavn AS spiller_navn, s.fornavn AS spiller_fnavn, s.etternavn AS spiller_enavn, ls.draktnummer
          FROM kampsekretariat_utvisninger u
          LEFT JOIN spillere s ON s.id = u.spiller_id
          LEFT JOIN lag_spillere ls ON ls.spiller_id = u.spiller_id AND ls.lag_id = ?
@@ -73,7 +73,7 @@ $spillere_stmt = $pdo->prepare(
     "SELECT s.id, s.visningsnavn, s.fornavn, s.etternavn, ls.draktnummer
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
-     WHERE s.aktiv = 1 AND ls.spillerstatus IN ('lag', 'gjest')
+     WHERE s.aktiv = 1
      ORDER BY ls.draktnummer IS NULL, ls.draktnummer, s.etternavn, s.fornavn"
 );
 $spillere_stmt->execute([$lag_id]);
@@ -551,7 +551,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                     <?php foreach ($alle_utvisninger as $u):
                         if ($u['lag'] !== 'hjemme' || (int)$u['periode'] !== $periode_nr) continue;
                         $nr   = $u['draktnummer'] ? '#'.$u['draktnummer'] : '';
-                        $navn = $u['spiller_navn'] ?? '';
+                        $navn = $u['spiller_navn'] ?: trim(($u['spiller_fnavn'] ?? '') . ' ' . ($u['spiller_enavn'] ?? ''));
                         $visn = trim("$nr $navn") ?: 'Ukjent';
                     ?>
                     <div class="ks-utv-klokke" id="utv-klokke-<?= $u['id'] ?>">
@@ -567,7 +567,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                     <?php foreach ($alle_utvisninger as $u):
                         if ($u['lag'] !== 'borte' || (int)$u['periode'] !== $periode_nr) continue;
                         $nr   = $u['draktnummer'] ? '#'.$u['draktnummer'] : '';
-                        $navn = $u['spiller_navn'] ?? '';
+                        $navn = $u['spiller_navn'] ?: trim(($u['spiller_fnavn'] ?? '') . ' ' . ($u['spiller_enavn'] ?? ''));
                         $visn = trim("$nr $navn") ?: 'Ukjent';
                     ?>
                     <div class="ks-utv-klokke" id="utv-klokke-<?= $u['id'] ?>">
@@ -706,7 +706,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                     $usek = (int)$u['tid_sek'] % 60;
                     $utid = str_pad((string)$umin, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$usek, 2, '0', STR_PAD_LEFT);
                     $unr  = $u['draktnummer'] ? '#'.$u['draktnummer'] : '';
-                    $unavn = $u['spiller_navn'] ?? '';
+                    $unavn = $u['spiller_navn'] ?: trim(($u['spiller_fnavn'] ?? '') . ' ' . ($u['spiller_enavn'] ?? ''));
                     $uvisn = trim("$unr $unavn") ?: 'Ukjent';
                 ?>
                 <li>

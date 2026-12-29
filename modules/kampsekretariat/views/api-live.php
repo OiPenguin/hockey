@@ -92,6 +92,32 @@ switch ($handling) {
         $pdo->prepare(
             "UPDATE kampsekretariat_kamper SET status = 'avsluttet' WHERE id = ?"
         )->execute([$kamp_id]);
+
+        // Auto-lagre resultat til treningsresultat
+        if ($kamp['trening_id']) {
+            $g_stmt = $pdo->prepare(
+                "SELECT SUM(CASE WHEN lag='hjemme' THEN 1 ELSE 0 END) AS h,
+                        SUM(CASE WHEN lag='borte'  THEN 1 ELSE 0 END) AS b
+                 FROM kampsekretariat_maal WHERE kamp_id = ?"
+            );
+            $g_stmt->execute([$kamp_id]);
+            $g = $g_stmt->fetch();
+            $auto_h = (int)($g['h'] ?? 0);
+            $auto_b = (int)($g['b'] ?? 0);
+            $er_intern_res = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
+            if ($er_intern_res) {
+                $lag_a_maal = $auto_h;
+                $lag_b_maal = $auto_b;
+            } else {
+                $lag_a_maal = $kamp['hjemme'] ? $auto_h : $auto_b;
+                $lag_b_maal = $kamp['hjemme'] ? $auto_b : $auto_h;
+            }
+            $pdo->prepare(
+                'INSERT INTO treningsresultat (trening_id, lag_a_maal, lag_b_maal) VALUES (?, ?, ?)
+                 ON CONFLICT(trening_id) DO UPDATE SET lag_a_maal = excluded.lag_a_maal, lag_b_maal = excluded.lag_b_maal'
+            )->execute([$kamp['trening_id'], $lag_a_maal, $lag_b_maal]);
+        }
+
         // Spond-kommentar 3: kampoppsummering ved slutt
         if ($kamp['trening_id']) {
             try {
@@ -118,8 +144,27 @@ switch ($handling) {
                         $alle_maal   = $maal_stmt->fetchAll();
                         $hjemme_maal = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'hjemme'));
                         $borte_maal  = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'borte'));
-                        $lag_navn    = aktiv_lag()['navn'];
-                        $motstander  = $kamp['motstander'] ?: 'Motstander';
+                        $er_intern_sp = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
+                        if ($er_intern_sp && $kamp['trening_id']) {
+                            $ln_stmt = $pdo->prepare(
+                                'SELECT lag_id, lag_navn FROM rekker
+                                 WHERE trening_id = ? AND lag_navn IS NOT NULL AND lag_navn != ""
+                                 GROUP BY lag_id ORDER BY lag_id LIMIT 2'
+                            );
+                            $ln_stmt->execute([$kamp['trening_id']]);
+                            $hjemme_lag = 'Hjemme';
+                            $borte_lag  = 'Borte';
+                            foreach ($ln_stmt->fetchAll() as $ln_rad) {
+                                if ((int)$ln_rad['lag_id'] === 1) $hjemme_lag = $ln_rad['lag_navn'];
+                                if ((int)$ln_rad['lag_id'] === 2) $borte_lag  = $ln_rad['lag_navn'];
+                            }
+                        } else {
+                            $lag_obj    = aktiv_lag();
+                            $lag_visn   = $lag_obj['navn'];
+                            $mot_visn   = $kamp['motstander'] ?: 'Motstander';
+                            $hjemme_lag = $kamp['hjemme'] ? $lag_visn : $mot_visn;
+                            $borte_lag  = $kamp['hjemme'] ? $mot_visn : $lag_visn;
+                        }
                         $utv_stmt = $pdo->prepare('
                             SELECT u.lag, u.periode, u.tid_sek, u.varighet_min, u.varighet_type,
                                    s.visningsnavn, s.fornavn, s.etternavn
@@ -132,11 +177,11 @@ switch ($handling) {
                         $alle_utv    = $utv_stmt->fetchAll();
                         $stat_url    = rtrim(APP_URL, '/') . '/' . aktiv_lag()['slug'] . '/rekker/statistikk';
                         $linjer      = [];
-                        $linjer[]    = "Kampen er ferdig! {$lag_navn} {$hjemme_maal} – {$borte_maal} {$motstander}";
+                        $linjer[]    = "Kampen er ferdig! {$hjemme_lag} {$hjemme_maal} – {$borte_maal} {$borte_lag}";
                         $linjer[]    = '';
                         foreach ($alle_maal as $m) {
                             $tid = sprintf('%02d:%02d', intdiv((int)$m['tid_sek'], 60), (int)$m['tid_sek'] % 60);
-                            $lt  = $m['lag'] === 'hjemme' ? $lag_navn : $motstander;
+                            $lt  = $m['lag'] === 'hjemme' ? $hjemme_lag : $borte_lag;
                             $sc  = trim($m['sc_visn'] ?: ($m['sc_fnavn'] . ' ' . $m['sc_enavn']));
                             $ln  = "Mål P{$m['periode']} {$tid} · {$lt}";
                             if ($sc) $ln .= " · {$sc}";
@@ -150,7 +195,7 @@ switch ($handling) {
                             $linjer[] = '';
                             foreach ($alle_utv as $u) {
                                 $tid = sprintf('%02d:%02d', intdiv((int)$u['tid_sek'], 60), (int)$u['tid_sek'] % 60);
-                                $lt  = $u['lag'] === 'hjemme' ? $lag_navn : $motstander;
+                                $lt  = $u['lag'] === 'hjemme' ? $hjemme_lag : $borte_lag;
                                 $sp  = trim($u['visningsnavn'] ?: ($u['fornavn'] . ' ' . $u['etternavn']));
                                 $var = $u['varighet_type'] === 'match' ? 'matchstraff' : ($u['varighet_min'] . ' min');
                                 $ln  = "Utvisning P{$u['periode']} {$tid} · {$lt}";

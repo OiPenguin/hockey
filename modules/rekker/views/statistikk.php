@@ -220,33 +220,70 @@ foreach ($ks_resultater as $kr) {
     else                  $ks_uavgjort++;
 }
 
-// Per-spiller scoringsstatistikk fra ks
+// Per-spiller scoringsstatistikk fra ks, inkl. GP fra deltakelse
 $ks_sp_stmt = $pdo->prepare("
-    SELECT * FROM (
-        SELECT
-            s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
-            COUNT(DISTINCT CASE WHEN km.scorer_id = s.id OR km.assist1_id = s.id OR km.assist2_id = s.id
-                  THEN km.kamp_id END) AS ant_kamper,
-            SUM(CASE WHEN km.scorer_id  = s.id THEN 1 ELSE 0 END) AS ant_maal,
-            SUM(CASE WHEN km.assist1_id = s.id THEN 1 ELSE 0 END) AS ant_assist1,
-            SUM(CASE WHEN km.assist2_id = s.id THEN 1 ELSE 0 END) AS ant_assist2
-        FROM spillere s
-        JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
-        LEFT JOIN kampsekretariat_maal km ON (km.scorer_id = s.id OR km.assist1_id = s.id OR km.assist2_id = s.id)
-        LEFT JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
-            AND k.lag_id = ?
-            AND (k.er_demo = 0 OR k.er_demo IS NULL)
-            AND (k.motstander IN ('', 'Intern') OR (k.hjemme = 1 AND km.lag = 'hjemme') OR (k.hjemme = 0 AND km.lag = 'borte'))
-            AND k.dato BETWEEN ? AND ?
-            AND k.status = 'avsluttet'
-        WHERE s.aktiv = 1
-        GROUP BY s.id
-    ) sub
-    WHERE ant_maal + ant_assist1 + ant_assist2 > 0 OR ant_kamper > 0
+    SELECT
+        s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
+        (SELECT COUNT(DISTINCT k2.id)
+         FROM deltakelse d2
+         JOIN kampsekretariat_kamper k2 ON k2.trening_id = d2.trening_id
+         WHERE d2.spiller_id = s.id AND k2.lag_id = ?
+           AND (k2.er_demo = 0 OR k2.er_demo IS NULL)
+           AND k2.dato BETWEEN ? AND ? AND k2.status = 'avsluttet') AS gp,
+        SUM(CASE WHEN km.scorer_id  = s.id THEN 1 ELSE 0 END) AS ant_maal,
+        SUM(CASE WHEN km.assist1_id = s.id THEN 1 ELSE 0 END) AS ant_assist1,
+        SUM(CASE WHEN km.assist2_id = s.id THEN 1 ELSE 0 END) AS ant_assist2
+    FROM spillere s
+    JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+    LEFT JOIN kampsekretariat_maal km ON (km.scorer_id = s.id OR km.assist1_id = s.id OR km.assist2_id = s.id)
+    LEFT JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
+        AND k.lag_id = ?
+        AND (k.er_demo = 0 OR k.er_demo IS NULL)
+        AND (k.motstander IN ('', 'Intern') OR (k.hjemme = 1 AND km.lag = 'hjemme') OR (k.hjemme = 0 AND km.lag = 'borte'))
+        AND k.dato BETWEEN ? AND ?
+        AND k.status = 'avsluttet'
+    WHERE s.aktiv = 1
+    GROUP BY s.id
+    HAVING gp > 0
     ORDER BY (ant_maal + ant_assist1 + ant_assist2) DESC, ant_maal DESC
 ");
-$ks_sp_stmt->execute([$lag_id, $lag_id, $fra, $til]);
+$ks_sp_stmt->execute([$lag_id, $fra, $til, $lag_id, $lag_id, $fra, $til]);
 $ks_spillere = $ks_sp_stmt->fetchAll();
+
+// +/- og V/T per spiller fra deltakelse (bare eksterne kamper)
+$gp_wl_stmt = $pdo->prepare("
+    SELECT d.spiller_id,
+        SUM(CASE WHEN (k.motstander IS NULL OR k.motstander IN ('','Intern')) THEN 0
+                 WHEN (k.hjemme = 1 AND COALESCE(g.hjemme,0) > COALESCE(g.borte,0))
+                   OR (k.hjemme = 0 AND COALESCE(g.borte,0)  > COALESCE(g.hjemme,0)) THEN 1 ELSE 0 END) AS ant_seire,
+        SUM(CASE WHEN (k.motstander IS NULL OR k.motstander IN ('','Intern')) THEN 0
+                 WHEN (k.hjemme = 1 AND COALESCE(g.hjemme,0) < COALESCE(g.borte,0))
+                   OR (k.hjemme = 0 AND COALESCE(g.borte,0)  < COALESCE(g.hjemme,0)) THEN 1 ELSE 0 END) AS ant_tap,
+        SUM(CASE WHEN (k.motstander IS NULL OR k.motstander IN ('','Intern')) THEN 0
+                 ELSE CASE WHEN k.hjemme = 1
+                           THEN COALESCE(g.hjemme,0) - COALESCE(g.borte,0)
+                           ELSE COALESCE(g.borte,0)  - COALESCE(g.hjemme,0) END END) AS plusminus
+    FROM deltakelse d
+    JOIN treninger tr ON tr.id = d.trening_id AND tr.lag_id = ?
+    JOIN kampsekretariat_kamper k ON k.trening_id = tr.id
+        AND k.lag_id = ? AND (k.er_demo = 0 OR k.er_demo IS NULL)
+        AND k.dato BETWEEN ? AND ? AND k.status = 'avsluttet'
+    LEFT JOIN (
+        SELECT kamp_id,
+            SUM(CASE WHEN lag = 'hjemme' THEN 1 ELSE 0 END) AS hjemme,
+            SUM(CASE WHEN lag = 'borte'  THEN 1 ELSE 0 END) AS borte
+        FROM kampsekretariat_maal GROUP BY kamp_id
+    ) g ON g.kamp_id = k.id
+    GROUP BY d.spiller_id
+");
+$gp_wl_stmt->execute([$lag_id, $lag_id, $fra, $til]);
+$gp_wl_map = [];
+foreach ($gp_wl_stmt->fetchAll() as $row) {
+    $gp_wl_map[(int)$row['spiller_id']] = $row;
+}
+
+// PIM-indeks fra ks_utvisninger (fylles etter $ks_utvisninger er hentet)
+$pim_map = [];
 
 // Keeperstatistikk fra ks
 $keeper_stats = [];
@@ -311,6 +348,11 @@ $ks_utv_stmt = $pdo->prepare("
 ");
 $ks_utv_stmt->execute([$lag_id, $lag_id, $fra, $til]);
 $ks_utvisninger = $ks_utv_stmt->fetchAll();
+
+// PIM-indeks: spiller_id → straffeминutter
+foreach ($ks_utvisninger as $uu) {
+    $pim_map[(int)$uu['id']] = (int)$uu['tot_min'];
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // FANE 4 – BESØK (admin)
@@ -710,21 +752,49 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
             <div class="tabell-wrapper" style="margin-top:0.75rem">
                 <table class="tabell tabell--kompakt">
                     <thead>
-                        <tr><th>#</th><th><?= h(t('spiller')) ?></th><th title="<?= h(t('kamper')) ?>">K</th><th><?= h(t('maal_header')) ?></th><th><?= h(t('ast_header')) ?></th><th><?= h(t('poeng_header')) ?></th></tr>
+                        <tr>
+                            <th>#</th>
+                            <th><?= h(t('spiller')) ?></th>
+                            <th title="Kamper spilt">GP</th>
+                            <th title="Mål"><?= h(t('maal_header')) ?></th>
+                            <th title="Assists"><?= h(t('ast_header')) ?></th>
+                            <th title="Poeng"><?= h(t('poeng_header')) ?></th>
+                            <th title="Straffeминutter">PIM</th>
+                            <th title="Seire-Tap">V-T</th>
+                            <th title="Pluss/minus">+/-</th>
+                            <th title="Mål per kamp">G/GP</th>
+                            <th title="Poeng per kamp">P/GP</th>
+                        </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($ks_spillere as $i => $sp):
-                            $poeng = (int)$sp['ant_maal'] + (int)$sp['ant_assist1'] + (int)$sp['ant_assist2'];
+                            $gp_sp   = (int)($sp['gp'] ?? 0);
+                            $g_sp    = (int)$sp['ant_maal'];
+                            $a_sp    = (int)$sp['ant_assist1'] + (int)$sp['ant_assist2'];
+                            $pts_sp  = $g_sp + $a_sp;
+                            $pim_sp  = $pim_map[(int)$sp['id']] ?? 0;
+                            $wl      = $gp_wl_map[(int)$sp['id']] ?? [];
+                            $seire   = (int)($wl['ant_seire'] ?? 0);
+                            $tap     = (int)($wl['ant_tap']   ?? 0);
+                            $pm      = (int)($wl['plusminus'] ?? 0);
+                            $g_per_gp = $gp_sp > 0 ? number_format($g_sp / $gp_sp, 2) : '–';
+                            $p_per_gp = $gp_sp > 0 ? number_format($pts_sp / $gp_sp, 2) : '–';
+                            $pm_farge = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');
                         ?>
                         <tr>
                             <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
                             <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong>
                                 <span style="font-size:0.75rem;color:var(--gra-500)"> <?= h($pos_labels[$sp['posisjon1'] ?? ''] ?? '–') ?></span>
                             </td>
-                            <td><?= (int)$sp['ant_kamper'] ?: '–' ?></td>
-                            <td style="font-weight:600"><?= (int)$sp['ant_maal'] ?: '–' ?></td>
-                            <td><?= (int)$sp['ant_assist1'] + (int)$sp['ant_assist2'] ?: '–' ?></td>
-                            <td style="font-weight:700;color:var(--farge-primaer)"><?= $poeng ?: '–' ?></td>
+                            <td><?= $gp_sp ?: '–' ?></td>
+                            <td style="font-weight:600"><?= $g_sp ?: '–' ?></td>
+                            <td><?= $a_sp ?: '–' ?></td>
+                            <td style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?></td>
+                            <td style="color:var(--gra-600)"><?= $pim_sp ?: '–' ?></td>
+                            <td style="font-size:0.85rem"><?= $seire || $tap ? "{$seire}-{$tap}" : '–' ?></td>
+                            <td style="font-weight:600;color:<?= $pm_farge ?>"><?= $pm > 0 ? "+{$pm}" : ($pm < 0 ? $pm : '–') ?></td>
+                            <td style="color:var(--gra-600);font-size:0.85rem"><?= $g_per_gp ?></td>
+                            <td style="color:var(--gra-600);font-size:0.85rem"><?= $p_per_gp ?></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>

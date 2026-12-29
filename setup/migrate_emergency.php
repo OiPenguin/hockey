@@ -523,6 +523,25 @@ if ($db_versjon < 1947) {
     echo "Migrering 1.9.47 ferdig.\n";
 }
 
+// --- Migrering 1.9.51 (versjon 1951) ---
+if ($db_versjon < 1951) {
+    $cols_rs = $db->query("PRAGMA table_info(lag_spillere)");
+    $col_names = [];
+    while ($c = $cols_rs->fetchArray(SQLITE3_ASSOC)) { $col_names[] = $c['name']; }
+    if (!in_array('skjul_statistikk', $col_names)) {
+        $db->exec("ALTER TABLE lag_spillere ADD COLUMN skjul_statistikk INTEGER NOT NULL DEFAULT 0");
+        echo "Lagt til: lag_spillere.skjul_statistikk\n";
+    } else {
+        echo "skjul_statistikk finnes allerede\n";
+    }
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '1951')");
+    }
+    $db_versjon = 1951;
+    echo "Migrering 1.9.51 ferdig.\n";
+}
+
 // --- Migrering 1.9.45 (versjon 1945) ---
 if ($db_versjon < 1945) {
     $run('spiller_posisjon_logg', "CREATE TABLE IF NOT EXISTS spiller_posisjon_logg (

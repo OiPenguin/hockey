@@ -168,6 +168,16 @@ Klassen `RekkeAlgoritme::generer(array $spillere, array $opsjoner)`:
 
 ---
 
+## Absolutt regel: spillerrangering er kun for admin
+
+**Spillerrangering (`nivå`/`nivaa`) skal aldri vises for andre enn admin.**
+
+- Feltet brukes internt av rekke-algoritmen for balansering mellom lag.
+- Visning av `nivå`-kolonnen er kun tillatt i admin-panel (admin-sider). Rolle 1 (bruker) skal aldri se det.
+- Gjelder alle tabeller, spillerkort, profiler og API-svar som kan nås av ikke-admin.
+
+---
+
 ## Absolutt regel: ingen sideveis skrolling
 
 **Siden skal ALDRI scrolle sideveis — verken på mobil eller desktop.**

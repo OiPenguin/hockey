@@ -9,6 +9,17 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.40 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Statistikk: Trening-fanen viser nå internkamp kampresultater og spillerstatistikk (sortérbare kolonner)</li>
+            <li>Statistikk: Kamp-fanen viser kun kamper mot eksterne motstandere</li>
+            <li>Statistikk: «Toppscoreliste» omdøpt til «Spillerstatistikk», full bredde med sortérbare kolonner</li>
+            <li>Statistikk: Fjernet diagrammer «Treninger per måned» og «Spillere per posisjon» fra Trening-fanen</li>
+            <li>Statistikk: Internkamp kolonneoverskrifter bruker lagnavn fra Innstillinger (p.t. Rød/Svart)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.39 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kampsekretariat: Spond-melding bruker innstilt lagnavn (fra Innstillinger) for interne kamper, med rekkenavn som overstyring</li>

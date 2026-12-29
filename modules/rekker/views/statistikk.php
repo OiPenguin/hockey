@@ -176,26 +176,36 @@ try {
 } catch (Exception $e) {}
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// FANE 3 – KAMP (fra kampsekretariat, ekskl. demo-kamper)
+// FANE 3 – TRENING/KAMP fra kampsekretariat (ekskl. demo-kamper)
+// Internkamper vises i Trening-fanen, eksterne kamper i Kamp-fanen
 // ═══════════════════════════════════════════════════════════════════════════════
-$ks_filter = "(k.er_demo = 0 OR k.er_demo IS NULL) AND k.dato BETWEEN ? AND ? AND k.status = 'avsluttet'";
+$ks_filter      = "(k.er_demo = 0 OR k.er_demo IS NULL) AND k.dato BETWEEN ? AND ? AND k.status = 'avsluttet'";
+$ks_cond_intern = "(k.motstander IS NULL OR k.motstander IN ('','Intern'))";
+$ks_cond_ekstern= "k.motstander IS NOT NULL AND k.motstander NOT IN ('','Intern')";
+$ks_lag_a_navn  = innstilling('lag_a_navn', 'Lag A');
+$ks_lag_b_navn  = innstilling('lag_b_navn', 'Lag B');
 
-$ks_ant_stmt = $pdo->prepare(
-    "SELECT COUNT(*) FROM kampsekretariat_kamper k WHERE k.lag_id = ? AND $ks_filter"
-);
-$ks_ant_stmt->execute([$lag_id, $fra, $til]);
-$ant_ks_kamper = (int)$ks_ant_stmt->fetchColumn();
+$stmt = $pdo->prepare("SELECT COUNT(*) FROM kampsekretariat_kamper k WHERE k.lag_id = ? AND $ks_filter AND $ks_cond_intern");
+$stmt->execute([$lag_id, $fra, $til]);
+$ant_ks_intern = (int)$stmt->fetchColumn();
 
-$ks_maal_stmt = $pdo->prepare(
-    "SELECT COUNT(*) FROM kampsekretariat_maal km
-     JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
-     WHERE k.lag_id = ? AND $ks_filter
-       AND (k.motstander IN ('', 'Intern') OR (k.hjemme = 1 AND km.lag = 'hjemme') OR (k.hjemme = 0 AND km.lag = 'borte'))"
-);
-$ks_maal_stmt->execute([$lag_id, $fra, $til]);
-$ant_ks_maal = (int)$ks_maal_stmt->fetchColumn();
+$stmt = $pdo->prepare("SELECT COUNT(*) FROM kampsekretariat_kamper k WHERE k.lag_id = ? AND $ks_filter AND $ks_cond_ekstern");
+$stmt->execute([$lag_id, $fra, $til]);
+$ant_ks_ekstern = (int)$stmt->fetchColumn();
 
-// Kampresultater fra ks
+$ant_ks_kamper = $ant_ks_intern + $ant_ks_ekstern;
+
+$stmt = $pdo->prepare("SELECT COUNT(*) FROM kampsekretariat_maal km JOIN kampsekretariat_kamper k ON k.id = km.kamp_id WHERE k.lag_id = ? AND $ks_filter AND $ks_cond_intern");
+$stmt->execute([$lag_id, $fra, $til]);
+$ant_ks_maal_intern = (int)$stmt->fetchColumn();
+
+$stmt = $pdo->prepare("SELECT COUNT(*) FROM kampsekretariat_maal km JOIN kampsekretariat_kamper k ON k.id = km.kamp_id WHERE k.lag_id = ? AND $ks_filter AND $ks_cond_ekstern AND ((k.hjemme = 1 AND km.lag = 'hjemme') OR (k.hjemme = 0 AND km.lag = 'borte'))");
+$stmt->execute([$lag_id, $fra, $til]);
+$ant_ks_maal_ekstern = (int)$stmt->fetchColumn();
+
+$ant_ks_maal = $ant_ks_maal_intern + $ant_ks_maal_ekstern;
+
+// Alle kampresultater, splittet i PHP
 $ks_res_stmt = $pdo->prepare(
     "SELECT k.dato, k.motstander, k.hjemme,
             SUM(CASE WHEN km.lag = 'hjemme' THEN 1 ELSE 0 END) AS hjemme_maal,
@@ -206,12 +216,12 @@ $ks_res_stmt = $pdo->prepare(
      GROUP BY k.id ORDER BY k.dato DESC"
 );
 $ks_res_stmt->execute([$lag_id, $fra, $til]);
-$ks_resultater = $ks_res_stmt->fetchAll();
+$ks_resultater  = $ks_res_stmt->fetchAll();
+$ks_res_intern  = array_values(array_filter($ks_resultater, fn($kr) => $kr['motstander'] === '' || $kr['motstander'] === 'Intern'));
+$ks_res_ekstern = array_values(array_filter($ks_resultater, fn($kr) => $kr['motstander'] !== '' && $kr['motstander'] !== 'Intern'));
 
-// Seire/tap fra ks-resultater
 $ks_seire = $ks_tap = $ks_uavgjort = 0;
-foreach ($ks_resultater as $kr) {
-    if ($kr['motstander'] === '' || $kr['motstander'] === 'Intern') continue;
+foreach ($ks_res_ekstern as $kr) {
     $hjemme_er_vi = (bool)$kr['hjemme'];
     $vaar = (int)($hjemme_er_vi ? $kr['hjemme_maal'] : $kr['borte_maal']);
     $mot  = (int)($hjemme_er_vi ? $kr['borte_maal']  : $kr['hjemme_maal']);
@@ -220,16 +230,16 @@ foreach ($ks_resultater as $kr) {
     else                  $ks_uavgjort++;
 }
 
-// Per-spiller scoringsstatistikk fra ks, inkl. GP fra deltakelse
-$ks_sp_stmt = $pdo->prepare("
-    SELECT
-        s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
+// Spillerstatistikk – internkamper
+$ks_sp_intern_stmt = $pdo->prepare("
+    SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
         (SELECT COUNT(DISTINCT k2.id)
          FROM deltakelse d2
          JOIN kampsekretariat_kamper k2 ON k2.trening_id = d2.trening_id
          WHERE d2.spiller_id = s.id AND k2.lag_id = ?
            AND (k2.er_demo = 0 OR k2.er_demo IS NULL)
-           AND k2.dato BETWEEN ? AND ? AND k2.status = 'avsluttet') AS gp,
+           AND k2.dato BETWEEN ? AND ? AND k2.status = 'avsluttet'
+           AND (k2.motstander IS NULL OR k2.motstander IN ('','Intern'))) AS gp,
         SUM(CASE WHEN km.scorer_id  = s.id THEN 1 ELSE 0 END) AS ant_maal,
         SUM(CASE WHEN km.assist1_id = s.id THEN 1 ELSE 0 END) AS ant_assist1,
         SUM(CASE WHEN km.assist2_id = s.id THEN 1 ELSE 0 END) AS ant_assist2
@@ -237,18 +247,44 @@ $ks_sp_stmt = $pdo->prepare("
     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
     LEFT JOIN kampsekretariat_maal km ON (km.scorer_id = s.id OR km.assist1_id = s.id OR km.assist2_id = s.id)
     LEFT JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
-        AND k.lag_id = ?
-        AND (k.er_demo = 0 OR k.er_demo IS NULL)
-        AND (k.motstander IN ('', 'Intern') OR (k.hjemme = 1 AND km.lag = 'hjemme') OR (k.hjemme = 0 AND km.lag = 'borte'))
-        AND k.dato BETWEEN ? AND ?
-        AND k.status = 'avsluttet'
-    WHERE s.aktiv = 1
-    GROUP BY s.id
-    HAVING gp > 0
+        AND k.lag_id = ? AND (k.er_demo = 0 OR k.er_demo IS NULL)
+        AND (k.motstander IS NULL OR k.motstander IN ('','Intern'))
+        AND k.dato BETWEEN ? AND ? AND k.status = 'avsluttet'
+    WHERE s.aktiv = 1 GROUP BY s.id HAVING gp > 0
     ORDER BY (ant_maal + ant_assist1 + ant_assist2) DESC, ant_maal DESC
 ");
-$ks_sp_stmt->execute([$lag_id, $fra, $til, $lag_id, $lag_id, $fra, $til]);
-$ks_spillere = $ks_sp_stmt->fetchAll();
+$ks_sp_intern_stmt->execute([$lag_id, $fra, $til, $lag_id, $lag_id, $fra, $til]);
+$ks_spillere_intern = $ks_sp_intern_stmt->fetchAll();
+
+// Spillerstatistikk – eksterne kamper
+$ks_sp_ekstern_stmt = $pdo->prepare("
+    SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
+        (SELECT COUNT(DISTINCT k2.id)
+         FROM deltakelse d2
+         JOIN kampsekretariat_kamper k2 ON k2.trening_id = d2.trening_id
+         WHERE d2.spiller_id = s.id AND k2.lag_id = ?
+           AND (k2.er_demo = 0 OR k2.er_demo IS NULL)
+           AND k2.dato BETWEEN ? AND ? AND k2.status = 'avsluttet'
+           AND k2.motstander IS NOT NULL AND k2.motstander NOT IN ('','Intern')) AS gp,
+        SUM(CASE WHEN km.scorer_id  = s.id THEN 1 ELSE 0 END) AS ant_maal,
+        SUM(CASE WHEN km.assist1_id = s.id THEN 1 ELSE 0 END) AS ant_assist1,
+        SUM(CASE WHEN km.assist2_id = s.id THEN 1 ELSE 0 END) AS ant_assist2
+    FROM spillere s
+    JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+    LEFT JOIN kampsekretariat_maal km ON (km.scorer_id = s.id OR km.assist1_id = s.id OR km.assist2_id = s.id)
+    LEFT JOIN kampsekretariat_kamper k ON k.id = km.kamp_id
+        AND k.lag_id = ? AND (k.er_demo = 0 OR k.er_demo IS NULL)
+        AND k.motstander IS NOT NULL AND k.motstander NOT IN ('','Intern')
+        AND ((k.hjemme = 1 AND km.lag = 'hjemme') OR (k.hjemme = 0 AND km.lag = 'borte'))
+        AND k.dato BETWEEN ? AND ? AND k.status = 'avsluttet'
+    WHERE s.aktiv = 1 GROUP BY s.id HAVING gp > 0
+    ORDER BY (ant_maal + ant_assist1 + ant_assist2) DESC, ant_maal DESC
+");
+$ks_sp_ekstern_stmt->execute([$lag_id, $fra, $til, $lag_id, $lag_id, $fra, $til]);
+$ks_spillere_ekstern = $ks_sp_ekstern_stmt->fetchAll();
+
+// Bakoverkompatibilitet: behold $ks_spillere for evt. annen bruk
+$ks_spillere = $ks_spillere_intern;
 
 // +/- og V/T per spiller fra deltakelse (bare eksterne kamper)
 $gp_wl_stmt = $pdo->prepare("
@@ -614,59 +650,6 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         </div>
     </div>
 
-    <div class="to-kol" style="margin-bottom:1.5rem">
-        <!-- Treninger per måned -->
-        <div class="kort" style="max-width:100%">
-            <div class="kort__tittel"><?= h(t('treninger_per_maaned')) ?></div>
-            <?php if (empty($mnd_data)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_data')) ?></p>
-            <?php else:
-                $tr_chart = array_map(fn($r) => ['label' => date('M', strtotime($r['mnd'].'-01')), 'val' => $r['ant_treninger']], $mnd_data);
-            ?>
-            <div style="margin-top:0.75rem"><?= svg_bars($tr_chart, 'label', 'val', 140) ?></div>
-            <?php endif; ?>
-        </div>
-
-        <!-- Aktive spillere per posisjon -->
-        <div class="kort">
-            <div class="kort__tittel"><?= h(t('spillere_per_posisjon')) ?></div>
-            <?php if (empty($per_posisjon)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_data')) ?></p>
-            <?php else: ?>
-            <div style="display:flex;gap:0.75rem;font-size:0.75rem;color:var(--gra-500);margin-top:0.75rem;margin-bottom:0.75rem">
-                <span style="display:flex;align-items:center;gap:0.3rem">
-                    <span style="width:10px;height:10px;border-radius:2px;background:var(--farge-primaer);display:inline-block"></span><?= h(t('lag')) ?>
-                </span>
-                <span style="display:flex;align-items:center;gap:0.3rem">
-                    <span style="width:10px;height:10px;border-radius:2px;background:var(--farge-aksent);opacity:0.6;display:inline-block"></span><?= h(t('status_gjest')) ?>
-                </span>
-            </div>
-            <?php
-            $totaler = array_map(fn($v) => $v['lag'] + $v['gjest'], $per_posisjon);
-            $maks_pos = $totaler ? max($totaler) : 1;
-            foreach ($per_posisjon as $pos => $tall):
-                $w_lag   = $maks_pos > 0 ? round(($tall['lag']   / $maks_pos) * 100) : 0;
-                $w_gjest = $maks_pos > 0 ? round(($tall['gjest'] / $maks_pos) * 100) : 0;
-            ?>
-            <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.85rem;margin-bottom:0.4rem">
-                <span style="min-width:80px;color:var(--gra-600)"><?= h($pos_labels[$pos] ?? $pos ?: '–') ?></span>
-                <div style="flex:1;background:var(--gra-100);border-radius:3px;height:16px;overflow:hidden;display:flex">
-                    <?php if ($w_lag): ?>
-                        <div style="width:<?= $w_lag ?>%;background:var(--farge-primaer);height:100%"></div>
-                    <?php endif; ?>
-                    <?php if ($w_gjest): ?>
-                        <div style="width:<?= $w_gjest ?>%;background:var(--farge-aksent);opacity:0.6;height:100%"></div>
-                    <?php endif; ?>
-                </div>
-                <span style="min-width:30px;text-align:right;font-size:0.8rem;color:var(--gra-600)">
-                    <?= $tall['lag'] ?><?= $tall['gjest'] ? '+' . $tall['gjest'] : '' ?>
-                </span>
-            </div>
-            <?php endforeach; ?>
-            <?php endif; ?>
-        </div>
-    </div>
-
     <!-- Treningsliste -->
     <div class="kort">
         <div class="kort__tittel"><?= h(t('treningsoversikt_siste10')) ?></div>
@@ -721,123 +704,197 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
         <p style="font-size:0.75rem;color:var(--gra-500);margin-top:0.5rem"><?= h(t('trening_keeperstat_tips')) ?></p>
     </div>
     <?php endif; ?>
+
+    <!-- Internkamp kampresultater -->
+    <?php if (!empty($ks_res_intern)): ?>
+    <div class="kort" style="margin-top:1.5rem">
+        <div class="kort__tittel"><?= h(t('ks_intern_resultater')) ?></div>
+        <div class="tabell-wrapper" style="margin-top:0.75rem">
+            <table class="tabell tabell--kompakt">
+                <thead><tr>
+                    <th><?= h(t('dato')) ?></th>
+                    <th><?= h($ks_lag_a_navn) ?></th>
+                    <th><?= h($ks_lag_b_navn) ?></th>
+                </tr></thead>
+                <tbody>
+                    <?php foreach ($ks_res_intern as $kr):
+                        $a_maal = (int)$kr['hjemme_maal'];
+                        $b_maal = (int)$kr['borte_maal'];
+                    ?>
+                    <tr>
+                        <td><?= h(dato_no($kr['dato'])) ?></td>
+                        <td style="font-weight:600<?= $a_maal > $b_maal ? ';color:var(--farge-ok,#1a7a4a)' : ($a_maal < $b_maal ? ';color:var(--farge-feil,#c0392b)' : '') ?>"><?= $a_maal ?></td>
+                        <td style="font-weight:600<?= $b_maal > $a_maal ? ';color:var(--farge-ok,#1a7a4a)' : ($b_maal < $a_maal ? ';color:var(--farge-feil,#c0392b)' : '') ?>"><?= $b_maal ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Internkamp spillerstatistikk -->
+    <?php if (!empty($ks_spillere_intern)): ?>
+    <div class="kort" style="margin-top:1.5rem">
+        <div class="kort__tittel"><?= h(t('ks_intern_spillerstat')) ?></div>
+        <div class="tabell-wrapper" style="margin-top:0.75rem">
+            <table class="tabell tabell--kompakt tabell--sorterbar">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th data-col="1"><?= h(t('spiller')) ?></th>
+                        <th data-col="2" title="Kamper spilt">GP</th>
+                        <th data-col="3" title="Mål"><?= h(t('maal_header')) ?></th>
+                        <th data-col="4" title="Assists"><?= h(t('ast_header')) ?></th>
+                        <th data-col="5" title="Poeng"><?= h(t('poeng_header')) ?></th>
+                        <th data-col="6" title="Straffeминutter">PIM</th>
+                        <th data-col="7" title="Vinn-Tap">V-T</th>
+                        <th data-col="8" title="Pluss/minus">+/-</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($ks_spillere_intern as $i => $sp):
+                        $gp_sp  = (int)($sp['gp'] ?? 0);
+                        $g_sp   = (int)$sp['ant_maal'];
+                        $a_sp   = (int)$sp['ant_assist1'] + (int)$sp['ant_assist2'];
+                        $pts_sp = $g_sp + $a_sp;
+                        $pim_sp = $pim_map[(int)$sp['id']] ?? 0;
+                        $int_wl = $int_wl_map[(int)$sp['id']] ?? [];
+                        $seire  = (int)($int_wl['int_seire'] ?? 0);
+                        $tap_sp = (int)($int_wl['int_tap']   ?? 0);
+                        $pm     = (int)($int_wl['int_pm']    ?? 0);
+                        $pm_farge = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');
+                    ?>
+                    <tr>
+                        <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
+                        <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong>
+                            <span style="font-size:0.75rem;color:var(--gra-500)"> <?= h($pos_labels[$sp['posisjon1'] ?? ''] ?? '–') ?></span>
+                        </td>
+                        <td data-sort="<?= $gp_sp ?>"><?= $gp_sp ?: '–' ?></td>
+                        <td data-sort="<?= $g_sp ?>" style="font-weight:600"><?= $g_sp ?: '–' ?></td>
+                        <td data-sort="<?= $a_sp ?>"><?= $a_sp ?: '–' ?></td>
+                        <td data-sort="<?= $pts_sp ?>" style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?></td>
+                        <td data-sort="<?= $pim_sp ?>" style="color:var(--gra-600)"><?= $pim_sp ?: '–' ?></td>
+                        <td data-sort="<?= $seire ?>"><?= ($seire || $tap_sp) ? "{$seire}-{$tap_sp}" : '–' ?></td>
+                        <td data-sort="<?= $pm ?>" style="font-weight:600;color:<?= $pm_farge ?>"><?= $pm > 0 ? "+{$pm}" : ($pm < 0 ? $pm : '–') ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>
 
 <!-- ══ FANE: KAMP ══════════════════════════════════════════════════════════════ -->
 <div id="fane-kamp" class="fane-innhold" <?= $aktiv_fane !== 'kamp' ? 'hidden' : '' ?>>
 
-    <?php if ($ant_ks_kamper === 0): ?>
+    <?php if ($ant_ks_ekstern === 0): ?>
         <div class="melding melding--info"><?= h(t('ks_ingen_kamper')) ?></div>
     <?php else: ?>
 
     <div class="statistikk-rad" style="margin-bottom:1.5rem">
         <div class="statistikk-kort">
-            <span class="statistikk-kort__tall"><?= $ant_ks_kamper ?></span>
+            <span class="statistikk-kort__tall"><?= $ant_ks_ekstern ?></span>
             <span class="statistikk-kort__etikett"><?= h(t('ks_kamper_avsluttet')) ?></span>
         </div>
         <div class="statistikk-kort">
-            <span class="statistikk-kort__tall"><?= $ant_ks_maal ?></span>
+            <span class="statistikk-kort__tall"><?= $ant_ks_maal_ekstern ?></span>
             <span class="statistikk-kort__etikett"><?= h(t('ks_maal_scoret')) ?></span>
-        </div>
-        <div class="statistikk-kort">
-            <span class="statistikk-kort__tall"><?= $ks_seire ?>S / <?= $ks_tap ?>T</span>
-            <span class="statistikk-kort__etikett"><?= h(t('ks_seire_tap')) ?></span>
         </div>
     </div>
 
-    <div class="to-kol" style="margin-bottom:1.5rem">
-        <!-- Kampresultater fra kampsekretariat -->
-        <div class="kort">
-            <div class="kort__tittel"><?= h(t('kampresultater')) ?></div>
-            <div class="tabell-wrapper" style="margin-top:0.75rem">
-                <table class="tabell tabell--kompakt">
-                    <thead><tr>
-                        <th><?= h(t('dato')) ?></th>
-                        <th><?= h(t('mot')) ?></th>
-                        <th><?= h(t('ks_res_vaar')) ?></th>
-                        <th><?= h(t('ks_res_mot')) ?></th>
-                    </tr></thead>
-                    <tbody>
-                        <?php foreach ($ks_resultater as $kr):
-                            $intern = ($kr['motstander'] === '' || $kr['motstander'] === 'Intern');
-                            $hjemme_er_vi = (bool)$kr['hjemme'];
-                            $vaar = (int)($hjemme_er_vi ? $kr['hjemme_maal'] : $kr['borte_maal']);
-                            $mot  = (int)($hjemme_er_vi ? $kr['borte_maal']  : $kr['hjemme_maal']);
-                            $seier = !$intern && $vaar > $mot;
-                            $tap   = !$intern && $vaar < $mot;
-                        ?>
-                        <tr>
-                            <td><?= h(dato_no($kr['dato'])) ?></td>
-                            <td><?= $intern ? '<span style="color:var(--gra-400)">Internkamp</span>' : h($kr['motstander']) ?></td>
-                            <td style="font-weight:600;color:<?= $seier ? 'var(--farge-ok,#1a7a4a)' : ($tap ? 'var(--farge-feil,#c0392b)' : 'var(--gra-700)') ?>"><?= $vaar ?></td>
-                            <td style="color:var(--gra-600)"><?= $intern ? '–' : $mot ?></td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
+    <!-- Kampresultater -->
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel"><?= h(t('kampresultater')) ?></div>
+        <div class="tabell-wrapper" style="margin-top:0.75rem">
+            <table class="tabell tabell--kompakt">
+                <thead><tr>
+                    <th><?= h(t('dato')) ?></th>
+                    <th><?= h(t('mot')) ?></th>
+                    <th><?= h(t('ks_res_vaar')) ?></th>
+                    <th><?= h(t('ks_res_mot')) ?></th>
+                </tr></thead>
+                <tbody>
+                    <?php foreach ($ks_res_ekstern as $kr):
+                        $hjemme_er_vi = (bool)$kr['hjemme'];
+                        $vaar = (int)($hjemme_er_vi ? $kr['hjemme_maal'] : $kr['borte_maal']);
+                        $mot  = (int)($hjemme_er_vi ? $kr['borte_maal']  : $kr['hjemme_maal']);
+                        $seier = $vaar > $mot;
+                        $tap_k = $vaar < $mot;
+                    ?>
+                    <tr>
+                        <td><?= h(dato_no($kr['dato'])) ?></td>
+                        <td><?= h($kr['motstander']) ?></td>
+                        <td style="font-weight:600;color:<?= $seier ? 'var(--farge-ok,#1a7a4a)' : ($tap_k ? 'var(--farge-feil,#c0392b)' : 'var(--gra-700)') ?>"><?= $vaar ?></td>
+                        <td style="color:var(--gra-600)"><?= $mot ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
         </div>
+    </div>
 
-        <!-- Toppscoreliste fra kampsekretariat -->
-        <div class="kort">
-            <div class="kort__tittel"><?= h(t('toppscoreliste')) ?></div>
-            <?php if (empty($ks_spillere)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_kampdata')) ?></p>
-            <?php else: ?>
-            <div class="tabell-wrapper" style="margin-top:0.75rem">
-                <table class="tabell tabell--kompakt">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th><?= h(t('spiller')) ?></th>
-                            <th title="Kamper spilt">GP</th>
-                            <th title="Mål"><?= h(t('maal_header')) ?></th>
-                            <th title="Assists"><?= h(t('ast_header')) ?></th>
-                            <th title="Poeng"><?= h(t('poeng_header')) ?></th>
-                            <th title="Straffeминutter">PIM</th>
-                            <th title="Seire-Tap">V-T</th>
-                            <th title="Pluss/minus">+/-</th>
-                            <th title="Mål per kamp">G/GP</th>
-                            <th title="Poeng per kamp">P/GP</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($ks_spillere as $i => $sp):
-                            $gp_sp   = (int)($sp['gp'] ?? 0);
-                            $g_sp    = (int)$sp['ant_maal'];
-                            $a_sp    = (int)$sp['ant_assist1'] + (int)$sp['ant_assist2'];
-                            $pts_sp  = $g_sp + $a_sp;
-                            $pim_sp  = $pim_map[(int)$sp['id']] ?? 0;
-                            $wl      = $gp_wl_map[(int)$sp['id']] ?? [];
-                            $int_wl  = $int_wl_map[(int)$sp['id']] ?? [];
-                            $seire   = (int)($wl['ant_seire'] ?? 0) + (int)($int_wl['int_seire'] ?? 0);
-                            $tap     = (int)($wl['ant_tap']   ?? 0) + (int)($int_wl['int_tap']   ?? 0);
-                            $pm      = (int)($wl['plusminus'] ?? 0) + (int)($int_wl['int_pm']    ?? 0);
-                            $g_per_gp = $gp_sp > 0 ? number_format($g_sp / $gp_sp, 2) : '–';
-                            $p_per_gp = $gp_sp > 0 ? number_format($pts_sp / $gp_sp, 2) : '–';
-                            $pm_farge = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');
-                        ?>
-                        <tr>
-                            <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
-                            <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong>
-                                <span style="font-size:0.75rem;color:var(--gra-500)"> <?= h($pos_labels[$sp['posisjon1'] ?? ''] ?? '–') ?></span>
-                            </td>
-                            <td><?= $gp_sp ?: '–' ?></td>
-                            <td style="font-weight:600"><?= $g_sp ?: '–' ?></td>
-                            <td><?= $a_sp ?: '–' ?></td>
-                            <td style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?></td>
-                            <td style="color:var(--gra-600)"><?= $pim_sp ?: '–' ?></td>
-                            <td style="font-size:0.85rem"><?= $seire || $tap ? "{$seire}-{$tap}" : '–' ?></td>
-                            <td style="font-weight:600;color:<?= $pm_farge ?>"><?= $pm > 0 ? "+{$pm}" : ($pm < 0 ? $pm : '–') ?></td>
-                            <td style="color:var(--gra-600);font-size:0.85rem"><?= $g_per_gp ?></td>
-                            <td style="color:var(--gra-600);font-size:0.85rem"><?= $p_per_gp ?></td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            <?php endif; ?>
+    <!-- Spillerstatistikk -->
+    <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel"><?= h(t('toppscoreliste')) ?></div>
+        <?php if (empty($ks_spillere_ekstern)): ?>
+            <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_kampdata')) ?></p>
+        <?php else: ?>
+        <div class="tabell-wrapper" style="margin-top:0.75rem">
+            <table class="tabell tabell--kompakt tabell--sorterbar">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th data-col="1"><?= h(t('spiller')) ?></th>
+                        <th data-col="2" title="Kamper spilt">GP</th>
+                        <th data-col="3" title="Mål"><?= h(t('maal_header')) ?></th>
+                        <th data-col="4" title="Assists"><?= h(t('ast_header')) ?></th>
+                        <th data-col="5" title="Poeng"><?= h(t('poeng_header')) ?></th>
+                        <th data-col="6" title="Straffeминutter">PIM</th>
+                        <th data-col="7" title="Seire-Tap">V-T</th>
+                        <th data-col="8" title="Pluss/minus">+/-</th>
+                        <th data-col="9" title="Mål per kamp">G/GP</th>
+                        <th data-col="10" title="Poeng per kamp">P/GP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($ks_spillere_ekstern as $i => $sp):
+                        $gp_sp   = (int)($sp['gp'] ?? 0);
+                        $g_sp    = (int)$sp['ant_maal'];
+                        $a_sp    = (int)$sp['ant_assist1'] + (int)$sp['ant_assist2'];
+                        $pts_sp  = $g_sp + $a_sp;
+                        $pim_sp  = $pim_map[(int)$sp['id']] ?? 0;
+                        $wl      = $gp_wl_map[(int)$sp['id']] ?? [];
+                        $seire   = (int)($wl['ant_seire'] ?? 0);
+                        $tap_sp  = (int)($wl['ant_tap']   ?? 0);
+                        $pm      = (int)($wl['plusminus'] ?? 0);
+                        $g_per_gp_v = $gp_sp > 0 ? round($g_sp / $gp_sp, 2) : null;
+                        $p_per_gp_v = $gp_sp > 0 ? round($pts_sp / $gp_sp, 2) : null;
+                        $g_per_gp = $g_per_gp_v !== null ? number_format($g_per_gp_v, 2, '.', '') : '–';
+                        $p_per_gp = $p_per_gp_v !== null ? number_format($p_per_gp_v, 2, '.', '') : '–';
+                        $pm_farge = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');
+                    ?>
+                    <tr>
+                        <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
+                        <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong>
+                            <span style="font-size:0.75rem;color:var(--gra-500)"> <?= h($pos_labels[$sp['posisjon1'] ?? ''] ?? '–') ?></span>
+                        </td>
+                        <td data-sort="<?= $gp_sp ?>"><?= $gp_sp ?: '–' ?></td>
+                        <td data-sort="<?= $g_sp ?>" style="font-weight:600"><?= $g_sp ?: '–' ?></td>
+                        <td data-sort="<?= $a_sp ?>"><?= $a_sp ?: '–' ?></td>
+                        <td data-sort="<?= $pts_sp ?>" style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?></td>
+                        <td data-sort="<?= $pim_sp ?>" style="color:var(--gra-600)"><?= $pim_sp ?: '–' ?></td>
+                        <td data-sort="<?= $seire ?>"><?= $seire || $tap_sp ? "{$seire}-{$tap_sp}" : '–' ?></td>
+                        <td data-sort="<?= $pm ?>" style="font-weight:600;color:<?= $pm_farge ?>"><?= $pm > 0 ? "+{$pm}" : ($pm < 0 ? $pm : '–') ?></td>
+                        <td data-sort="<?= $g_per_gp_v ?? -1 ?>" style="color:var(--gra-600);font-size:0.85rem"><?= $g_per_gp ?></td>
+                        <td data-sort="<?= $p_per_gp_v ?? -1 ?>" style="color:var(--gra-600);font-size:0.85rem"><?= $p_per_gp ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
         </div>
+        <?php endif; ?>
     </div>
 
     <!-- Utvisninger per spiller -->
@@ -900,7 +957,7 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     </div>
     <?php endif; ?>
 
-    <?php endif; // ant_ks_kamper > 0 ?>
+    <?php endif; // ant_ks_ekstern > 0 ?>
 </div>
 
 <?php if ($er_admin): ?>
@@ -1025,6 +1082,10 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 .fane-knapp:hover { color: var(--svart); }
 .fane-knapp--aktiv { color: var(--farge-primaer); border-bottom-color: var(--farge-primaer); font-weight: 600; }
 .fane-nav::-webkit-scrollbar { display: none; }
+.sorterbar-kol { cursor: pointer; user-select: none; white-space: nowrap; }
+.sorterbar-kol:hover { background: var(--gra-50, #f9fafb); }
+.sorterbar-kol--asc::after { content: ' ▲'; font-size: 0.65em; opacity: 0.5; }
+.sorterbar-kol--desc::after { content: ' ▼'; font-size: 0.65em; opacity: 0.5; }
 </style>
 
 <script>
@@ -1042,5 +1103,35 @@ document.querySelectorAll('.fane-knapp').forEach(btn => {
         history.replaceState(null, '', url);
     });
 });
+
+function initSorterbarTabell(tabell) {
+    tabell.querySelectorAll('thead th[data-col]').forEach(th => {
+        th.classList.add('sorterbar-kol');
+        th.addEventListener('click', () => {
+            const col = parseInt(th.dataset.col);
+            const asc = th.dataset.asc !== '1';
+            const tbody = tabell.querySelector('tbody');
+            const rader = Array.from(tbody.querySelectorAll('tr'));
+            rader.sort((a, b) => {
+                const aCell = a.cells[col];
+                const bCell = b.cells[col];
+                const av = aCell?.dataset.sort ?? aCell?.textContent.trim() ?? '';
+                const bv = bCell?.dataset.sort ?? bCell?.textContent.trim() ?? '';
+                const an = parseFloat(String(av).replace(',', '.'));
+                const bn = parseFloat(String(bv).replace(',', '.'));
+                if (!isNaN(an) && !isNaN(bn)) return asc ? an - bn : bn - an;
+                return asc ? String(av).localeCompare(String(bv), 'nb') : String(bv).localeCompare(String(av), 'nb');
+            });
+            rader.forEach(r => tbody.appendChild(r));
+            tabell.querySelectorAll('thead th[data-col]').forEach(h => {
+                h.dataset.asc = '';
+                h.classList.remove('sorterbar-kol--asc', 'sorterbar-kol--desc');
+            });
+            th.dataset.asc = asc ? '1' : '0';
+            th.classList.add(asc ? 'sorterbar-kol--asc' : 'sorterbar-kol--desc');
+        });
+    });
+}
+document.querySelectorAll('.tabell--sorterbar').forEach(initSorterbarTabell);
 </script>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

@@ -492,7 +492,7 @@ return [
     'ks_intern_resultater'      => 'Internkamp – resultater',
     'ks_intern_spillerstat'     => 'Internkamp – spillerstatistikk',
     'maal_header'               => 'Mål',
-    'ast_header'                => 'Ast',
+    'ast_header'                => 'Ass',
     'poeng_kort'                => 'P',
     'seier_tap_per_spiller'     => 'Seier/tap per spiller (basert på rekker)',
     'seire'                     => 'Seire',

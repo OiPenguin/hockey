@@ -661,9 +661,9 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                         <th>#</th>
                         <th data-col="1"><?= h(t('spiller')) ?></th>
                         <th data-col="2" title="Kamper spilt">GP</th>
-                        <th data-col="3" title="Mål"><?= h(t('maal_header')) ?></th>
-                        <th data-col="4" title="Assists"><?= h(t('ast_header')) ?></th>
-                        <th data-col="5" title="Poeng"><?= h(t('poeng_header')) ?></th>
+                        <th data-col="3" title="Mål"><?= h(t('maal_header')) ?><small class="stat-ratio-hd">/GP</small></th>
+                        <th data-col="4" title="Assists"><?= h(t('ast_header')) ?><small class="stat-ratio-hd">/GP</small></th>
+                        <th data-col="5" title="Poeng"><?= h(t('poeng_header')) ?><small class="stat-ratio-hd">/GP</small></th>
                         <th data-col="6" title="Straffeминutter">PIM</th>
                         <th data-col="7" title="Vinn-Tap">V-T</th>
                         <th data-col="8" title="Pluss/minus">+/-</th>
@@ -686,9 +686,9 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                         <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
                         <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong></td>
                         <td data-sort="<?= $gp_sp ?>"><?= $gp_sp ?: '–' ?></td>
-                        <td data-sort="<?= $g_sp ?>" style="font-weight:600"><?= $g_sp ?: '–' ?></td>
-                        <td data-sort="<?= $a_sp ?>"><?= $a_sp ?: '–' ?></td>
-                        <td data-sort="<?= $pts_sp ?>" style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?></td>
+                        <td data-sort="<?= $g_sp ?>" style="font-weight:600"><?= $g_sp ?: '–' ?><?php if ($gp_sp > 0 && $g_sp > 0): ?><small class="stat-ratio"><?= number_format($g_sp/$gp_sp, 2, '.', '') ?></small><?php endif; ?></td>
+                        <td data-sort="<?= $a_sp ?>"><?= $a_sp ?: '–' ?><?php if ($gp_sp > 0 && $a_sp > 0): ?><small class="stat-ratio"><?= number_format($a_sp/$gp_sp, 2, '.', '') ?></small><?php endif; ?></td>
+                        <td data-sort="<?= $pts_sp ?>" style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?><?php if ($gp_sp > 0 && $pts_sp > 0): ?><small class="stat-ratio"><?= number_format($pts_sp/$gp_sp, 2, '.', '') ?></small><?php endif; ?></td>
                         <td data-sort="<?= $pim_sp ?>" style="color:var(--gra-600)"><?= $pim_sp ?: '–' ?></td>
                         <td data-sort="<?= $seire ?>"><?= ($seire || $tap_sp) ? "{$seire}-{$tap_sp}" : '–' ?></td>
                         <td data-sort="<?= $pm ?>" style="font-weight:600;color:<?= $pm_farge ?>"><?= $pm > 0 ? "+{$pm}" : ($pm < 0 ? $pm : '–') ?></td>
@@ -1083,6 +1083,8 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
 .sorterbar-kol:hover { background: var(--gra-50, #f9fafb); }
 .sorterbar-kol--asc::after { content: ' ▲'; font-size: 0.65em; opacity: 0.5; }
 .sorterbar-kol--desc::after { content: ' ▼'; font-size: 0.65em; opacity: 0.5; }
+.stat-ratio { display:block; font-size:0.7em; color:var(--gra-400); font-weight:400; line-height:1.2; }
+.stat-ratio-hd { display:block; font-size:0.7em; font-weight:400; color:var(--gra-500); opacity:0.7; line-height:1.2; }
 </style>
 
 <script>

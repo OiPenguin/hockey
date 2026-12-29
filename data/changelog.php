@@ -9,6 +9,14 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.44 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Internkamp-statistikk: ratio per kamp (Mål/GP, Ass/GP, Poeng/GP) vises under absolutt verdi i tabellen</li>
+            <li>Statistikk: «Ast» omdøpt til «Ass» i internkamp-tabellen</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.43 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Statistikk: fikset SQL-feil som førte til feil telling av mål og assists (mål fra demo-/utekluderingskamper ble talt med)</li>

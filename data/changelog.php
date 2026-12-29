@@ -9,6 +9,13 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.46 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Internkamp-statistikk: /GP viser nå «–» i stedet for «0.00» når absoluttverdien er 0</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.45 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Internkamp-statistikk: Mål/GP, Ass/GP og Poeng/GP er egne sorterbare kolonner, ikke staplede verdier</li>

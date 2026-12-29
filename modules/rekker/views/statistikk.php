@@ -684,20 +684,20 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                         $tap_sp   = (int)($int_wl['int_tap']   ?? 0);
                         $pm       = (int)($int_wl['int_pm']    ?? 0);
                         $pm_farge = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');
-                        $g_per_gp   = $gp_sp > 0 ? round($g_sp   / $gp_sp, 4) : -1;
-                        $a_per_gp   = $gp_sp > 0 ? round($a_sp   / $gp_sp, 4) : -1;
-                        $pts_per_gp = $gp_sp > 0 ? round($pts_sp / $gp_sp, 4) : -1;
+                        $g_per_gp   = ($gp_sp > 0 && $g_sp   > 0) ? round($g_sp   / $gp_sp, 4) : -1;
+                        $a_per_gp   = ($gp_sp > 0 && $a_sp   > 0) ? round($a_sp   / $gp_sp, 4) : -1;
+                        $pts_per_gp = ($gp_sp > 0 && $pts_sp > 0) ? round($pts_sp / $gp_sp, 4) : -1;
                     ?>
                     <tr>
                         <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
                         <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong></td>
                         <td data-sort="<?= $gp_sp ?>"><?= $gp_sp ?: '–' ?></td>
                         <td data-sort="<?= $g_sp ?>" class="stat-abs-kol" style="font-weight:600"><?= $g_sp ?: '–' ?></td>
-                        <td data-sort="<?= $g_per_gp ?>" class="stat-gp-kol"><?= $gp_sp > 0 ? number_format($g_sp/$gp_sp, 2, '.', '') : '–' ?></td>
+                        <td data-sort="<?= $g_per_gp ?>" class="stat-gp-kol"><?= ($gp_sp > 0 && $g_sp > 0) ? number_format($g_sp/$gp_sp, 2, '.', '') : '–' ?></td>
                         <td data-sort="<?= $a_sp ?>" class="stat-abs-kol"><?= $a_sp ?: '–' ?></td>
-                        <td data-sort="<?= $a_per_gp ?>" class="stat-gp-kol"><?= $gp_sp > 0 ? number_format($a_sp/$gp_sp, 2, '.', '') : '–' ?></td>
+                        <td data-sort="<?= $a_per_gp ?>" class="stat-gp-kol"><?= ($gp_sp > 0 && $a_sp > 0) ? number_format($a_sp/$gp_sp, 2, '.', '') : '–' ?></td>
                         <td data-sort="<?= $pts_sp ?>" class="stat-abs-kol" style="font-weight:700;color:var(--farge-primaer)"><?= $pts_sp ?: '–' ?></td>
-                        <td data-sort="<?= $pts_per_gp ?>" class="stat-gp-kol"><?= $gp_sp > 0 ? number_format($pts_sp/$gp_sp, 2, '.', '') : '–' ?></td>
+                        <td data-sort="<?= $pts_per_gp ?>" class="stat-gp-kol"><?= ($gp_sp > 0 && $pts_sp > 0) ? number_format($pts_sp/$gp_sp, 2, '.', '') : '–' ?></td>
                         <td data-sort="<?= $pim_sp ?>" style="color:var(--gra-600)"><?= $pim_sp ?: '–' ?></td>
                         <td data-sort="<?= $seire ?>"><?= ($seire || $tap_sp) ? "{$seire}-{$tap_sp}" : '–' ?></td>
                         <td data-sort="<?= $pm ?>" style="font-weight:600;color:<?= $pm_farge ?>"><?= $pm > 0 ? "+{$pm}" : ($pm < 0 ? $pm : '–') ?></td>

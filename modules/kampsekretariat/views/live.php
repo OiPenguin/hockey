@@ -30,8 +30,9 @@ $maal_stmt = $pdo->prepare(
 $maal_stmt->execute([$kamp_id]);
 $alle_maal = $maal_stmt->fetchAll();
 
-$maal_hjemme = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'hjemme'));
-$maal_borte  = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'borte'));
+$maal_hjemme        = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'hjemme'));
+$maal_borte         = count(array_filter($alle_maal, fn($m) => $m['lag'] === 'borte'));
+$har_navngitte_maal = !empty(array_filter($alle_maal, fn($m) => $m['scorer_id'] !== null));
 
 // Utvisninger (try/catch i tilfelle tabellen ikke er migrert ennå)
 $alle_utvisninger = [];
@@ -658,6 +659,30 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
             <button class="knapp knapp--sekunder" onclick="slettMaal(<?= $siste_maal['id'] ?>, true)" title="Fjern siste mål">↩ Angre mål</button>
             <?php endif; ?>
         </div>
+        <!-- Rask resultatregistrering: vises når ingen perioder er startet og ingen navngitte mål -->
+        <?php if (!$er_avsluttet && $periode_nr === 0 && !$har_navngitte_maal): ?>
+        <div class="kort kort--kompakt">
+            <div class="kort__tittel">Registrer sluttresultat</div>
+            <p style="font-size:0.9rem;color:var(--gra-500);margin-bottom:1rem">Fyll inn sluttresultat direkte uten å føre perioder og mål løpende.</p>
+            <div style="display:flex;align-items:center;gap:1rem;justify-content:center;margin-bottom:1rem">
+                <div style="text-align:center">
+                    <div style="font-size:0.8rem;color:var(--gra-500);margin-bottom:0.3rem"><?= h($hjemme_navn) ?></div>
+                    <input type="number" id="sr-hjemme" min="0" max="99" value="0"
+                           style="width:4.5rem;text-align:center;font-size:1.5rem;padding:0.3rem;border:1px solid var(--gra-300);border-radius:4px">
+                </div>
+                <span style="font-size:1.5rem;color:var(--gra-400)">–</span>
+                <div style="text-align:center">
+                    <div style="font-size:0.8rem;color:var(--gra-500);margin-bottom:0.3rem"><?= h($borte_navn) ?></div>
+                    <input type="number" id="sr-borte" min="0" max="99" value="0"
+                           style="width:4.5rem;text-align:center;font-size:1.5rem;padding:0.3rem;border:1px solid var(--gra-300);border-radius:4px">
+                </div>
+            </div>
+            <div style="text-align:center">
+                <button class="knapp knapp--primaer" onclick="settSluttresultat()">Lagre og avslutt kamp</button>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <?php else: ?>
         <div class="ks-kontroller">
             <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder">← Liste</a>
@@ -690,7 +715,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                             <?php endif; ?>
                         <?php endif; ?>
                     </span>
-                    <?php if (!$er_avsluttet && har_rolle(2)): ?>
+                    <?php if (har_rolle(2)): ?>
                     <div style="display:flex;gap:0.2rem">
                     <button onclick="redigerMaal(<?= $m['id'] ?>, <?= (int)($m['scorer_id'] ?? 0) ?>, <?= (int)($m['assist1_id'] ?? 0) ?>, <?= (int)($m['assist2_id'] ?? 0) ?>, '<?= h($m['lag']) ?>', <?= (int)$m['tid_sek'] ?>)"
                             class="knapp knapp--sekunder knapp--liten" title="Rediger mål">✎</button>
@@ -716,7 +741,7 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                         <?php if (!empty($u['grunn'])): ?> <span style="color:var(--gra-400);font-size:0.8em"><?= h($u['grunn']) ?></span><?php endif; ?>
                         <?php if ($er_opphevet): ?> <span style="color:var(--gra-500);font-size:0.8em;font-style:italic">Opphevet</span><?php endif; ?>
                     </span>
-                    <?php if (!$er_avsluttet && har_rolle(2)): ?>
+                    <?php if (har_rolle(2)): ?>
                     <div style="display:flex;gap:0.2rem">
                     <?php if (!$er_opphevet): ?>
                     <button onclick="redigerUtvisning(<?= $u['id'] ?>, '<?= h($u['lag']) ?>', <?= (int)($u['spiller_id'] ?? 0) ?>, '<?= h($u['varighet_type']) ?>', <?= (int)$u['varighet_min'] ?>, <?= (int)$u['tid_sek'] ?>)"
@@ -731,6 +756,30 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                 <?php endif; ?>
                 <?php endforeach; ?>
             </ul>
+        </div>
+        <?php endif; ?>
+
+        <!-- Korriger sluttresultat: vises etter avsluttet kamp uten navngitte scorere -->
+        <?php if ($er_avsluttet && !$har_navngitte_maal && har_rolle(2)): ?>
+        <div class="kort kort--kompakt">
+            <div class="kort__tittel">Korriger sluttresultat</div>
+            <p style="font-size:0.9rem;color:var(--gra-500);margin-bottom:1rem">Kampen har ingen navngitte scorere. Juster stilling om det er feil.</p>
+            <div style="display:flex;align-items:center;gap:1rem;justify-content:center;margin-bottom:1rem">
+                <div style="text-align:center">
+                    <div style="font-size:0.8rem;color:var(--gra-500);margin-bottom:0.3rem"><?= h($hjemme_navn) ?></div>
+                    <input type="number" id="sr-hjemme" min="0" max="99" value="<?= $maal_hjemme ?>"
+                           style="width:4.5rem;text-align:center;font-size:1.5rem;padding:0.3rem;border:1px solid var(--gra-300);border-radius:4px">
+                </div>
+                <span style="font-size:1.5rem;color:var(--gra-400)">–</span>
+                <div style="text-align:center">
+                    <div style="font-size:0.8rem;color:var(--gra-500);margin-bottom:0.3rem"><?= h($borte_navn) ?></div>
+                    <input type="number" id="sr-borte" min="0" max="99" value="<?= $maal_borte ?>"
+                           style="width:4.5rem;text-align:center;font-size:1.5rem;padding:0.3rem;border:1px solid var(--gra-300);border-radius:4px">
+                </div>
+            </div>
+            <div style="text-align:center">
+                <button class="knapp knapp--primaer" onclick="settSluttresultat()">Lagre korrigering</button>
+            </div>
         </div>
         <?php endif; ?>
 
@@ -1244,6 +1293,15 @@ async function avsluttKamp() {
     if (!confirm('Avslutte kampen?')) return;
     const json = await ksPost({ handling: 'kamp_slutt' });
     if (json.ok) location.reload();
+}
+
+async function settSluttresultat() {
+    const h = parseInt(document.getElementById('sr-hjemme')?.value ?? '0', 10);
+    const b = parseInt(document.getElementById('sr-borte')?.value  ?? '0', 10);
+    if (isNaN(h) || isNaN(b)) { alert('Ugyldig stilling.'); return; }
+    const json = await ksPost({ handling: 'sett_sluttresultat', hjemme_maal: h, borte_maal: b });
+    if (json.ok) location.reload();
+    else alert('Feil: ' + (json.feil ?? 'ukjent'));
 }
 
 // ─── Mål-modal ──────────────────────────────────────────────

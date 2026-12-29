@@ -20,13 +20,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'sle
 $sql_felles =
     "SELECT t.*, s.navn AS sted_navn, s.adresse AS sted_adresse,
             COUNT(DISTINCT d.id) AS antall_deltakere,
-            tr.lag_a_maal, tr.lag_b_maal,
-            COUNT(DISTINCT km.id) AS antall_maal
+            tr.lag_a_maal, tr.lag_b_maal
      FROM treninger t
      LEFT JOIN steder s ON s.id = t.sted_id
      LEFT JOIN deltakelse d ON d.trening_id = t.id
      LEFT JOIN treningsresultat tr ON tr.trening_id = t.id
-     LEFT JOIN kamp_mal km ON km.trening_id = t.id
      WHERE t.lag_id = ? AND t.type = 'kamp' AND t.dato %s ?
      GROUP BY t.id";
 $i_dag = (new DateTimeImmutable('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d');
@@ -82,7 +80,6 @@ require __DIR__ . '/../../../includes/header.php';
                         <th>Sted</th>
                         <th>Deltakere</th>
                         <th>Resultat</th>
-                        <th>Mål</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -114,18 +111,9 @@ require __DIR__ . '/../../../includes/header.php';
                                 <span style="color:var(--gra-300)">–</span>
                             <?php endif; ?>
                         </td>
-                        <td>
-                            <?php $n = (int)$k['antall_maal']; ?>
-                            <?php if ($n > 0): ?>
-                                <span class="merke merke--ok"><?= $n ?> registrert</span>
-                            <?php else: ?>
-                                <span style="color:var(--gra-400)">–</span>
-                            <?php endif; ?>
-                        </td>
                         <td style="white-space:nowrap">
                             <?php if ($kan_redigere): ?>
                                 <a href="<?= url('rekker/rediger') ?>?trening_id=<?= $k['id'] ?>" class="knapp knapp--sekunder knapp--liten">Rekker</a>
-                                <a href="<?= url('rekker/kamp-maal') ?>?trening_id=<?= $k['id'] ?>" class="knapp knapp--primaer knapp--liten" style="margin-left:0.25rem">Mål</a>
                                 <form method="POST" style="display:inline;margin-left:0.35rem">
                                     <?= csrf_felt() ?>
                                     <input type="hidden" name="handling" value="slett_kamp">
@@ -135,8 +123,6 @@ require __DIR__ . '/../../../includes/header.php';
                                         Slett
                                     </button>
                                 </form>
-                            <?php else: ?>
-                                <a href="<?= url('rekker/kamp-maal') ?>?trening_id=<?= $k['id'] ?>" class="knapp knapp--sekunder knapp--liten">Se mål</a>
                             <?php endif; ?>
                         </td>
                     </tr>

@@ -254,7 +254,7 @@ require __DIR__ . '/../../includes/header.php';
                             $hid    = $h['id'] ?? '';
                             $imp    = $importerte[$hid] ?? null;
                             $imp_id = $imp ? (int)$imp['id'] : null;
-                            $vis_url = $imp ? url($imp['type'] === 'kamp' ? 'rekker/kamp-maal' : 'rekker/vis') . '?trening_id=' . $imp_id : '';
+                            $vis_url = $imp ? url('rekker/vis') . '?trening_id=' . $imp_id : '';
                             $res_url = $vis_url ? $vis_url . '#resultat' : '';
                             $pameldt = count($h['responses']['acceptedIds'] ?? []);
                             $totalt  = $pameldt + count($h['responses']['declinedIds'] ?? []) + count($h['responses']['unansweredIds'] ?? []);

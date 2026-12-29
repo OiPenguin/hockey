@@ -87,6 +87,29 @@ $mnd_stmt = $pdo->prepare(
 $mnd_stmt->execute([$lag_id, $fra, $til]);
 $mnd_data = $mnd_stmt->fetchAll();
 
+// Kampoppmøte
+$tot_kamp_stmt = $pdo->prepare(
+    "SELECT COUNT(*) FROM treninger WHERE lag_id = ? AND type = 'kamp' AND dato BETWEEN ? AND ?"
+);
+$tot_kamp_stmt->execute([$lag_id, $fra, $til]);
+$tot_kamper = (int)$tot_kamp_stmt->fetchColumn();
+
+$kamp_opp_stmt = $pdo->prepare(
+    "SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1,
+            COUNT(DISTINCT t.id) AS ant_deltatt
+     FROM spillere s
+     JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ? AND ls.aktiv = 1
+     LEFT JOIN deltakelse d ON d.spiller_id = s.id
+     LEFT JOIN treninger t ON t.id = d.trening_id AND t.lag_id = ? AND t.type = 'kamp'
+                          AND t.dato BETWEEN ? AND ?
+     WHERE s.aktiv = 1 AND ls.spillerstatus IN ('lag', 'gjest')
+     GROUP BY s.id
+     ORDER BY ant_deltatt DESC, s.etternavn, s.fornavn"
+);
+$kamp_opp_stmt->execute([$lag_id, $lag_id, $fra, $til]);
+$kamp_oppmoete_alle = $kamp_opp_stmt->fetchAll();
+$kamp_oppmoete = array_values(array_filter($kamp_oppmoete_alle, fn($sp) => (int)$sp['ant_deltatt'] > 0));
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // FANE 2 – TRENING
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -630,6 +653,48 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
             <?php endif; ?>
         </div>
     </div>
+
+    <!-- Kampoppmøte -->
+    <?php if ($tot_kamper > 0 || !empty($kamp_oppmoete)): ?>
+    <div>
+        <h2 class="seksjonstittel" style="margin-bottom:0.75rem"><?= h(t('kampoppmoete')) ?></h2>
+        <div class="statistikk-rad" style="margin-bottom:1rem">
+            <div class="statistikk-kort">
+                <span class="statistikk-kort__tall"><?= $tot_kamper ?></span>
+                <span class="statistikk-kort__etikett"><?= h(t('kamper_i_sesongen')) ?></span>
+            </div>
+            <?php if ($tot_kamper > 0 && count($kamp_oppmoete_alle) > 0): ?>
+            <div class="statistikk-kort">
+                <?php $snitt_kamp_opp = round(array_sum(array_column($kamp_oppmoete_alle, 'ant_deltatt')) / count($kamp_oppmoete_alle), 1); ?>
+                <span class="statistikk-kort__tall"><?= number_format($snitt_kamp_opp, 1, ',', '') ?></span>
+                <span class="statistikk-kort__etikett"><?= h(t('snitt_kamper_per_sp')) ?></span>
+            </div>
+            <?php endif; ?>
+        </div>
+        <div class="kort">
+            <div class="kort__tittel"><?= h(t('kampfremmote_per_spiller')) ?></div>
+            <?php if (empty($kamp_oppmoete)): ?>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_data')) ?></p>
+            <?php else: ?>
+            <div style="margin-top:0.75rem;display:flex;flex-direction:column;gap:0.4rem">
+                <?php foreach ($kamp_oppmoete as $sp):
+                    $pct = $tot_kamper > 0 ? round(($sp['ant_deltatt'] / $tot_kamper) * 100) : 0;
+                    $navn = h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']);
+                    $farge = $pct >= 80 ? 'var(--farge-ok,#1a7a4a)' : ($pct >= 50 ? 'var(--farge-primaer)' : 'var(--farge-adv,#b7791f)');
+                ?>
+                <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.85rem">
+                    <span style="min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= $navn ?></span>
+                    <div style="flex:1;background:var(--gra-100);border-radius:3px;height:14px;overflow:hidden">
+                        <div style="width:<?= $pct ?>%;background:<?= $farge ?>;height:100%;border-radius:3px;transition:width 0.3s"></div>
+                    </div>
+                    <span style="min-width:60px;text-align:right;color:var(--gra-600)"><?= $sp['ant_deltatt'] ?>/<?= $tot_kamper ?> (<?= $pct ?>%)</span>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>
 
 <!-- ══ FANE: TRENING ══════════════════════════════════════════════════════════ -->

@@ -28,6 +28,31 @@ function ks_ok(array $ekstra = []): never {
     exit;
 }
 
+function synk_treningsresultat(\PDO $pdo, int $kamp_id, array $kamp): void {
+    if (!$kamp['trening_id']) return;
+    $g_stmt = $pdo->prepare(
+        "SELECT SUM(CASE WHEN lag='hjemme' THEN 1 ELSE 0 END) AS h,
+                SUM(CASE WHEN lag='borte'  THEN 1 ELSE 0 END) AS b
+         FROM kampsekretariat_maal WHERE kamp_id = ?"
+    );
+    $g_stmt->execute([$kamp_id]);
+    $g = $g_stmt->fetch();
+    $auto_h    = (int)($g['h'] ?? 0);
+    $auto_b    = (int)($g['b'] ?? 0);
+    $er_intern = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
+    if ($er_intern) {
+        $lag_a_maal = $auto_h;
+        $lag_b_maal = $auto_b;
+    } else {
+        $lag_a_maal = $kamp['hjemme'] ? $auto_h : $auto_b;
+        $lag_b_maal = $kamp['hjemme'] ? $auto_b : $auto_h;
+    }
+    $pdo->prepare(
+        'INSERT INTO treningsresultat (trening_id, lag_a_maal, lag_b_maal) VALUES (?, ?, ?)
+         ON CONFLICT(trening_id) DO UPDATE SET lag_a_maal = excluded.lag_a_maal, lag_b_maal = excluded.lag_b_maal'
+    )->execute([$kamp['trening_id'], $lag_a_maal, $lag_b_maal]);
+}
+
 // Hent og verifiser kamp
 $ks = $pdo->prepare('SELECT * FROM kampsekretariat_kamper WHERE id = ? AND lag_id = ?');
 $ks->execute([$kamp_id, $lag_id]);
@@ -94,29 +119,7 @@ switch ($handling) {
         )->execute([$kamp_id]);
 
         // Auto-lagre resultat til treningsresultat
-        if ($kamp['trening_id']) {
-            $g_stmt = $pdo->prepare(
-                "SELECT SUM(CASE WHEN lag='hjemme' THEN 1 ELSE 0 END) AS h,
-                        SUM(CASE WHEN lag='borte'  THEN 1 ELSE 0 END) AS b
-                 FROM kampsekretariat_maal WHERE kamp_id = ?"
-            );
-            $g_stmt->execute([$kamp_id]);
-            $g = $g_stmt->fetch();
-            $auto_h = (int)($g['h'] ?? 0);
-            $auto_b = (int)($g['b'] ?? 0);
-            $er_intern_res = empty($kamp['motstander']) || $kamp['motstander'] === 'Intern';
-            if ($er_intern_res) {
-                $lag_a_maal = $auto_h;
-                $lag_b_maal = $auto_b;
-            } else {
-                $lag_a_maal = $kamp['hjemme'] ? $auto_h : $auto_b;
-                $lag_b_maal = $kamp['hjemme'] ? $auto_b : $auto_h;
-            }
-            $pdo->prepare(
-                'INSERT INTO treningsresultat (trening_id, lag_a_maal, lag_b_maal) VALUES (?, ?, ?)
-                 ON CONFLICT(trening_id) DO UPDATE SET lag_a_maal = excluded.lag_a_maal, lag_b_maal = excluded.lag_b_maal'
-            )->execute([$kamp['trening_id'], $lag_a_maal, $lag_b_maal]);
-        }
+        synk_treningsresultat($pdo, $kamp_id, $kamp);
 
         // Spond-kommentar 3: kampoppsummering ved slutt
         if ($kamp['trening_id']) {
@@ -220,7 +223,6 @@ switch ($handling) {
         ks_ok();
 
     case 'maal':
-        if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
         $lag = ($_POST['lag'] ?? '') === 'borte' ? 'borte' : 'hjemme';
         $tid_sek    = max(0, (int)($_POST['tid_sek'] ?? 0));
         $scorer_id  = (int)($_POST['scorer_id']  ?? 0) ?: null;
@@ -230,10 +232,11 @@ switch ($handling) {
             'INSERT INTO kampsekretariat_maal (kamp_id, lag, periode, tid_sek, scorer_id, assist1_id, assist2_id)
              VALUES (?, ?, ?, ?, ?, ?, ?)'
         )->execute([$kamp_id, $lag, max(1, $periode_nr), $tid_sek, $scorer_id, $assist1_id, $assist2_id]);
-        ks_ok(['maal_id' => (int)$pdo->lastInsertId()]);
+        $ny_maal_id = (int)$pdo->lastInsertId();
+        if ($kamp['status'] === 'avsluttet') synk_treningsresultat($pdo, $kamp_id, $kamp);
+        ks_ok(['maal_id' => $ny_maal_id]);
 
     case 'maal_rediger':
-        if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
         $maal_id    = (int)($_POST['maal_id'] ?? 0);
         if (!$maal_id) ks_feil('Ugyldig mål-ID.');
         $m = $pdo->prepare('SELECT id FROM kampsekretariat_maal WHERE id = ? AND kamp_id = ?');
@@ -246,16 +249,17 @@ switch ($handling) {
         $pdo->prepare(
             'UPDATE kampsekretariat_maal SET scorer_id = ?, assist1_id = ?, assist2_id = ?, tid_sek = ? WHERE id = ?'
         )->execute([$scorer_id, $assist1_id, $assist2_id, $tid_sek, $maal_id]);
+        if ($kamp['status'] === 'avsluttet') synk_treningsresultat($pdo, $kamp_id, $kamp);
         ks_ok();
 
     case 'maal_slett':
-        if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
         $maal_id = (int)($_POST['maal_id'] ?? 0);
         if (!$maal_id) ks_feil('Ugyldig mål-ID.');
         $m = $pdo->prepare('SELECT id FROM kampsekretariat_maal WHERE id = ? AND kamp_id = ?');
         $m->execute([$maal_id, $kamp_id]);
         if (!$m->fetch()) ks_feil('Mål ikke funnet.');
         $pdo->prepare('DELETE FROM kampsekretariat_maal WHERE id = ?')->execute([$maal_id]);
+        if ($kamp['status'] === 'avsluttet') synk_treningsresultat($pdo, $kamp_id, $kamp);
         ks_ok();
 
     case 'utvisning':
@@ -328,6 +332,41 @@ switch ($handling) {
         $u->execute([$utv_id, $kamp_id]);
         if (!$u->fetch()) ks_feil('Utvisning ikke funnet.');
         $pdo->prepare('DELETE FROM kampsekretariat_utvisninger WHERE id = ?')->execute([$utv_id]);
+        ks_ok();
+
+    case 'sett_sluttresultat':
+        // Rask registrering av sluttresultat uten løpende scoring (kun anonyme mål).
+        // Brukes også for å korrigere resultat etter avslutning.
+        $hjemme_maal_inp = max(0, (int)($_POST['hjemme_maal'] ?? 0));
+        $borte_maal_inp  = max(0, (int)($_POST['borte_maal']  ?? 0));
+        // Avvis hvis det allerede finnes navngitte mål
+        $navngitt_stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM kampsekretariat_maal WHERE kamp_id = ? AND scorer_id IS NOT NULL'
+        );
+        $navngitt_stmt->execute([$kamp_id]);
+        if ((int)$navngitt_stmt->fetchColumn() > 0) ks_feil('Kampen har allerede registrerte mål med navngitte scorere. Bruk ordinær målredigering.');
+        // Slett alle eksisterende (anonyme) mål og sett inn nye
+        $pdo->prepare('DELETE FROM kampsekretariat_maal WHERE kamp_id = ?')->execute([$kamp_id]);
+        $ins = $pdo->prepare(
+            "INSERT INTO kampsekretariat_maal (kamp_id, lag, periode, tid_sek, scorer_id, assist1_id, assist2_id)
+             VALUES (?, ?, 1, 0, NULL, NULL, NULL)"
+        );
+        for ($i = 0; $i < $hjemme_maal_inp; $i++) $ins->execute([$kamp_id, 'hjemme']);
+        for ($i = 0; $i < $borte_maal_inp;  $i++) $ins->execute([$kamp_id, 'borte']);
+        // Sett kampen som avsluttet hvis den ikke allerede er det
+        if ($kamp['status'] !== 'avsluttet') {
+            if ($periode_aktiv) {
+                $pdo->prepare(
+                    "UPDATE kampsekretariat_perioder SET avsluttet = datetime('now', 'localtime')
+                     WHERE kamp_id = ? AND periode = ?"
+                )->execute([$kamp_id, $periode_nr]);
+            }
+            $pdo->prepare(
+                "UPDATE kampsekretariat_kamper SET status = 'avsluttet' WHERE id = ?"
+            )->execute([$kamp_id]);
+            $kamp['status'] = 'avsluttet';
+        }
+        synk_treningsresultat($pdo, $kamp_id, $kamp);
         ks_ok();
 
     case 'ny_kampkode':

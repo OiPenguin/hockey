@@ -9,6 +9,18 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.50 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Arkiv: ny Type-kolonne viser Kamp/Trening-merke for hver aktivitet</li>
+            <li>Kamper-liste: fjernet gammel Mål-kolonne og Mål-knapp (kamp_mal-systemet er ikke lenger synlig i UI)</li>
+            <li>Kampsekretariat: ny rask resultatregistrering — fyll inn sluttresultat direkte uten å starte perioder</li>
+            <li>Kampsekretariat: korriger sluttresultat etter avsluttet kamp (tilgjengelig når ingen navngitte scorere er registrert)</li>
+            <li>Kampsekretariat: mål og utvisninger kan nå redigeres/slettes etter at kampen er avsluttet</li>
+            <li>Statistikk / Oppmøte: ny Kampoppmøte-seksjon med oppmøtestatistikk per spiller for kamper</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.49 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Min profil / Statistikk: fremtidige aktiviteter ekskluderes fra all statistikk og oppmøtetelling</li>

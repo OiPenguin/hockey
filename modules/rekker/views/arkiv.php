@@ -50,6 +50,7 @@ require __DIR__ . '/../../../includes/header.php';
                     <th><?= h(t('dato')) ?></th>
                     <th><?= h(t('starttid')) ?></th>
                     <th><?= h(t('sted')) ?></th>
+                    <th><?= h(t('type')) ?></th>
                     <th><?= h(t('deltakere')) ?></th>
                     <th><?= h(t('rekker_tittel')) ?></th>
                     <th></th>
@@ -61,6 +62,13 @@ require __DIR__ . '/../../../includes/header.php';
                     <td><strong><?= h(dato_no($t['dato'])) ?></strong></td>
                     <td><?= $t['starttid'] ? h(substr($t['starttid'], 0, 5)) : '–' ?></td>
                     <td><?= $t['sted_navn'] ? h($t['sted_navn']) : '–' ?></td>
+                    <td>
+                        <?php if (($t['type'] ?? 'trening') === 'kamp'): ?>
+                            <span class="merke merke--aksent"><?= h(t('kamp_type')) ?></span>
+                        <?php else: ?>
+                            <span class="merke merke--gra"><?= h(t('trening')) ?></span>
+                        <?php endif; ?>
+                    </td>
                     <td><?= (int)$t['ant_deltakere'] ?></td>
                     <td>
                         <?php if ($t['ant_rekker'] > 0): ?>
@@ -75,7 +83,7 @@ require __DIR__ . '/../../../includes/header.php';
                 </tr>
                 <?php endforeach; ?>
                 <?php if (empty($treninger)): ?>
-                    <tr><td colspan="6" style="text-align:center;color:var(--gra-400);padding:2rem"><?= h(t('ingen_treninger')) ?></td></tr>
+                    <tr><td colspan="7" style="text-align:center;color:var(--gra-400);padding:2rem"><?= h(t('ingen_treninger')) ?></td></tr>
                 <?php endif; ?>
             </tbody>
         </table>

@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.49 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Min profil / Statistikk: fremtidige aktiviteter ekskluderes fra all statistikk og oppmøtetelling</li>
+            <li>Min profil / Statistikk: type-deteksjon for kamper er fikset (treninger.type=kamp vises nå riktig)</li>
+            <li>Min profil / Statistikk: «Siste aktiviteter» er splittet i separate tabeller for kamper og treninger</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.48 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Min profil: ny Statistikk-fane for spillere med oppmøte, karrierestatistikk og siste aktiviteter</li>

@@ -64,26 +64,40 @@ if ($spiller) {
     $sp_id = (int)$spiller['spillere_id'];
     $pdo   = db();
 
-    // Siste 5 aktiviteter (treninger/kamper)
-    $akt_stmt = $pdo->prepare("
-        SELECT t.dato, t.id AS trening_id, l.navn AS lag_navn,
+    // Siste 5 treninger (type=trening, bare oppmøte)
+    $tr_stmt = $pdo->prepare("
+        SELECT t.dato, l.navn AS lag_navn
+        FROM deltakelse d
+        JOIN treninger t ON t.id = d.trening_id
+        JOIN lag l ON l.id = t.lag_id
+        WHERE d.spiller_id = ? AND t.dato <= date('now') AND t.type = 'trening'
+        ORDER BY t.dato DESC, t.id DESC
+        LIMIT 5
+    ");
+    $tr_stmt->execute([$sp_id]);
+    $siste_treninger_liste = $tr_stmt->fetchAll();
+
+    // Siste 5 kamper (type=kamp eller avsluttet ks-kamp, med scoring-data)
+    $kamp_stmt = $pdo->prepare("
+        SELECT t.dato, t.type AS t_type, t.id AS trening_id, l.navn AS lag_navn,
                k.id AS kamp_id, k.motstander, k.hjemme
         FROM deltakelse d
         JOIN treninger t ON t.id = d.trening_id
         JOIN lag l ON l.id = t.lag_id
         LEFT JOIN kampsekretariat_kamper k ON k.trening_id = t.id
             AND (k.er_demo = 0 OR k.er_demo IS NULL) AND k.status = 'avsluttet'
-        WHERE d.spiller_id = ?
+        WHERE d.spiller_id = ? AND t.dato <= date('now')
+          AND (t.type = 'kamp' OR k.id IS NOT NULL)
         GROUP BY t.id
         ORDER BY t.dato DESC, t.id DESC
         LIMIT 5
     ");
-    $akt_stmt->execute([$sp_id]);
-    foreach ($akt_stmt->fetchAll() as $akt) {
+    $kamp_stmt->execute([$sp_id]);
+    foreach ($kamp_stmt->fetchAll() as $akt) {
         $is_intern = $akt['kamp_id'] && ($akt['motstander'] === null || $akt['motstander'] === '' || $akt['motstander'] === 'Intern');
         $entry = [
             'dato'      => $akt['dato'],
-            'type'      => $akt['kamp_id'] ? ($is_intern ? 'intern' : 'kamp') : 'trening',
+            'type'      => $akt['kamp_id'] ? ($is_intern ? 'intern' : 'kamp') : 'kamp',
             'lag_navn'  => $akt['lag_navn'],
             'kamp_id'   => $akt['kamp_id'],
             'motstander'=> $akt['motstander'],
@@ -123,10 +137,10 @@ if ($spiller) {
     // Oppmøte per lag
     foreach ($lag_profiler as $lp) {
         $lid  = (int)$lp['id'];
-        $totq = $pdo->prepare("SELECT COUNT(*) FROM treninger WHERE lag_id = ? AND type = 'trening'");
+        $totq = $pdo->prepare("SELECT COUNT(*) FROM treninger WHERE lag_id = ? AND type = 'trening' AND dato <= date('now')");
         $totq->execute([$lid]);
         $tot  = (int)$totq->fetchColumn();
-        $delq = $pdo->prepare("SELECT COUNT(*) FROM deltakelse d JOIN treninger t ON t.id = d.trening_id WHERE t.lag_id = ? AND t.type = 'trening' AND d.spiller_id = ?");
+        $delq = $pdo->prepare("SELECT COUNT(*) FROM deltakelse d JOIN treninger t ON t.id = d.trening_id WHERE t.lag_id = ? AND t.type = 'trening' AND t.dato <= date('now') AND d.spiller_id = ?");
         $delq->execute([$lid, $sp_id]);
         $del  = (int)$delq->fetchColumn();
         $opp_per_lag[] = ['lag_navn' => $lp['navn'], 'del' => $del, 'tot' => $tot];
@@ -564,11 +578,11 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
-        <!-- Siste aktiviteter -->
+        <!-- Siste kamper -->
         <div class="kort" style="margin-bottom:1.5rem">
-            <div class="kort__tittel"><?= h(t('mp_siste_aktiviteter')) ?></div>
+            <div class="kort__tittel">Siste kamper</div>
             <?php if (empty($siste_aktiviteter)): ?>
-                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('mp_ingen_aktiviteter')) ?></p>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_kamper_reg')) ?></p>
             <?php else: ?>
             <div class="tabell-wrapper" style="margin-top:0.75rem">
                 <table class="tabell tabell--kompakt">
@@ -588,10 +602,8 @@ require __DIR__ . '/../includes/header.php';
                             <td><?php
                                 if ($akt['type'] === 'kamp') {
                                     echo '<span class="merke merke--ok" style="font-size:0.75rem">' . h(t('kamp_type')) . '</span>';
-                                } elseif ($akt['type'] === 'intern') {
-                                    echo '<span class="merke merke--gra" style="font-size:0.75rem">' . h(t('mp_intern_kamp')) . '</span>';
                                 } else {
-                                    echo '<span style="color:var(--gra-500);font-size:0.875rem">' . h(t('trening')) . '</span>';
+                                    echo '<span class="merke merke--gra" style="font-size:0.75rem">' . h(t('mp_intern_kamp')) . '</span>';
                                 }
                             ?></td>
                             <td style="font-size:0.875rem"><?= h($akt['lag_navn']) ?></td>
@@ -609,6 +621,31 @@ require __DIR__ . '/../includes/header.php';
                                     echo '<span style="color:var(--gra-300)">–</span>';
                                 }
                             ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- Siste treninger -->
+        <div class="kort" style="margin-bottom:1.5rem">
+            <div class="kort__tittel">Siste treninger</div>
+            <?php if (empty($siste_treninger_liste)): ?>
+                <p style="color:var(--gra-500);font-size:0.9rem;margin-top:0.75rem"><?= h(t('ingen_treninger_reg')) ?></p>
+            <?php else: ?>
+            <div class="tabell-wrapper" style="margin-top:0.75rem">
+                <table class="tabell tabell--kompakt">
+                    <thead><tr>
+                        <th><?= h(t('dato')) ?></th>
+                        <th><?= h(t('lag')) ?></th>
+                    </tr></thead>
+                    <tbody>
+                        <?php foreach ($siste_treninger_liste as $tr): ?>
+                        <tr>
+                            <td><?= h(dato_no($tr['dato'])) ?></td>
+                            <td><?= h($tr['lag_navn']) ?></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>

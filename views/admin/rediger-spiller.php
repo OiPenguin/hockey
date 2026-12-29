@@ -10,7 +10,7 @@ if ($id) {
     $s_stmt = $pdo->prepare(
         'SELECT s.*, ls.nivaa, ls.draktnummer, ls.posisjon1, ls.posisjon2, ls.posisjon3,
                 ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2,
-                ls.bruker_id, ls.aktiv AS lag_aktiv
+                ls.bruker_id, ls.aktiv AS lag_aktiv, ls.skjul_statistikk
          FROM spillere s
          JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
          WHERE s.id = ?'
@@ -65,6 +65,18 @@ $sp_stmt = $pdo->prepare(
 $sp_stmt->execute([$lag_id]);
 $alle_spillere = $sp_stmt->fetchAll();
 $alle_brukere  = $pdo->query('SELECT id, navn, epost FROM brukere WHERE aktiv = 1 ORDER BY navn')->fetchAll();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'toggle_statistikk' && !$er_ny) {
+    csrf_verifiser();
+    $pdo->prepare(
+        'UPDATE lag_spillere SET skjul_statistikk = CASE WHEN skjul_statistikk = 1 THEN 0 ELSE 1 END WHERE spiller_id = ? AND lag_id = ?'
+    )->execute([$id, $lag_id]);
+    redirect('admin/spillere/rediger?' . http_build_query(array_filter([
+        'id'      => $id,
+        'ids'     => $ids_param ?: null,
+        'tilbake' => http_build_query($safe_tilbake_qs) ?: null,
+    ])));
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verifiser();
@@ -242,6 +254,32 @@ require __DIR__ . '/../../includes/header.php';
                 <div class="melding melding--feil">
                     <?php foreach ($virkelige_feil as $f): ?><p><?= h($f) ?></p><?php endforeach; ?>
                 </div>
+            <?php endif; ?>
+
+            <?php if (!$er_ny): ?>
+            <?php $er_skjult = !empty($spiller['skjul_statistikk']); ?>
+            <div class="kort kort--kompakt" style="margin-bottom:1rem;border-left:3px solid <?= $er_skjult ? 'var(--farge-adv,#b7791f)' : 'var(--gra-200)' ?>">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+                    <div>
+                        <?php if ($er_skjult): ?>
+                            <span style="font-weight:600;color:var(--farge-adv,#b7791f)">🔒 Skjult fra statistikk</span>
+                            <span style="font-size:0.85rem;color:var(--gra-500);display:block;margin-top:0.15rem">Spillerens data er ikke synlig for andre enn admin.</span>
+                        <?php else: ?>
+                            <span style="font-weight:600">Synlig i statistikk</span>
+                            <span style="font-size:0.85rem;color:var(--gra-500);display:block;margin-top:0.15rem">Spillerens data vises normalt i statistikksidene.</span>
+                        <?php endif; ?>
+                    </div>
+                    <form method="POST" style="flex-shrink:0">
+                        <?= csrf_felt() ?>
+                        <input type="hidden" name="handling" value="toggle_statistikk">
+                        <input type="hidden" name="ids" value="<?= h($ids_param) ?>">
+                        <input type="hidden" name="tilbake" value="<?= h(http_build_query($safe_tilbake_qs)) ?>">
+                        <button type="submit" class="knapp <?= $er_skjult ? 'knapp--primaer' : 'knapp--sekunder' ?> knapp--liten">
+                            <?= $er_skjult ? 'Vis i statistikk' : 'Skjul fra statistikk' ?>
+                        </button>
+                    </form>
+                </div>
+            </div>
             <?php endif; ?>
 
             <form method="POST" class="kort">

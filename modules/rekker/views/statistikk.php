@@ -9,6 +9,14 @@ $lag_id       = aktiv_lag_id();
 $er_admin     = har_rolle(2);
 $er_superadmin = har_rolle(3);
 
+// Spillere som er skjult fra statistikk av personvernsyn
+$skjulte_ids = [];
+try {
+    $skj = $pdo->prepare('SELECT spiller_id FROM lag_spillere WHERE lag_id = ? AND skjul_statistikk = 1');
+    $skj->execute([$lag_id]);
+    $skjulte_ids = array_map('intval', $skj->fetchAll(PDO::FETCH_COLUMN));
+} catch (\Exception $e) {}
+
 // ── Sesong-filter ─────────────────────────────────────────────────────────────
 try {
     $alle_sesonger_stmt = $pdo->prepare('SELECT * FROM sesonger WHERE lag_id = ? ORDER BY start_dato DESC');
@@ -71,6 +79,9 @@ $opp_stmt = $pdo->prepare(
 );
 $opp_stmt->execute([$lag_id, $lag_id, $fra, $til]);
 $oppmoete_alle = $opp_stmt->fetchAll();
+if (!$er_admin && $skjulte_ids) {
+    $oppmoete_alle = array_values(array_filter($oppmoete_alle, fn($sp) => !in_array((int)$sp['id'], $skjulte_ids)));
+}
 // Rosterdata for snittberegning (alle), displaylist uten 0-deltakere
 $oppmoete = array_values(array_filter($oppmoete_alle, fn($sp) => (int)$sp['ant_deltatt'] > 0));
 
@@ -108,6 +119,9 @@ $kamp_opp_stmt = $pdo->prepare(
 );
 $kamp_opp_stmt->execute([$lag_id, $lag_id, $fra, $til]);
 $kamp_oppmoete_alle = $kamp_opp_stmt->fetchAll();
+if (!$er_admin && $skjulte_ids) {
+    $kamp_oppmoete_alle = array_values(array_filter($kamp_oppmoete_alle, fn($sp) => !in_array((int)$sp['id'], $skjulte_ids)));
+}
 $kamp_oppmoete = array_values(array_filter($kamp_oppmoete_alle, fn($sp) => (int)$sp['ant_deltatt'] > 0));
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -278,6 +292,9 @@ $ks_sp_intern_stmt = $pdo->prepare("
 ");
 $ks_sp_intern_stmt->execute([$lag_id, $fra, $til, $lag_id, $lag_id, $fra, $til]);
 $ks_spillere_intern = $ks_sp_intern_stmt->fetchAll();
+if (!$er_admin && $skjulte_ids) {
+    $ks_spillere_intern = array_values(array_filter($ks_spillere_intern, fn($sp) => !in_array((int)$sp['id'], $skjulte_ids)));
+}
 
 // Spillerstatistikk – eksterne kamper
 $ks_sp_ekstern_stmt = $pdo->prepare("
@@ -305,6 +322,9 @@ $ks_sp_ekstern_stmt = $pdo->prepare("
 ");
 $ks_sp_ekstern_stmt->execute([$lag_id, $fra, $til, $lag_id, $lag_id, $fra, $til]);
 $ks_spillere_ekstern = $ks_sp_ekstern_stmt->fetchAll();
+if (!$er_admin && $skjulte_ids) {
+    $ks_spillere_ekstern = array_values(array_filter($ks_spillere_ekstern, fn($sp) => !in_array((int)$sp['id'], $skjulte_ids)));
+}
 
 // Bakoverkompatibilitet: behold $ks_spillere for evt. annen bruk
 $ks_spillere = $ks_spillere_intern;
@@ -625,9 +645,10 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                     $pct = $tot_treninger > 0 ? round(($sp['ant_deltatt'] / $tot_treninger) * 100) : 0;
                     $navn = h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']);
                     $farge = $pct >= 80 ? 'var(--farge-ok,#1a7a4a)' : ($pct >= 50 ? 'var(--farge-primaer)' : 'var(--farge-adv,#b7791f)');
+                    $er_sp_skjult = $er_admin && in_array((int)$sp['id'], $skjulte_ids);
                 ?>
                 <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.85rem">
-                    <span style="min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= $navn ?></span>
+                    <span style="min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= $navn ?><?php if ($er_sp_skjult): ?>&nbsp;<span style="font-size:0.7rem" title="Skjult fra statistikk">🔒</span><?php endif; ?></span>
                     <div style="flex:1;background:var(--gra-100);border-radius:3px;height:14px;overflow:hidden">
                         <div style="width:<?= $pct ?>%;background:<?= $farge ?>;height:100%;border-radius:3px;transition:width 0.3s"></div>
                     </div>
@@ -681,9 +702,10 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                     $pct = $tot_kamper > 0 ? round(($sp['ant_deltatt'] / $tot_kamper) * 100) : 0;
                     $navn = h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']);
                     $farge = $pct >= 80 ? 'var(--farge-ok,#1a7a4a)' : ($pct >= 50 ? 'var(--farge-primaer)' : 'var(--farge-adv,#b7791f)');
+                    $er_sp_skjult = $er_admin && in_array((int)$sp['id'], $skjulte_ids);
                 ?>
                 <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.85rem">
-                    <span style="min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= $navn ?></span>
+                    <span style="min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= $navn ?><?php if ($er_sp_skjult): ?>&nbsp;<span style="font-size:0.7rem" title="Skjult fra statistikk">🔒</span><?php endif; ?></span>
                     <div style="flex:1;background:var(--gra-100);border-radius:3px;height:14px;overflow:hidden">
                         <div style="width:<?= $pct ?>%;background:<?= $farge ?>;height:100%;border-radius:3px;transition:width 0.3s"></div>
                     </div>
@@ -752,10 +774,11 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                         $g_per_gp   = ($gp_sp > 0 && $g_sp   > 0) ? round($g_sp   / $gp_sp, 4) : -1;
                         $a_per_gp   = ($gp_sp > 0 && $a_sp   > 0) ? round($a_sp   / $gp_sp, 4) : -1;
                         $pts_per_gp = ($gp_sp > 0 && $pts_sp > 0) ? round($pts_sp / $gp_sp, 4) : -1;
+                        $er_sp_skjult = $er_admin && in_array((int)$sp['id'], $skjulte_ids);
                     ?>
                     <tr>
                         <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
-                        <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong></td>
+                        <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong><?php if ($er_sp_skjult): ?>&nbsp;<span style="font-size:0.7rem" title="Skjult fra statistikk">🔒</span><?php endif; ?></td>
                         <td data-sort="<?= $gp_sp ?>"><?= $gp_sp ?: '–' ?></td>
                         <td data-sort="<?= $g_sp ?>" class="stat-abs-kol" style="font-weight:600"><?= $g_sp ?: '–' ?></td>
                         <td data-sort="<?= $g_per_gp ?>" class="stat-gp-kol"><?= ($gp_sp > 0 && $g_sp > 0) ? number_format($g_sp/$gp_sp, 2, '.', '') : '–' ?></td>
@@ -947,10 +970,11 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
                         $g_per_gp = $g_per_gp_v !== null ? number_format($g_per_gp_v, 2, '.', '') : '–';
                         $p_per_gp = $p_per_gp_v !== null ? number_format($p_per_gp_v, 2, '.', '') : '–';
                         $pm_farge = $pm > 0 ? 'var(--farge-ok,#1a7a4a)' : ($pm < 0 ? 'var(--farge-feil,#c0392b)' : 'var(--gra-500)');
+                        $er_sp_skjult = $er_admin && in_array((int)$sp['id'], $skjulte_ids);
                     ?>
                     <tr>
                         <td style="color:var(--gra-500)"><?= $i + 1 ?></td>
-                        <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong></td>
+                        <td><strong><?= h($sp['visningsnavn'] ?: $sp['fornavn'] . ' ' . $sp['etternavn']) ?></strong><?php if ($er_sp_skjult): ?>&nbsp;<span style="font-size:0.7rem" title="Skjult fra statistikk">🔒</span><?php endif; ?></td>
                         <td data-sort="<?= $gp_sp ?>"><?= $gp_sp ?: '–' ?></td>
                         <td data-sort="<?= $g_sp ?>" style="font-weight:600"><?= $g_sp ?: '–' ?></td>
                         <td data-sort="<?= $a_sp ?>"><?= $a_sp ?: '–' ?></td>

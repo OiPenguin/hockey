@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.51 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Personvern: admin kan skjule en spiller fra all statistikk med ett klikk på spillerprofilen</li>
+            <li>Statistikk: skjulte spillere er usynlige for vanlige brukere i alle statistikkfaner</li>
+            <li>Statistikk: admin ser skjulte spillere markert med 🔒 i alle tabeller og oppmøtestriper</li>
+            <li>Kampsekretariat (public): scorer- og assistnavn anonymiseres for skjulte spillere i live-visning og resultavtavle</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.50 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Arkiv: ny Type-kolonne viser Kamp/Trening-merke for hver aktivitet</li>

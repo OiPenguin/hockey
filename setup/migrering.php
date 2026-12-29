@@ -524,6 +524,15 @@ $migreringer = [
             try { $pdo->exec("ALTER TABLE treninger ADD COLUMN avlyst INTEGER NOT NULL DEFAULT 0"); } catch (\Exception $e) {}
         }
     ],
+    '1.9.51' => [
+        'Spillere: skjul_statistikk-flagg på lag_spillere',
+        function(HockeyDb $pdo): void {
+            $cols = $pdo->query("PRAGMA table_info(lag_spillere)")->fetchAll(PDO::FETCH_COLUMN, 1);
+            if (!in_array('skjul_statistikk', $cols)) {
+                $pdo->exec("ALTER TABLE lag_spillere ADD COLUMN skjul_statistikk INTEGER NOT NULL DEFAULT 0");
+            }
+        }
+    ],
     '1.9.47' => [
         'Kampsekretariat: opphevet-kolonne på utvisninger',
         function(HockeyDb $pdo): void {

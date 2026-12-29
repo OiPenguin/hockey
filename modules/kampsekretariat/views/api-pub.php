@@ -24,6 +24,14 @@ if (!$kamp) {
 
 $kamp_id = (int)$kamp['id'];
 
+// Spillere skjult fra statistikk — anonymiser i public visning
+$skjulte_ids = [];
+try {
+    $skj = $pdo->prepare('SELECT spiller_id FROM lag_spillere WHERE lag_id = ? AND skjul_statistikk = 1');
+    $skj->execute([$lag_id]);
+    $skjulte_ids = array_map('intval', $skj->fetchAll(PDO::FETCH_COLUMN));
+} catch (\Exception $e) {}
+
 $maal_stmt = $pdo->prepare(
     'SELECT m.*,
             s.visningsnavn AS scorer_naam, s.fornavn AS scorer_fn, s.etternavn AS scorer_en,
@@ -85,7 +93,10 @@ catch (\Exception $e) { $alle_utvisninger = []; }
 $siste_maal = null;
 if ($alle_maal) {
     $m    = end($alle_maal);
-    $navn = trim(($m['scorer_naam'] ?: (($m['scorer_fn'] ?? '') . ' ' . ($m['scorer_en'] ?? ''))));
+    $scorer_id  = $m['scorer_id'] ? (int)$m['scorer_id'] : null;
+    $navn = $scorer_id && !in_array($scorer_id, $skjulte_ids)
+        ? trim($m['scorer_naam'] ?: (($m['scorer_fn'] ?? '') . ' ' . ($m['scorer_en'] ?? '')))
+        : null;
     $siste_maal = [
         'lag'     => $m['lag'],
         'scorer'  => $navn ?: null,
@@ -108,23 +119,33 @@ echo json_encode([
     'hjemme_navn'   => $hjemme_navn,
     'borte_navn'    => $borte_navn,
     'siste_maal'    => $siste_maal,
-    'maal'          => array_values(array_map(fn($m) => [
-        'lag'     => $m['lag'],
-        'periode' => (int)$m['periode'],
-        'tid_sek' => (int)$m['tid_sek'],
-        'scorer'  => $m['scorer_id'] ? (trim($m['scorer_naam'] ?: (($m['scorer_fn'] ?? '') . ' ' . ($m['scorer_en'] ?? ''))) ?: null) : null,
-        'assist1' => $m['assist1_id'] ? ($m['assist1_naam'] ?: null) : null,
-        'assist2' => $m['assist2_id'] ? ($m['assist2_naam'] ?: null) : null,
-    ], $alle_maal)),
-    'utvisninger'   => array_values(array_map(fn($u) => [
-        'id'           => (int)$u['id'],
-        'lag'          => $u['lag'],
-        'periode'      => (int)$u['periode'],
-        'tid_sek'      => (int)$u['tid_sek'],
-        'varighet_type'=> $u['varighet_type'],
-        'varighet_min' => (int)$u['varighet_min'],
-        'spiller_navn' => $u['spiller_navn'] ?? null,
-        'grunn'        => $u['grunn'] ?? '',
-        'opphevet'     => !empty($u['opphevet']),
-    ], $alle_utvisninger)),
+    'maal'          => array_values(array_map(function($m) use ($skjulte_ids) {
+        $sc_id  = $m['scorer_id']  ? (int)$m['scorer_id']  : null;
+        $a1_id  = $m['assist1_id'] ? (int)$m['assist1_id'] : null;
+        $a2_id  = $m['assist2_id'] ? (int)$m['assist2_id'] : null;
+        return [
+            'lag'     => $m['lag'],
+            'periode' => (int)$m['periode'],
+            'tid_sek' => (int)$m['tid_sek'],
+            'scorer'  => ($sc_id && !in_array($sc_id, $skjulte_ids))
+                ? (trim($m['scorer_naam'] ?: (($m['scorer_fn'] ?? '') . ' ' . ($m['scorer_en'] ?? ''))) ?: null)
+                : null,
+            'assist1' => ($a1_id && !in_array($a1_id, $skjulte_ids)) ? ($m['assist1_naam'] ?: null) : null,
+            'assist2' => ($a2_id && !in_array($a2_id, $skjulte_ids)) ? ($m['assist2_naam'] ?: null) : null,
+        ];
+    }, $alle_maal)),
+    'utvisninger'   => array_values(array_map(function($u) use ($skjulte_ids) {
+        $sp_id = $u['spiller_id'] ? (int)$u['spiller_id'] : null;
+        return [
+            'id'           => (int)$u['id'],
+            'lag'          => $u['lag'],
+            'periode'      => (int)$u['periode'],
+            'tid_sek'      => (int)$u['tid_sek'],
+            'varighet_type'=> $u['varighet_type'],
+            'varighet_min' => (int)$u['varighet_min'],
+            'spiller_navn' => ($sp_id && !in_array($sp_id, $skjulte_ids)) ? ($u['spiller_navn'] ?? null) : null,
+            'grunn'        => $u['grunn'] ?? '',
+            'opphevet'     => !empty($u['opphevet']),
+        ];
+    }, $alle_utvisninger)),
 ]);

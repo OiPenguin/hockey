@@ -175,7 +175,7 @@ require __DIR__ . '/../../../includes/header.php';
             <div class="keeper-etikett">Keeper</div>
             <div class="spiller-brikke" style="pointer-events:none">
                 <span class="posisjon-slot__navn"><?= h($visningsnavn[$kamp_keeper_vis['id']] ?? $kamp_keeper_vis['fornavn']) ?></span>
-                <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $kamp_keeper_vis['nivaa'] ?></span><?php endif; ?>
+                
             </div>
         </div>
     </div>
@@ -195,7 +195,7 @@ require __DIR__ . '/../../../includes/header.php';
                     <?php if ($spiller): ?>
                         <div class="spiller-brikke">
                             <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
-                            <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $spiller['nivaa'] ?></span><?php endif; ?>
+                            
                         </div>
                     <?php else: ?><div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div><?php endif; ?>
                 </div>
@@ -209,7 +209,7 @@ require __DIR__ . '/../../../includes/header.php';
                     <?php if ($spiller): ?>
                         <div class="spiller-brikke">
                             <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
-                            <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $spiller['nivaa'] ?></span><?php endif; ?>
+                            
                         </div>
                     <?php else: ?><div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div><?php endif; ?>
                 </div>
@@ -226,7 +226,7 @@ require __DIR__ . '/../../../includes/header.php';
             <?php foreach ($result['ventesone'] as $s): ?>
                 <div class="spiller-brikke" style="pointer-events:none">
                     <?= h($visningsnavn[$s['id']] ?? $s['fornavn']) ?>
-                    <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $s['nivaa'] ?></span><?php endif; ?>
+                    
                 </div>
             <?php endforeach; ?>
         </div>
@@ -254,7 +254,7 @@ require __DIR__ . '/../../../includes/header.php';
                         <?php if ($spiller): ?>
                             <div class="spiller-brikke">
                                 <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
-                                <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $spiller['nivaa'] ?></span><?php endif; ?>
+                                
                             </div>
                         <?php else: ?>
                             <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>
@@ -270,7 +270,7 @@ require __DIR__ . '/../../../includes/header.php';
                         <?php if ($spiller): ?>
                             <div class="spiller-brikke">
                                 <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
-                                <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $spiller['nivaa'] ?></span><?php endif; ?>
+                                
                             </div>
                         <?php else: ?>
                             <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>
@@ -288,7 +288,7 @@ require __DIR__ . '/../../../includes/header.php';
                     <?php if ($keeper): ?>
                         <div class="spiller-brikke">
                             <span class="posisjon-slot__navn"><?= h($visningsnavn[$keeper['id']] ?? $keeper['fornavn']) ?></span>
-                            <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $keeper['nivaa'] ?></span><?php endif; ?>
+                            
                         </div>
                     <?php else: ?>
                         <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>
@@ -306,7 +306,7 @@ require __DIR__ . '/../../../includes/header.php';
             <?php foreach ($result['ventesone'] as $s): ?>
                 <div class="spiller-brikke" style="pointer-events:none">
                     <?= h($visningsnavn[$s['id']] ?? $s['fornavn']) ?>
-                    <?php if ($kan_redigere): ?><span class="spiller-brikke__nivaa"><?= $s['nivaa'] ?></span><?php endif; ?>
+                    
                 </div>
             <?php endforeach; ?>
         </div>

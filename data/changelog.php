@@ -9,6 +9,18 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.42 (29.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Scoreboard: scorer og assists vises per mål, perioderesultat som skillelinje mellom perioder</li>
+            <li>Scoreboard: «P1»-prefiks fjernet fra tidvis (kun mm:ss vises nå)</li>
+            <li>Scoreboard: utvisningsrad viser ikke lenger «Inn» for utgåtte straffer</li>
+            <li>Live-pub: Omdøpt «Mållogg» til «Kamphendelser»</li>
+            <li>Live-pub: Utvisninger integrert i kronologisk hendelsesliste, separat utvisningskort fjernet</li>
+            <li>Live-pub: «P1»-prefiks fjernet fra tidvis i hendelseslisten</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.41 (29.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Spillerliste: aktivitetsfilter – vis kun spillere som deltok på en bestemt trening/kamp</li>

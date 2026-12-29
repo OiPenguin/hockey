@@ -49,7 +49,7 @@ $server_tid_ms = (int)(microtime(true) * 1000);
 $start_tid_ms  = $periode_aktiv ? (int)(strtotime($periode_startet) * 1000) : 0;
 $forloept_sek  = $periode_aktiv ? max(0, (int)(($server_tid_ms - $start_tid_ms) / 1000)) : 0;
 
-// Elapsed time for penalty display (corrected for finished/paused games)
+// Elapsed time for penalty expiry (corrected for finished/paused games)
 if ($er_avsluttet) {
     $forloept_sek_utv = 99999;
 } elseif (!$periode_aktiv && $periode_avsluttet && $periode_startet) {
@@ -80,53 +80,62 @@ if ($er_intern) {
     }
 }
 
-// Utvisninger (try/catch i tilfelle tabellen ikke er migrert ennå)
+// Utvisninger
 $alle_utvisninger = [];
 try {
     $utv_stmt = $pdo->prepare(
-        "SELECT u.*, s.visningsnavn AS spiller_navn, ls.draktnummer
+        "SELECT u.*, s.visningsnavn AS spiller_navn
          FROM kampsekretariat_utvisninger u
          LEFT JOIN spillere s ON s.id = u.spiller_id
-         LEFT JOIN lag_spillere ls ON ls.spiller_id = u.spiller_id AND ls.lag_id = ?
          WHERE u.kamp_id = ?
          ORDER BY u.periode, u.tid_sek, u.id"
     );
-    $utv_stmt->execute([$lag_id, $kamp_id]);
+    $utv_stmt->execute([$kamp_id]);
     $alle_utvisninger = $utv_stmt->fetchAll();
-} catch (\Exception $e) {
-    // Tabellen finnes ikke ennå – kjør migrering.php
+} catch (\Exception $e) {}
+
+// Merge og sorter kamphendelser (mål + utvisninger) etter periode/tid
+$hendelser = [];
+foreach ($alle_maal as $m) {
+    $hendelser[] = [
+        'type'    => 'maal',
+        'lag'     => $m['lag'],
+        'periode' => (int)$m['periode'],
+        'tid_sek' => (int)$m['tid_sek'],
+        'scorer'  => trim($m['scorer_navn'] ?? ''),
+        'assist1' => $m['assist1_navn'] ?? '',
+        'assist2' => $m['assist2_navn'] ?? '',
+    ];
+}
+foreach ($alle_utvisninger as $u) {
+    $rem    = $u['varighet_type'] === 'match' ? null
+            : ((int)$u['varighet_min'] * 60 - max(0, $forloept_sek_utv - (int)$u['tid_sek']));
+    $ferdig = $rem !== null && $rem <= 0;
+    $hendelser[] = [
+        'type'          => 'utv',
+        'lag'           => $u['lag'],
+        'periode'       => (int)$u['periode'],
+        'tid_sek'       => (int)$u['tid_sek'],
+        'spiller_navn'  => $u['spiller_navn'] ?? '',
+        'varighet_type' => $u['varighet_type'],
+        'varighet_min'  => (int)$u['varighet_min'],
+        'grunn'         => $u['grunn'] ?? '',
+        'ferdig'        => $ferdig,
+    ];
+}
+usort($hendelser, fn($a, $b) => $a['periode'] <=> $b['periode'] ?: $a['tid_sek'] <=> $b['tid_sek'] ?: ($a['type'] === 'maal' ? -1 : 1));
+
+function fmt_sek_pub(int $sek): string {
+    return str_pad((string)intdiv($sek, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)($sek % 60), 2, '0', STR_PAD_LEFT);
 }
 
-function utv_etikett_pub(string $type, int $min): string {
+function utv_etikett_pub2(string $type, int $min): string {
     return match($type) {
         'match'      => 'Match',
         'dobbel_3_9' => '3+9',
         'tilpasss'   => $min . ' min',
         default      => $type . ' min',
     };
-}
-
-function utv_klokke_pub(array $u, int $forloept): string {
-    $nr   = $u['draktnummer'] ? '#' . $u['draktnummer'] : '';
-    $navn = $u['spiller_navn'] ?? '';
-    $visn = trim("$nr $navn") ?: 'Ukjent';
-    $etikett = utv_etikett_pub($u['varighet_type'], (int)$u['varighet_min']);
-    if ($u['varighet_type'] === 'match') {
-        $tid    = 'Match';
-        $ferdig = false;
-    } else {
-        $remaining = (int)$u['varighet_min'] * 60 - max(0, $forloept - (int)$u['tid_sek']);
-        $ferdig    = $remaining <= 0;
-        $tid       = $ferdig
-            ? 'Inn'
-            : sprintf('%02d:%02d', intdiv(max(0, $remaining), 60), max(0, $remaining) % 60);
-    }
-    $klass = $ferdig ? ' pub-utv-ferdig' : '';
-    return '<div class="pub-utv-klokke' . $klass . '">'
-        . '<span class="pub-utv-spiller">' . h($visn) . '</span>'
-        . '<span class="pub-utv-tid">' . $tid . '</span>'
-        . '<span class="pub-utv-type">' . h($etikett) . '</span>'
-        . '</div>';
 }
 ?>
 <!DOCTYPE html>
@@ -157,17 +166,6 @@ function utv_klokke_pub(array $u, int $forloept): string {
     .pub-innhold { max-width: 540px; margin: 0 auto; padding: 1rem; }
     .pub-kort { background: #fff; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
     .pub-kort__tittel { font-weight: 700; margin-bottom: 0.75rem; color: #333; font-size: 0.95rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; }
-    .pub-maal-liste { list-style: none; }
-    .pub-maal-liste li {
-        display: flex; align-items: center; gap: 0.5rem;
-        padding: 0.45rem 0; border-bottom: 1px solid #f0f0f0; font-size: 0.9rem;
-    }
-    .pub-maal-liste li:last-child { border-bottom: none; }
-    .pub-maal-tid { color: #999; min-width: 52px; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-    .pub-maal-lag { font-weight: 700; min-width: 60px; font-size: 0.8rem; }
-    .pub-maal-lag--hjemme { color: #e74c3c; }
-    .pub-maal-lag--borte  { color: #555; }
-    .pub-assist { color: #aaa; font-size: 0.78rem; }
     .pub-auto { font-size: 0.72rem; color: #bbb; text-align: center; padding: 0.75rem; }
     .pub-scoreboard-link { display: block; text-align: center; margin-top: 0.5rem; font-size: 0.8rem; color: #888; text-decoration: none; }
     .pub-scoreboard-link:hover { color: #555; }
@@ -181,22 +179,26 @@ function utv_klokke_pub(array $u, int $forloept): string {
     .wakelock-toggle input:checked + .wakelock-spor:before { transform: translateX(18px); }
     .pub-fs-knapp { position: fixed; bottom: 0.75rem; right: 0.75rem; background: rgba(0,0,0,0.12); border: 1px solid rgba(0,0,0,0.15); color: #666; padding: 0.35rem 0.65rem; border-radius: 5px; font-size: 0.75rem; cursor: pointer; touch-action: manipulation; }
     .pub-fs-knapp:hover { background: rgba(0,0,0,0.2); color: #333; }
-    .pub-maal-kolummer { display: flex; gap: 0.5rem; }
-    .pub-maal-kol { flex: 1; min-width: 0; }
-    .pub-maal-kol--borte { text-align: right; }
-    .pub-maal-kol-tittel { font-size: 0.72rem; color: #999; font-weight: 600; padding-bottom: 0.3rem; border-bottom: 1px solid #f0f0f0; margin-bottom: 0.4rem; }
-    .pub-maal-kol-item { font-size: 0.85rem; padding: 0.3rem 0; border-bottom: 1px solid #f5f5f5; line-height: 1.35; }
-    .pub-maal-kol-item:last-child { border-bottom: none; }
-    .pub-maal-kol-tid { font-size: 0.7rem; color: #aaa; font-variant-numeric: tabular-nums; display: block; }
-    .pub-utv-rad { display: flex; justify-content: space-between; gap: 0.5rem; }
-    .pub-utv-kolonne { flex: 1; display: flex; flex-direction: column; gap: 0.3rem; }
-    .pub-utv-kolonne--borte { align-items: flex-end; }
-    .pub-utv-klokke { background: #fff0f0; border: 1px solid #f5c6c6; border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 0.82rem; display: flex; align-items: center; gap: 0.5rem; }
-    .pub-utv-spiller { font-weight: 600; color: #c0392b; }
-    .pub-utv-tid { font-variant-numeric: tabular-nums; color: #c0392b; font-weight: 700; min-width: 36px; }
-    .pub-utv-type { color: #aaa; font-size: 0.72rem; }
-    .pub-utv-ferdig { background: #f0fff4; border-color: #a8e6b8; }
-    .pub-utv-ferdig .pub-utv-spiller, .pub-utv-ferdig .pub-utv-tid { color: #27ae60; }
+    /* Kamphendelser */
+    .pub-periode-deler {
+        font-size: 0.72rem; font-weight: 700; color: #aaa; letter-spacing: 0.06em;
+        text-transform: uppercase; padding: 0.4rem 0 0.2rem; margin-top: 0.3rem;
+        border-top: 1px solid #f0f0f0;
+    }
+    .pub-periode-deler:first-child { border-top: none; margin-top: 0; padding-top: 0; }
+    .pub-hendelse {
+        display: flex; align-items: baseline; gap: 0.5rem;
+        padding: 0.35rem 0; border-bottom: 1px solid #f5f5f5; font-size: 0.88rem;
+    }
+    .pub-hendelse:last-child { border-bottom: none; }
+    .pub-h-tid { color: #bbb; font-size: 0.75rem; font-variant-numeric: tabular-nums; min-width: 38px; flex-shrink: 0; }
+    .pub-h-lag { font-size: 0.72rem; font-weight: 700; min-width: 54px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80px; }
+    .pub-h-lag--hjemme { color: #e74c3c; }
+    .pub-h-lag--borte  { color: #555; }
+    .pub-h-info { flex: 1; min-width: 0; line-height: 1.35; }
+    .pub-h-assist { color: #aaa; font-size: 0.82em; }
+    .pub-h-straf { color: #d97706; font-size: 0.82em; font-weight: 600; margin-left: 0.3em; }
+    .pub-hendelse--utv-ferdig { opacity: 0.4; }
     </style>
 </head>
 <body>
@@ -224,70 +226,44 @@ function utv_klokke_pub(array $u, int $forloept): string {
 </div>
 
 <div class="pub-innhold">
-    <?php
-    $utv_hjemme = array_filter($alle_utvisninger, fn($u) => $u['lag'] === 'hjemme');
-    $utv_borte  = array_filter($alle_utvisninger, fn($u) => $u['lag'] === 'borte');
-    ?>
-    <div class="pub-kort" id="pub-utv-kort" style="padding-bottom:0.5rem<?= ($utv_hjemme || $utv_borte) ? '' : ';display:none' ?>">
-        <div class="pub-utv-rad">
-            <div class="pub-utv-kolonne">
-                <div style="font-size:0.72rem;color:#aaa;margin-bottom:0.2rem"><?= h($hjemme_navn) ?></div>
-                <div id="pub-utv-hjemme">
-                    <?php foreach ($utv_hjemme as $u): echo utv_klokke_pub($u, $forloept_sek_utv); endforeach; ?>
-                </div>
-            </div>
-            <div class="pub-utv-kolonne pub-utv-kolonne--borte">
-                <div style="font-size:0.72rem;color:#aaa;margin-bottom:0.2rem;text-align:right"><?= h($borte_navn) ?></div>
-                <div id="pub-utv-borte">
-                    <?php foreach ($utv_borte as $u): echo utv_klokke_pub($u, $forloept_sek_utv); endforeach; ?>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <div class="pub-kort">
-        <div class="pub-kort__tittel">Mållogg</div>
-        <div class="pub-maal-kolummer">
-            <div class="pub-maal-kol">
-                <div class="pub-maal-kol-tittel"><?= h($hjemme_navn) ?></div>
-                <div id="pub-maal-hjemme">
-                <?php foreach (array_filter($alle_maal, fn($m) => $m['lag'] === 'hjemme') as $m):
-                    $min_h = intdiv((int)$m['tid_sek'], 60);
-                    $sek_h = (int)$m['tid_sek'] % 60;
-                    $tid_h = str_pad((string)$min_h, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek_h, 2, '0', STR_PAD_LEFT);
-                ?>
-                <div class="pub-maal-kol-item">
-                    <span class="pub-maal-kol-tid">P<?= (int)$m['periode'] ?> <?= h($tid_h) ?></span>
-                    <?php if ($m['scorer_id']): ?>
-                        <?= h($m['scorer_navn'] ?? 'Ukjent') ?>
-                        <?php if ($m['assist1_id']): ?>
-                            <span class="pub-assist">(<?= h($m['assist1_navn'] ?? '') ?><?= $m['assist2_id'] ? ', ' . h($m['assist2_navn'] ?? '') : '' ?>)</span>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                </div>
-                <?php endforeach; ?>
-                </div>
-            </div>
-            <div class="pub-maal-kol pub-maal-kol--borte">
-                <div class="pub-maal-kol-tittel"><?= h($borte_navn) ?></div>
-                <div id="pub-maal-borte">
-                <?php foreach (array_filter($alle_maal, fn($m) => $m['lag'] === 'borte') as $m):
-                    $min_b = intdiv((int)$m['tid_sek'], 60);
-                    $sek_b = (int)$m['tid_sek'] % 60;
-                    $tid_b = str_pad((string)$min_b, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek_b, 2, '0', STR_PAD_LEFT);
-                ?>
-                <div class="pub-maal-kol-item">
-                    <span class="pub-maal-kol-tid">P<?= (int)$m['periode'] ?> <?= h($tid_b) ?></span>
-                    <?php if ($m['scorer_id']): ?>
-                        <?= h($m['scorer_navn'] ?? 'Ukjent') ?>
-                        <?php if ($m['assist1_id']): ?>
-                            <span class="pub-assist">(<?= h($m['assist1_navn'] ?? '') ?><?= $m['assist2_id'] ? ', ' . h($m['assist2_navn'] ?? '') : '' ?>)</span>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                </div>
-                <?php endforeach; ?>
-                </div>
-            </div>
+        <div class="pub-kort__tittel">Kamphendelser</div>
+        <div id="pub-hendelser">
+        <?php if (empty($hendelser)): ?>
+            <div class="pub-tom">Ingen hendelser ennå</div>
+        <?php else: ?>
+            <?php $siste_periode = 0; foreach ($hendelser as $ev): ?>
+                <?php if ($ev['periode'] !== $siste_periode): $siste_periode = $ev['periode']; ?>
+                    <div class="pub-periode-deler">Periode <?= $siste_periode ?></div>
+                <?php endif; ?>
+                <?php if ($ev['type'] === 'maal'): ?>
+                    <div class="pub-hendelse">
+                        <span class="pub-h-tid"><?= h(fmt_sek_pub($ev['tid_sek'])) ?></span>
+                        <span class="pub-h-lag pub-h-lag--<?= $ev['lag'] === 'hjemme' ? 'hjemme' : 'borte' ?>">
+                            <?= $ev['lag'] === 'hjemme' ? h($hjemme_navn) : h($borte_navn) ?>
+                        </span>
+                        <span class="pub-h-info">
+                            <?= $ev['scorer'] ? h($ev['scorer']) : '' ?>
+                            <?php if ($ev['assist1']): ?>
+                                <span class="pub-h-assist">(<?= h($ev['assist1']) ?><?= $ev['assist2'] ? ', ' . h($ev['assist2']) : '' ?>)</span>
+                            <?php endif; ?>
+                        </span>
+                    </div>
+                <?php else: ?>
+                    <div class="pub-hendelse<?= $ev['ferdig'] ? ' pub-hendelse--utv-ferdig' : '' ?>">
+                        <span class="pub-h-tid"><?= h(fmt_sek_pub($ev['tid_sek'])) ?></span>
+                        <span class="pub-h-lag pub-h-lag--<?= $ev['lag'] === 'hjemme' ? 'hjemme' : 'borte' ?>">
+                            <?= $ev['lag'] === 'hjemme' ? h($hjemme_navn) : h($borte_navn) ?>
+                        </span>
+                        <span class="pub-h-info">
+                            <?= $ev['spiller_navn'] ? h($ev['spiller_navn']) : 'Ukjent' ?>
+                            <span class="pub-h-straf"><?= h(utv_etikett_pub2($ev['varighet_type'], $ev['varighet_min'])) ?></span>
+                            <?php if ($ev['grunn']): ?><span class="pub-h-assist"><?= h($ev['grunn']) ?></span><?php endif; ?>
+                        </span>
+                    </div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        <?php endif; ?>
         </div>
     </div>
 
@@ -310,14 +286,16 @@ function utv_klokke_pub(array $u, int $forloept): string {
 <button class="pub-fs-knapp" onclick="toggleFs()">⛶ Fullskjerm</button>
 
 <script>
-const PERIODE_MIN  = <?= (int)$kamp['periode_min'] ?>;
-const ER_AKTIV     = <?= $periode_aktiv ? 'true' : 'false' ?>;
-const PUB_API      = <?= json_encode($api_url) ?>;
-let startMs        = <?= $start_tid_ms ?>;
-let forloeptSek    = <?= $forloept_sek ?>;
-let timerInterval  = null;
-let periodeAktiv   = ER_AKTIV;
-let erAvsluttet    = <?= $er_avsluttet ? 'true' : 'false' ?>;
+const PERIODE_MIN     = <?= (int)$kamp['periode_min'] ?>;
+const ER_AKTIV        = <?= $periode_aktiv ? 'true' : 'false' ?>;
+const PUB_API         = <?= json_encode($api_url) ?>;
+const PUB_HJEMME_NAVN = <?= json_encode($hjemme_navn) ?>;
+const PUB_BORTE_NAVN  = <?= json_encode($borte_navn) ?>;
+let startMs           = <?= $start_tid_ms ?>;
+let forloeptSek       = <?= $forloept_sek ?>;
+let timerInterval     = null;
+let periodeAktiv      = ER_AKTIV;
+let erAvsluttet       = <?= $er_avsluttet ? 'true' : 'false' ?>;
 
 function fmt(sek) {
     const m = Math.floor(sek / 60), s = sek % 60;
@@ -337,40 +315,64 @@ function esc(s) {
     return (s ?? '').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-function renderMaalKol(maal, type) {
-    return maal.filter(m => m.lag === type).map(m => {
-        const tid = `P${m.periode} ${fmt(m.tid_sek)}`;
-        let html = `<div class="pub-maal-kol-item"><span class="pub-maal-kol-tid">${tid}</span>`;
-        if (m.scorer) {
-            html += esc(m.scorer);
-            if (m.assist1) {
-                html += ` <span class="pub-assist">(${esc(m.assist1)}${m.assist2 ? ', ' + esc(m.assist2) : ''})</span>`;
-            }
-        }
-        return html + '</div>';
-    }).join('');
+function utvEtikett(type, min) {
+    if (type === 'match') return 'Match';
+    if (type === 'dobbel_3_9') return '3+9';
+    if (type === 'tilpasss') return min + ' min';
+    return type + ' min';
 }
 
-function renderUtvKlokke(u) {
-    const visn = u.spiller_navn || 'Ukjent';
-    const etikett = u.varighet_type === 'match' ? 'Match'
-                  : u.varighet_type === 'dobbel_3_9' ? '3+9'
-                  : u.varighet_type === 'tilpasss' ? u.varighet_min + ' min'
-                  : u.varighet_type + ' min';
+function renderKamphendelser(maal, utvisninger) {
+    const hendelser = [];
+    maal.forEach(m => hendelser.push({
+        type: 'maal', lag: m.lag, periode: m.periode, tid_sek: m.tid_sek,
+        scorer: m.scorer, assist1: m.assist1, assist2: m.assist2,
+    }));
     const elapsed = erAvsluttet ? 99999 : forloeptSek;
-    let tid, ferdig;
-    if (u.varighet_type === 'match') {
-        tid = 'Match'; ferdig = false;
-    } else {
-        const rem = u.varighet_min * 60 - Math.max(0, elapsed - u.tid_sek);
-        ferdig = rem <= 0;
-        tid = ferdig ? 'Inn' : fmt(Math.max(0, rem));
-    }
-    return `<div class="pub-utv-klokke${ferdig ? ' pub-utv-ferdig' : ''}">
-        <span class="pub-utv-spiller">${esc(visn)}</span>
-        <span class="pub-utv-tid">${tid}</span>
-        <span class="pub-utv-type">${esc(etikett)}</span>
-    </div>`;
+    utvisninger.forEach(u => {
+        const rem    = u.varighet_type === 'match' ? null : (u.varighet_min * 60 - Math.max(0, elapsed - u.tid_sek));
+        const ferdig = rem !== null && rem <= 0;
+        hendelser.push({
+            type: 'utv', lag: u.lag, periode: u.periode, tid_sek: u.tid_sek,
+            spiller_navn: u.spiller_navn, varighet_type: u.varighet_type,
+            varighet_min: u.varighet_min, grunn: u.grunn, ferdig,
+        });
+    });
+    hendelser.sort((a, b) => (a.periode - b.periode) || (a.tid_sek - b.tid_sek) || (a.type === 'maal' ? -1 : 1));
+
+    if (!hendelser.length) return '<div class="pub-tom">Ingen hendelser ennå</div>';
+
+    let html = '';
+    let gjeldendePeriode = 0;
+    hendelser.forEach(ev => {
+        if (ev.periode !== gjeldendePeriode) {
+            gjeldendePeriode = ev.periode;
+            html += `<div class="pub-periode-deler">Periode ${gjeldendePeriode}</div>`;
+        }
+        const lagKlass = ev.lag === 'hjemme' ? 'hjemme' : 'borte';
+        const lagNavn  = ev.lag === 'hjemme' ? esc(PUB_HJEMME_NAVN) : esc(PUB_BORTE_NAVN);
+        if (ev.type === 'maal') {
+            let info = ev.scorer ? esc(ev.scorer) : '';
+            if (ev.assist1) {
+                info += ` <span class="pub-h-assist">(${esc(ev.assist1)}${ev.assist2 ? ', ' + esc(ev.assist2) : ''})</span>`;
+            }
+            html += `<div class="pub-hendelse">
+                <span class="pub-h-tid">${fmt(ev.tid_sek)}</span>
+                <span class="pub-h-lag pub-h-lag--${lagKlass}">${lagNavn}</span>
+                <span class="pub-h-info">${info}</span>
+            </div>`;
+        } else {
+            const etikett    = esc(utvEtikett(ev.varighet_type, ev.varighet_min));
+            const grunn      = ev.grunn ? ` <span class="pub-h-assist">${esc(ev.grunn)}</span>` : '';
+            const ferdigKlas = ev.ferdig ? ' pub-hendelse--utv-ferdig' : '';
+            html += `<div class="pub-hendelse${ferdigKlas}">
+                <span class="pub-h-tid">${fmt(ev.tid_sek)}</span>
+                <span class="pub-h-lag pub-h-lag--${lagKlass}">${lagNavn}</span>
+                <span class="pub-h-info">${esc(ev.spiller_navn || 'Ukjent')} <span class="pub-h-straf">${etikett}</span>${grunn}</span>
+            </div>`;
+        }
+    });
+    return html;
 }
 
 async function poll() {
@@ -408,22 +410,9 @@ async function poll() {
             }
         }
 
-        if (d.maal !== undefined) {
-            const hEl = document.getElementById('pub-maal-hjemme');
-            const bEl = document.getElementById('pub-maal-borte');
-            if (hEl) hEl.innerHTML = renderMaalKol(d.maal, 'hjemme');
-            if (bEl) bEl.innerHTML = renderMaalKol(d.maal, 'borte');
-        }
-
-        if (d.utvisninger !== undefined) {
-            const hEl = document.getElementById('pub-utv-hjemme');
-            const bEl = document.getElementById('pub-utv-borte');
-            const kort = document.getElementById('pub-utv-kort');
-            const hjmUtv = d.utvisninger.filter(u => u.lag === 'hjemme');
-            const brtUtv = d.utvisninger.filter(u => u.lag === 'borte');
-            if (hEl) hEl.innerHTML = hjmUtv.map(renderUtvKlokke).join('');
-            if (bEl) bEl.innerHTML = brtUtv.map(renderUtvKlokke).join('');
-            if (kort) kort.style.display = (hjmUtv.length || brtUtv.length) ? '' : 'none';
+        if (d.maal !== undefined && d.utvisninger !== undefined) {
+            const el = document.getElementById('pub-hendelser');
+            if (el) el.innerHTML = renderKamphendelser(d.maal, d.utvisninger);
         }
 
         if (d.status === 'avsluttet') {

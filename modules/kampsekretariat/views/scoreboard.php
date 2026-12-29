@@ -22,9 +22,14 @@ if (!$kamp) {
 $kamp_id = (int)$kamp['id'];
 
 $maal_stmt = $pdo->prepare(
-    'SELECT m.*, s.visningsnavn, s.fornavn, s.etternavn
+    'SELECT m.*,
+            s.visningsnavn AS scorer_naam, s.fornavn AS scorer_fn, s.etternavn AS scorer_en,
+            a1.visningsnavn AS assist1_naam,
+            a2.visningsnavn AS assist2_naam
      FROM kampsekretariat_maal m
-     LEFT JOIN spillere s ON s.id = m.scorer_id
+     LEFT JOIN spillere s  ON s.id = m.scorer_id
+     LEFT JOIN spillere a1 ON a1.id = m.assist1_id
+     LEFT JOIN spillere a2 ON a2.id = m.assist2_id
      WHERE m.kamp_id = ?
      ORDER BY m.periode, m.tid_sek, m.id'
 );
@@ -69,15 +74,30 @@ if ($er_intern) {
 
 // Full mållogg for scoreboard – to kolonner (hjemme venstre, borte høyre)
 $maal_html = '';
+$gjeldende_periode = 0;
+$score_hjemme = 0;
+$score_borte  = 0;
 foreach ($alle_maal as $m) {
-    $navn = trim($m['visningsnavn'] ?: ($m['fornavn'] . ' ' . $m['etternavn']));
+    $periode = (int)$m['periode'];
+    if ($periode > $gjeldende_periode && $gjeldende_periode > 0) {
+        $maal_html .= '<div class="sb-maal-divider">P' . $gjeldende_periode . ': ' . $score_hjemme . '–' . $score_borte . '</div>';
+    }
+    $gjeldende_periode = $periode;
     $min  = intdiv((int)$m['tid_sek'], 60);
     $sek  = (int)$m['tid_sek'] % 60;
     $tid  = str_pad((string)$min, 2, '0', STR_PAD_LEFT) . ':' . str_pad((string)$sek, 2, '0', STR_PAD_LEFT);
-    $info = h('P' . $m['periode'] . ' ' . $tid) . ($navn ? ' · ' . h($navn) : '');
+    $scorer_navn = trim($m['scorer_naam'] ?: (($m['scorer_fn'] ?? '') . ' ' . ($m['scorer_en'] ?? '')));
+    $info = h($tid);
+    if ($scorer_navn) $info .= ' · ' . h($scorer_navn);
+    $assists = [];
+    if (!empty($m['assist1_naam'])) $assists[] = h($m['assist1_naam']);
+    if (!empty($m['assist2_naam'])) $assists[] = h($m['assist2_naam']);
+    if ($assists) $info .= '<span class="sb-maal-assist">(' . implode(', ', $assists) . ')</span>';
     if ($m['lag'] === 'hjemme') {
+        $score_hjemme++;
         $maal_html .= '<div class="sb-maal-rad sb-maal-rad--hjemme">' . $info . '</div><div></div>';
     } else {
+        $score_borte++;
         $maal_html .= '<div></div><div class="sb-maal-rad sb-maal-rad--borte">' . $info . '</div>';
     }
 }
@@ -248,6 +268,21 @@ $api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
     .sb-utv-navn { opacity: 0.9; }
     .sb-utv-grunn { opacity: 0.6; font-style: italic; overflow: hidden; text-overflow: ellipsis; }
     .sb-utv-rad--ferdig { opacity: 0.4; }
+    .sb-maal-divider {
+        grid-column: 1 / -1;
+        text-align: center;
+        font-size: clamp(0.65rem, 1.4vw, 0.85rem);
+        opacity: 0.4;
+        letter-spacing: 0.06em;
+        border-top: 1px solid rgba(255,255,255,0.1);
+        padding-top: 0.2rem;
+        margin-top: 0.1rem;
+    }
+    .sb-maal-assist {
+        margin-left: 0.3em;
+        opacity: 0.55;
+        font-size: 0.88em;
+    }
     </style>
 </head>
 <body>
@@ -274,7 +309,7 @@ $api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
             <?php foreach ($utv_hjemme as $u):
                 $rem = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek_utv - (int)$u['tid_sek']));
                 $ferdig = $rem !== null && $rem <= 0;
-                $tidTxt = $ferdig ? 'Inn' : ($rem === null ? '∞' : intdiv($rem, 60) . ':' . str_pad((string)($rem % 60), 2, '0', STR_PAD_LEFT));
+                $tidTxt = $ferdig ? '' : ($rem === null ? '∞' : intdiv($rem, 60) . ':' . str_pad((string)($rem % 60), 2, '0', STR_PAD_LEFT));
             ?>
             <div class="sb-utv-rad<?= $ferdig ? ' sb-utv-rad--ferdig' : '' ?>">
                 <span class="sb-utv-tid"><?= h($tidTxt) ?></span>
@@ -287,7 +322,7 @@ $api_url = rtrim(APP_URL, '/') . '/api/ks-pub-global?t=' . urlencode($token);
             <?php foreach ($utv_borte as $u):
                 $rem = $u['varighet_type'] === 'match' ? null : max(0, (int)$u['varighet_min'] * 60 - max(0, $forloept_sek_utv - (int)$u['tid_sek']));
                 $ferdig = $rem !== null && $rem <= 0;
-                $tidTxt = $ferdig ? 'Inn' : ($rem === null ? '∞' : intdiv($rem, 60) . ':' . str_pad((string)($rem % 60), 2, '0', STR_PAD_LEFT));
+                $tidTxt = $ferdig ? '' : ($rem === null ? '∞' : intdiv($rem, 60) . ':' . str_pad((string)($rem % 60), 2, '0', STR_PAD_LEFT));
             ?>
             <div class="sb-utv-rad sb-utv-rad--borte<?= $ferdig ? ' sb-utv-rad--ferdig' : '' ?>">
                 <span class="sb-utv-tid"><?= h($tidTxt) ?></span>
@@ -331,14 +366,29 @@ function esc(s) {
 }
 function renderMaalListe(maal) {
     if (!maal || !maal.length) return '';
-    return maal.map(m => {
+    let html = '';
+    let gjeldendePeriode = 0;
+    let scoreHjemme = 0;
+    let scoreBorte = 0;
+    maal.forEach(m => {
+        const periode = m.periode;
+        if (periode > gjeldendePeriode && gjeldendePeriode > 0) {
+            html += '<div class="sb-maal-divider">P' + gjeldendePeriode + ': ' + scoreHjemme + '–' + scoreBorte + '</div>';
+        }
+        gjeldendePeriode = periode;
+        let txt = fmt(m.tid_sek);
+        if (m.scorer) txt += ' · ' + esc(m.scorer);
+        const assists = [];
+        if (m.assist1) assists.push(esc(m.assist1));
+        if (m.assist2) assists.push(esc(m.assist2));
+        if (assists.length) txt += '<span class="sb-maal-assist">(' + assists.join(', ') + ')</span>';
         const isHjemme = m.lag === 'hjemme';
         const klass = isHjemme ? 'sb-maal-rad--hjemme' : 'sb-maal-rad--borte';
-        let txt = 'P' + m.periode + ' ' + fmt(m.tid_sek);
-        if (m.scorer) txt += ' · ' + esc(m.scorer);
         const rad = '<div class="sb-maal-rad ' + klass + '">' + txt + '</div>';
-        return isHjemme ? rad + '<div></div>' : '<div></div>' + rad;
-    }).join('');
+        if (isHjemme) { scoreHjemme++; html += rad + '<div></div>'; }
+        else          { scoreBorte++;  html += '<div></div>' + rad; }
+    });
+    return html;
 }
 function visTid() {
     document.getElementById('sb-timer').textContent = fmt(forloeptSek);
@@ -403,7 +453,7 @@ function lagUtvRad(u, forloept, borte) {
     const rem = u.varighet_type === 'match' ? null
               : Math.max(0, u.varighet_min * 60 - Math.max(0, elapsed - u.tid_sek));
     const ferdig = rem !== null && rem <= 0;
-    const tidTxt = ferdig ? 'Inn' : (rem === null ? '∞' : Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0'));
+    const tidTxt = ferdig ? '' : (rem === null ? '∞' : Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0'));
     const div = document.createElement('div');
     div.className = 'sb-utv-rad' + (borte ? ' sb-utv-rad--borte' : '') + (ferdig ? ' sb-utv-rad--ferdig' : '');
     const tid = document.createElement('span'); tid.className = 'sb-utv-tid'; tid.textContent = tidTxt;

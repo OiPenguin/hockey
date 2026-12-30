@@ -60,8 +60,8 @@ $_lang          = aktiv_spraak();
         </a>
 
         <nav class="toppmeny__nav" aria-label="<?= h(t('hoved_navigasjon')) ?>">
-            <?php foreach (last_moduler() as $id => $modul): ?>
-                <?php if (!modul_aktiv($id)) continue; ?>
+            <?php foreach (last_moduler() as $_modul_id => $modul): ?>
+                <?php if (!modul_aktiv($_modul_id)) continue; ?>
                 <?php if (!isset($modul['nav']) || ($modul['nav']['toppmeny'] ?? true) === false) continue; ?>
                 <?php if (isset($modul['krev_rolle']) && !har_rolle($modul['krev_rolle'])) continue; ?>
                 <a href="<?= url(h($modul['nav']['url'])) ?>"
@@ -100,8 +100,8 @@ $_lang          = aktiv_spraak();
         <div class="skuff__bruker"><?= h(innlogget_bruker()['navn'] ?? '') ?></div>
     <?php endif; ?>
     <a href="<?= url() ?>" class="skuff__lenke<?= aktiv_rute() === '' ? ' aktiv' : '' ?>"><?= h(t('hjem')) ?></a>
-    <?php foreach (last_moduler() as $id => $modul): ?>
-        <?php if (!modul_aktiv($id)) continue; ?>
+    <?php foreach (last_moduler() as $_modul_id => $modul): ?>
+        <?php if (!modul_aktiv($_modul_id)) continue; ?>
         <?php if (!isset($modul['nav']) || ($modul['nav']['toppmeny'] ?? true) === false) continue; ?>
         <?php if (isset($modul['krev_rolle']) && !har_rolle($modul['krev_rolle'])) continue; ?>
         <a href="<?= url(h($modul['nav']['url'])) ?>" class="skuff__lenke"><?= h($modul['nav']['tittel']) ?></a>

@@ -238,6 +238,16 @@ foreach ($alle_utvisninger as $u) {
 }
 usort($kamphendelser, fn($a, $b) => $a['periode'] <=> $b['periode'] ?: $a['tid_sek'] <=> $b['tid_sek'] ?: ($a['type'] === 'maal' ? -1 : 1));
 
+// Beregn initial tilstandsstreng for synkroniseringspolling
+$_poll_max_m = 0; $_poll_max_u = 0;
+try {
+    $s = $pdo->prepare('SELECT COALESCE(MAX(id),0) FROM kampsekretariat_maal WHERE kamp_id = ?');
+    $s->execute([$kamp_id]); $_poll_max_m = (int)$s->fetchColumn();
+    $s = $pdo->prepare('SELECT COALESCE(MAX(id),0) FROM kampsekretariat_utvisninger WHERE kamp_id = ?');
+    $s->execute([$kamp_id]); $_poll_max_u = (int)$s->fetchColumn();
+} catch (\Exception $e) {}
+$_siste_id_str = "{$_poll_max_m},{$_poll_max_u},{$periode_nr}," . ($er_avsluttet ? '1' : '0');
+
 $sidetittel = t('ks_tittel') . ' — ' . ($er_intern ? "$hjemme_navn vs $borte_navn" : $kamp['motstander']);
 require __DIR__ . '/../../../includes/header.php';
 ?>
@@ -542,6 +552,9 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
 }
 </style>
 
+<div id="ks-sync-banner" role="status" aria-live="polite"
+     style="display:none;position:fixed;top:0;left:0;right:0;z-index:999;color:#fff;text-align:center;padding:0.45rem 1rem;font-size:0.85rem;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,0.2)"></div>
+
 <div class="side-innhold">
     <div class="ks-live">
 
@@ -600,6 +613,13 @@ dialog.ks-modal h2 { margin: 0 0 1rem; font-size: 1.1rem; }
                 </button>
                 <?php endif; ?>
             </div>
+            <?php if (!$er_avsluttet && har_rolle(2)): ?>
+            <div style="margin-top:0.2rem;text-align:center">
+                <span id="ks-sync-ind" title="Live-synkronisering aktiv"
+                      style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2ecc71;vertical-align:middle;margin-right:4px;transition:opacity 0.4s"></span>
+                <span style="font-size:0.65rem;opacity:0.55;color:#fff">synk</span>
+            </div>
+            <?php endif; ?>
             <div class="ks-scoreboard__meta" id="ks-meta">
                 <?php if ($periode_nr > 0): ?>
                     <?= t('ks_periode') ?> <?= $periode_nr ?> / <?= (int)$kamp['periode_ant'] ?>
@@ -1734,5 +1754,62 @@ async function fjernFraTropp(spillerId) {
     if (json.ok) location.reload();
     else alert(json.feil || 'Feil ved fjerning fra kampstropp.');
 }
+
+// ─── Synkronisering for to operatører ───────────────────────
+const SISTE_ID_INIT = <?= json_encode($_siste_id_str) ?>;
+let syncId    = SISTE_ID_INIT;
+let syncDirty = false;
+
+function visSyncBanner(tekst, farge) {
+    const b = document.getElementById('ks-sync-banner');
+    if (!b) return;
+    b.textContent = tekst;
+    b.style.background = farge || 'var(--farge-primaer, #1a5276)';
+    b.style.display = 'block';
+}
+
+function anyModalOpen() {
+    return [...document.querySelectorAll('dialog.ks-modal')].some(d => d.open);
+}
+
+function handterSyncEndring() {
+    if (anyModalOpen()) {
+        syncDirty = true;
+        visSyncBanner('⟳ Ny aktivitet fra annen enhet – oppdateres når dialogen lukkes', '#b7791f');
+    } else {
+        visSyncBanner('⟳ Oppdaterer…');
+        setTimeout(() => location.reload(), 900);
+    }
+}
+
+async function pollStatus() {
+    try {
+        const r = await ksPost({ handling: 'status' });
+        if (!r.ok) return;
+        const ind = document.getElementById('ks-sync-ind');
+        if (ind) ind.style.opacity = '1';
+        if (r.siste_id !== syncId) {
+            syncId = r.siste_id;
+            handterSyncEndring();
+        }
+    } catch (e) {
+        const ind = document.getElementById('ks-sync-ind');
+        if (ind) ind.style.opacity = '0.25';
+    }
+}
+
+document.querySelectorAll('dialog.ks-modal').forEach(d => {
+    d.addEventListener('close', () => {
+        if (syncDirty && !anyModalOpen()) {
+            syncDirty = false;
+            visSyncBanner('⟳ Oppdaterer…');
+            setTimeout(() => location.reload(), 900);
+        }
+    });
+});
+
+<?php if (!$er_avsluttet): ?>
+setInterval(pollStatus, 5000);
+<?php endif; ?>
 </script>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

@@ -524,6 +524,19 @@ $migreringer = [
             try { $pdo->exec("ALTER TABLE treninger ADD COLUMN avlyst INTEGER NOT NULL DEFAULT 0"); } catch (\Exception $e) {}
         }
     ],
+    '1.9.53' => [
+        'Kampsekretariat: opprettet-kolonne for duplikatdeteksjon ved to operatører',
+        function(HockeyDb $pdo): void {
+            $cols = array_column($pdo->query("PRAGMA table_info(kampsekretariat_maal)")->fetchAll(), 'name');
+            if (!in_array('opprettet', $cols)) {
+                $pdo->exec("ALTER TABLE kampsekretariat_maal ADD COLUMN opprettet DATETIME DEFAULT (datetime('now','localtime'))");
+            }
+            $cols2 = array_column($pdo->query("PRAGMA table_info(kampsekretariat_utvisninger)")->fetchAll(), 'name');
+            if (!in_array('opprettet', $cols2)) {
+                $pdo->exec("ALTER TABLE kampsekretariat_utvisninger ADD COLUMN opprettet DATETIME DEFAULT (datetime('now','localtime'))");
+            }
+        }
+    ],
     '1.9.51' => [
         'Spillere: skjul_statistikk-flagg på lag_spillere',
         function(HockeyDb $pdo): void {

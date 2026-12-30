@@ -8,6 +8,7 @@ $seksjoner = [
     'spillere'     => 'Spillere',
     'treninger'    => 'Treninger og rekker',
     'kamper'       => 'Kamper',
+    'to_operatorer'=> 'To operatører i kamp',
     'spond'        => 'Spond-integrasjon',
     'innstilling'  => 'Innstillinger',
     'oversettelse' => 'Oversettelse',
@@ -290,6 +291,86 @@ require __DIR__ . '/../../includes/header.php';
                         </div>
                         <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder" style="margin-top:0.75rem">Åpne Kampsekretariat</a>
                     </div>
+
+                <?php elseif ($seksjon === 'to_operatorer'): ?>
+
+                    <div class="kort">
+                        <div class="kort__tittel">Hva fungerer med to operatører?</div>
+                        <p style="font-size:0.9rem;margin-bottom:0.75rem">Kampsekretariatet støtter to operatører som jobber på samme kamp fra hvert sitt nettbrett eller mobil. Systemet synkroniserer automatisk hvert 5. sekund og sperrer duplikater innen 4 sekunder.</p>
+                        <div style="display:flex;flex-direction:column;gap:0.5rem">
+                            <?php foreach ([
+                                ['✅ Mål og utvisninger registreres uavhengig', 'Begge kan registrere hendelser samtidig uten at de krasjer i databasen.'],
+                                ['✅ Automatisk oppdatering', 'Siden oppdaterer seg selv når den andre operatøren registrerer noe. En blå "Oppdaterer"-melding øverst varsler om dette.'],
+                                ['✅ Duplikatbeskyttelse', 'Hvis begge trykker nøyaktig på samme hendelse (samme lag og scorer) innen 4 sekunder, avvises det andre forsøket.'],
+                                ['✅ Periodestyring er trygg', 'Periode-start og -slutt er idempotente: trykker begge samtidig, lykkes bare én.'],
+                                ['⚠️ Ikke trykk "Angre mål" fra begge samtidig', 'Angre-funksjonene retter på de seneste hendelsene og kan gi uventet resultat om begge bruker dem.'],
+                                ['⚠️ Avslutning av kamp', 'Kun én bør avslutte kampen. Del oppgavene slik at dette er tydelig avklart på forhånd.'],
+                            ] as $r): ?>
+                            <div style="display:flex;gap:0.6rem;padding:0.6rem;background:var(--gra-50);border-radius:6px">
+                                <div style="flex:1">
+                                    <strong style="display:block;margin-bottom:0.2rem"><?= h($r[0]) ?></strong>
+                                    <span style="font-size:0.875rem;color:var(--gra-600)"><?= h($r[1]) ?></span>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Anbefalt oppgavedeling</div>
+                        <p style="font-size:0.9rem;margin-bottom:0.75rem">Velg én av disse modellene og avtal den på forhånd:</p>
+                        <div style="display:flex;flex-direction:column;gap:1rem">
+                            <div style="padding:0.75rem;background:var(--gra-50);border-radius:6px;border-left:3px solid var(--farge-primaer)">
+                                <strong style="display:block;margin-bottom:0.3rem">Modell 1 – Lag A / Lag B</strong>
+                                <span style="font-size:0.875rem;color:var(--gra-600)">Operatør 1 registrerer alt for Lag A (venstre side): mål, assist, utvisninger.<br>Operatør 2 gjør det samme for Lag B (høyre side).<br>Én av dere styrer kampklokken og avslutter kamp/perioder.</span>
+                            </div>
+                            <div style="padding:0.75rem;background:var(--gra-50);border-radius:6px;border-left:3px solid var(--farge-aksent)">
+                                <strong style="display:block;margin-bottom:0.3rem">Modell 2 – Mål / Utvisninger</strong>
+                                <span style="font-size:0.875rem;color:var(--gra-600)">Operatør 1 registrerer alle mål og assists for begge lag.<br>Operatør 2 registrerer alle utvisninger for begge lag + styrer kampklokken.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Praktisk oppsett – gjør dette før kampen</div>
+                        <div style="display:flex;flex-direction:column;gap:0.75rem;margin-top:0.75rem">
+                            <?php foreach ([
+                                ['1', 'Åpne kampsekretariatet', 'Den ene operatøren åpner kampen i Kampsekretariat og kopierer lenken fra adressefeltet (inkl. kamp_id=...).'],
+                                ['2', 'Del lenken', 'Send lenken til den andre operatøren — f.eks. via Spond-chat eller SMS. Begge logger inn med sin admin-bruker.'],
+                                ['3', 'Avtal oppgavedeling', 'Bestem hvem som håndterer hva og hvem som avslutter kampen. Skriv det gjerne i Spond-chatten så det er synlig under kampen.'],
+                                ['4', 'Skru på "Behold skjermen på"', 'Bruk vippebryteren i Del kamp-blokken for å hindre at skjermen slukker under kamp.'],
+                            ] as $i => $st): ?>
+                            <div style="display:flex;gap:0.75rem;padding:0.75rem;background:var(--gra-50);border-radius:6px">
+                                <div style="width:28px;height:28px;border-radius:50%;background:var(--farge-aksent);color:#fff;font-size:0.85rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:0.1rem"><?= h($st[0]) ?></div>
+                                <div style="flex:1">
+                                    <strong style="display:block;margin-bottom:0.2rem"><?= h($st[1]) ?></strong>
+                                    <span style="font-size:0.875rem;color:var(--gra-600)"><?= h($st[2]) ?></span>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div class="kort" style="margin-top:1rem">
+                        <div class="kort__tittel">Feilsituasjoner og korreksjoner</div>
+                        <div style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.5rem">
+                            <?php foreach ([
+                                ['"Mulig duplikat" vises', 'Systemet blokkerte fordi samme hendelse ble sendt to ganger innen 4 sekunder. Sjekk listen — hendelsen er trolig allerede registrert. Prøv igjen om 5 sekunder om det faktisk var en ny hendelse.'],
+                                ['Feil mål ble registrert', 'Bruk ✎-knappen i Kamphendelser-lista for å redigere scorer/assist. Bruk ✕ for å slette.'],
+                                ['Siden oppdaterer seg midt i utfylling', 'En blå melding øverst varsler om ny aktivitet. Pågående modal venter til du lukker den — data du allerede har fylt inn, sendes som normalt.'],
+                                ['Doubletregistrering kom gjennom', 'Bruk ✕ på det overflødige målet eller utvisningen i Kamphendelser-lista.'],
+                            ] as $r): ?>
+                            <div style="display:flex;gap:0.6rem;padding:0.6rem;background:var(--gra-50);border-radius:6px">
+                                <div style="flex:1">
+                                    <strong style="display:block;margin-bottom:0.2rem"><?= h($r[0]) ?></strong>
+                                    <span style="font-size:0.875rem;color:var(--gra-600)"><?= h($r[1]) ?></span>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <a href="<?= url('kampsekretariat') ?>" class="knapp knapp--sekunder" style="margin-top:1rem">Åpne Kampsekretariat</a>
 
                 <?php elseif ($seksjon === 'innstilling'): ?>
 

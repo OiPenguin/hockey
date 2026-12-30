@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.53 (31.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Kampsekretariat: optimalisert for to samtidige operatører — automatisk synkronisering hvert 5. sekund</li>
+            <li>Kampsekretariat: duplikatbeskyttelse hindrer dobbeltregistrering av mål og utvisninger innen 4 sekunder</li>
+            <li>Kampsekretariat: synkroniseringsindikator og varselsbanner ved endringer fra annen operatør</li>
+            <li>Hjelpeseksjon: ny seksjon «To operatører i kamp» med veiledning for oppdelt arbeidsfordeling</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.52 (30.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Statistikk: rettet variabelkollisjonstfeil i fanemenyen som potensielt påvirket 🔒-visning</li>

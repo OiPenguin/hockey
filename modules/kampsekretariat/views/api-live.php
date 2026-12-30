@@ -68,6 +68,21 @@ $periode_nr    = (int)($aktiv_periode['periode'] ?? 0);
 $periode_aktiv = $aktiv_periode && $aktiv_periode['startet'] && !$aktiv_periode['avsluttet'];
 
 switch ($handling) {
+    case 'status':
+        $sm = $pdo->prepare('SELECT COALESCE(MAX(id),0) FROM kampsekretariat_maal WHERE kamp_id = ?');
+        $sm->execute([$kamp_id]);
+        $max_m = (int)$sm->fetchColumn();
+        $max_u = 0;
+        try {
+            $su = $pdo->prepare('SELECT COALESCE(MAX(id),0) FROM kampsekretariat_utvisninger WHERE kamp_id = ?');
+            $su->execute([$kamp_id]);
+            $max_u = (int)$su->fetchColumn();
+        } catch (\Exception $e) {}
+        ks_ok([
+            'siste_id'  => "{$max_m},{$max_u},{$periode_nr}," . ($kamp['status'] === 'avsluttet' ? '1' : '0'),
+            'avsluttet' => $kamp['status'] === 'avsluttet',
+        ]);
+
     case 'periode_start':
         if ($kamp['status'] === 'avsluttet') ks_feil('Kampen er avsluttet.');
         if ($periode_aktiv) ks_feil('Periode allerede aktiv.');
@@ -228,6 +243,16 @@ switch ($handling) {
         $scorer_id  = (int)($_POST['scorer_id']  ?? 0) ?: null;
         $assist1_id = (int)($_POST['assist1_id'] ?? 0) ?: null;
         $assist2_id = (int)($_POST['assist2_id'] ?? 0) ?: null;
+        // Duplikatsjekk: avvis hvis samme lag+scorer ble registrert siste 4 sekunder
+        try {
+            $dup = $pdo->prepare(
+                "SELECT COUNT(*) FROM kampsekretariat_maal
+                 WHERE kamp_id = ? AND lag = ? AND scorer_id IS ?
+                 AND opprettet > datetime('now','localtime','-4 seconds')"
+            );
+            $dup->execute([$kamp_id, $lag, $scorer_id]);
+            if ((int)$dup->fetchColumn() > 0) ks_feil('duplikat');
+        } catch (\Exception $e) {}
         $pdo->prepare(
             'INSERT INTO kampsekretariat_maal (kamp_id, lag, periode, tid_sek, scorer_id, assist1_id, assist2_id)
              VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -281,6 +306,16 @@ switch ($handling) {
             'tilpasss'  => max(1, (int)($_POST['varighet_min'] ?? 2)),
             default     => 2,
         };
+        // Duplikatsjekk: avvis hvis samme lag+spiller ble utvist siste 4 sekunder
+        try {
+            $dup = $pdo->prepare(
+                "SELECT COUNT(*) FROM kampsekretariat_utvisninger
+                 WHERE kamp_id = ? AND lag = ? AND spiller_id IS ?
+                 AND opprettet > datetime('now','localtime','-4 seconds')"
+            );
+            $dup->execute([$kamp_id, $utv_lag, $utv_spl_id]);
+            if ((int)$dup->fetchColumn() > 0) ks_feil('duplikat');
+        } catch (\Exception $e) {}
         $pdo->prepare(
             'INSERT INTO kampsekretariat_utvisninger (kamp_id, spiller_id, lag, periode, tid_sek, varighet_type, varighet_min, grunn)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)'

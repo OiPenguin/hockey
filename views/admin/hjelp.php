@@ -358,7 +358,7 @@ require __DIR__ . '/../../includes/header.php';
                                 ['"Mulig duplikat" vises', 'Systemet blokkerte fordi samme hendelse ble sendt to ganger innen 4 sekunder. Sjekk listen — hendelsen er trolig allerede registrert. Prøv igjen om 5 sekunder om det faktisk var en ny hendelse.'],
                                 ['Feil mål ble registrert', 'Bruk ✎-knappen i Kamphendelser-lista for å redigere scorer/assist. Bruk ✕ for å slette.'],
                                 ['Siden oppdaterer seg midt i utfylling', 'En blå melding øverst varsler om ny aktivitet. Pågående modal venter til du lukker den — data du allerede har fylt inn, sendes som normalt.'],
-                                ['Doubletregistrering kom gjennom', 'Bruk ✕ på det overflødige målet eller utvisningen i Kamphendelser-lista.'],
+                                ['Dobbeltregistrering kom gjennom', 'Bruk ✕ på det overflødige målet eller utvisningen i Kamphendelser-lista.'],
                             ] as $r): ?>
                             <div style="display:flex;gap:0.6rem;padding:0.6rem;background:var(--gra-50);border-radius:6px">
                                 <div style="flex:1">

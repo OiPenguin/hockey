@@ -67,9 +67,8 @@ $alle_spillere = $sp_stmt->fetchAll();
 $alle_brukere  = $pdo->query('SELECT id, navn, epost FROM brukere WHERE aktiv = 1 ORDER BY navn')->fetchAll();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'toggle_statistikk') {
-    error_log('DBG toggle POST=' . json_encode($_POST) . ' GET=' . json_encode($_GET));
     csrf_verifiser();
-    $toggle_id = (int)($_POST['spiller_id'] ?? 0);
+    $toggle_id = (int)($_POST['spiller_id'] ?? $_GET['id'] ?? 0);
     if ($toggle_id > 0) {
         $pdo->prepare(
             'UPDATE lag_spillere SET skjul_statistikk = CASE WHEN skjul_statistikk = 1 THEN 0 ELSE 1 END WHERE spiller_id = ? AND lag_id = ?'
@@ -274,7 +273,7 @@ require __DIR__ . '/../../includes/header.php';
                             <span style="font-size:0.85rem;color:var(--gra-500);display:block;margin-top:0.15rem">Spillerens data vises normalt i statistikksidene.</span>
                         <?php endif; ?>
                     </div>
-                    <form method="POST" style="flex-shrink:0">
+                    <form method="POST" action="<?= url('admin/spillere/rediger') ?>?id=<?= $id ?>" style="flex-shrink:0">
                         <?= csrf_felt() ?>
                         <input type="hidden" name="handling" value="toggle_statistikk">
                         <input type="hidden" name="spiller_id" value="<?= $id ?>">

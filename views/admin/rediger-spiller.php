@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+error_log('DBG top METHOD=' . $_SERVER['REQUEST_METHOD'] . ' GET=' . json_encode($_GET) . ' POST_handling=' . ($_POST['handling'] ?? 'INGEN') . ' POST_spiller_id=' . ($_POST['spiller_id'] ?? 'INGEN'));
 krev_rolle(2);
 
 $pdo = db();

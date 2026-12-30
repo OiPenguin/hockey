@@ -29,7 +29,7 @@ $skjulte_ids = [];
 try {
     $skj = $pdo->prepare('SELECT spiller_id FROM lag_spillere WHERE lag_id = ? AND skjul_statistikk = 1');
     $skj->execute([$lag_id]);
-    $skjulte_ids = array_map('intval', $skj->fetchAll(PDO::FETCH_COLUMN));
+    $skjulte_ids = array_map(fn($r) => (int)$r['spiller_id'], $skj->fetchAll());
 } catch (\Exception $e) {}
 
 $maal_stmt = $pdo->prepare(

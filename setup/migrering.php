@@ -527,7 +527,7 @@ $migreringer = [
     '1.9.51' => [
         'Spillere: skjul_statistikk-flagg på lag_spillere',
         function(HockeyDb $pdo): void {
-            $cols = $pdo->query("PRAGMA table_info(lag_spillere)")->fetchAll(PDO::FETCH_COLUMN, 1);
+            $cols = array_column($pdo->query("PRAGMA table_info(lag_spillere)")->fetchAll(), 'name');
             if (!in_array('skjul_statistikk', $cols)) {
                 $pdo->exec("ALTER TABLE lag_spillere ADD COLUMN skjul_statistikk INTEGER NOT NULL DEFAULT 0");
             }
@@ -536,7 +536,7 @@ $migreringer = [
     '1.9.47' => [
         'Kampsekretariat: opphevet-kolonne på utvisninger',
         function(HockeyDb $pdo): void {
-            $cols = $pdo->query("PRAGMA table_info(kampsekretariat_utvisninger)")->fetchAll(PDO::FETCH_COLUMN, 1);
+            $cols = array_column($pdo->query("PRAGMA table_info(kampsekretariat_utvisninger)")->fetchAll(), 'name');
             if (!in_array('opphevet', $cols)) {
                 $pdo->exec("ALTER TABLE kampsekretariat_utvisninger ADD COLUMN opphevet INTEGER NOT NULL DEFAULT 0");
             }

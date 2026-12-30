@@ -604,10 +604,10 @@ function svg_bars(array $data, string $key_label, string $key_val, int $h = 160,
     $faner = ['oppmoete' => t('fane_oppmoete'), 'trening' => t('trening'), 'kamp' => t('kamp_type')];
     if ($er_admin)      $faner['besok'] = t('fane_besok');
     if ($er_superadmin) $faner['bruk']  = t('fane_bruk');
-    foreach ($faner as $id => $navn):
+    foreach ($faner as $_fane_id => $navn):
     ?>
-    <button class="fane-knapp<?= $aktiv_fane === $id ? ' fane-knapp--aktiv' : '' ?>"
-            data-fane="<?= $id ?>"><?= h($navn) ?></button>
+    <button class="fane-knapp<?= $aktiv_fane === $_fane_id ? ' fane-knapp--aktiv' : '' ?>"
+            data-fane="<?= $_fane_id ?>"><?= h($navn) ?></button>
     <?php endforeach; ?>
 </div>
 

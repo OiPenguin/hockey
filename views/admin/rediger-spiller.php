@@ -67,6 +67,7 @@ $alle_spillere = $sp_stmt->fetchAll();
 $alle_brukere  = $pdo->query('SELECT id, navn, epost FROM brukere WHERE aktiv = 1 ORDER BY navn')->fetchAll();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'toggle_statistikk') {
+    error_log('DBG toggle POST=' . json_encode($_POST) . ' GET=' . json_encode($_GET));
     csrf_verifiser();
     $toggle_id = (int)($_POST['spiller_id'] ?? 0);
     if ($toggle_id > 0) {

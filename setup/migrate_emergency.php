@@ -587,6 +587,34 @@ if ($db_versjon < 1945) {
     echo "Migrering 1.9.45 ferdig.\n";
 }
 
+// --- Migrering 1.9.53 (versjon 1953) ---
+if ($db_versjon < 1953) {
+    $cols_rs = $db->query("PRAGMA table_info(kampsekretariat_maal)");
+    $col_names = [];
+    while ($c = $cols_rs->fetchArray(SQLITE3_ASSOC)) { $col_names[] = $c['name']; }
+    if (!in_array('opprettet', $col_names)) {
+        $db->exec("ALTER TABLE kampsekretariat_maal ADD COLUMN opprettet DATETIME DEFAULT (datetime('now','localtime'))");
+        echo "Lagt til: kampsekretariat_maal.opprettet\n";
+    } else {
+        echo "kampsekretariat_maal.opprettet finnes allerede\n";
+    }
+    $cols_rs2 = $db->query("PRAGMA table_info(kampsekretariat_utvisninger)");
+    $col_names2 = [];
+    while ($c = $cols_rs2->fetchArray(SQLITE3_ASSOC)) { $col_names2[] = $c['name']; }
+    if (!in_array('opprettet', $col_names2)) {
+        $db->exec("ALTER TABLE kampsekretariat_utvisninger ADD COLUMN opprettet DATETIME DEFAULT (datetime('now','localtime'))");
+        echo "Lagt til: kampsekretariat_utvisninger.opprettet\n";
+    } else {
+        echo "kampsekretariat_utvisninger.opprettet finnes allerede\n";
+    }
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '1953')");
+    }
+    $db_versjon = 1953;
+    echo "Migrering 1.9.53 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

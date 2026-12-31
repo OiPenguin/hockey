@@ -5,14 +5,24 @@ krev_rolle(2);
 $pdo    = db();
 $lag_id = aktiv_lag_id();
 
-// POST: deaktiver spiller i dette laget
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'deaktiver') {
+// POST: slett spiller permanent
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'slett') {
     csrf_verifiser();
-    $deakt_id = (int)($_POST['spiller_id'] ?? 0);
-    if ($deakt_id) {
-        $pdo->prepare('UPDATE lag_spillere SET aktiv = 0 WHERE spiller_id = ? AND lag_id = ?')
-            ->execute([$deakt_id, $lag_id]);
-        flash_sett('ok', 'Spiller deaktivert i dette laget.');
+    $slett_id = (int)($_POST['spiller_id'] ?? 0);
+    if ($slett_id) {
+        $bs = $pdo->prepare('SELECT bilde FROM spillere WHERE id = ?');
+        $bs->execute([$slett_id]);
+        $bilde_fil = $bs->fetchColumn();
+
+        // ON DELETE CASCADE fjerner lag_spillere og deltakelse
+        $pdo->prepare('DELETE FROM spillere WHERE id = ?')->execute([$slett_id]);
+
+        if ($bilde_fil) {
+            $sti = __DIR__ . '/../../public/uploads/bilder/' . basename($bilde_fil);
+            if (file_exists($sti)) unlink($sti);
+        }
+
+        flash_sett('ok', 'Spiller slettet permanent.');
     }
     redirect('admin/spillere/duplikater');
 }
@@ -20,7 +30,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling'] ?? '') === 'dea
 // Hent alle spillere i dette laget (inkl. inaktive for å finne alle duplikater)
 $stmt = $pdo->prepare(
     'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.bilde,
-            ls.draktnummer, ls.spillerstatus, ls.posisjon1, ls.aktiv AS lag_aktiv
+            ls.draktnummer, ls.spillerstatus, ls.posisjon1, ls.aktiv AS lag_aktiv,
+            ls.nivaa, ls.bruker_id,
+            (SELECT COUNT(*) FROM deltakelse d WHERE d.spiller_id = s.id) AS antall_treninger
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
      WHERE s.aktiv = 1
@@ -77,13 +89,13 @@ require __DIR__ . '/../../includes/header.php';
             <?php else: ?>
             <div class="melding melding--advarsel" style="margin-bottom:1.5rem">
                 <?= count($duplikater) ?> mulig<?= count($duplikater) !== 1 ? 'e duplikater' : ' duplikat' ?> funnet.
-                Undersøk hvert par og deaktiver den som er feil.
-                Deaktivert spiller fjernes ikke fra historikk.
+                Undersøk hvert par og slett den som er feil.
+                Sletting er permanent og fjerner deltakelseshistorikk.
             </div>
 
             <?php foreach ($duplikater as $gruppe): ?>
             <div class="kort" style="margin-bottom:1rem">
-                <div style="font-size:0.8rem;font-weight:600;color:var(--gra-500);text-transform:none;margin-bottom:0.75rem">
+                <div style="font-size:0.8rem;font-weight:600;color:var(--gra-500);margin-bottom:0.75rem">
                     Mulig duplikat
                 </div>
                 <div style="display:flex;flex-direction:column;gap:0.75rem">
@@ -95,12 +107,20 @@ require __DIR__ . '/../../includes/header.php';
                                 <div style="font-weight:600">
                                     <?= h($s['etternavn'] . ', ' . $s['fornavn']) ?>
                                     <?php if ($s['draktnummer']): ?>
-                                        <span style="color:var(--gra-500);font-weight:400"> #<?= (int)$s['draktnummer'] ?></span>
+                                        <span style="color:var(--farge-primaer,#1a5276);font-weight:700"> #<?= (int)$s['draktnummer'] ?></span>
                                     <?php endif; ?>
                                     <?php if (!$s['lag_aktiv']): ?>
                                         <span class="merke merke--gra" style="font-size:0.7rem;vertical-align:middle">Inaktiv</span>
                                     <?php endif; ?>
+                                    <?php if ($s['bruker_id']): ?>
+                                        <span class="merke merke--ok" style="font-size:0.7rem;vertical-align:middle" title="Koblet til brukerkonto">Bruker</span>
+                                    <?php endif; ?>
                                 </div>
+                                <?php if ($s['visningsnavn']): ?>
+                                <div style="font-size:0.8rem;color:var(--gra-500)">
+                                    Visningsnavn: <?= h($s['visningsnavn']) ?>
+                                </div>
+                                <?php endif; ?>
                                 <div style="font-size:0.8rem;color:var(--gra-500)">
                                     ID <?= $s['id'] ?>
                                     &nbsp;·&nbsp; <?= h($pos_labels[$s['posisjon1'] ?? ''] ?? '–') ?>
@@ -111,23 +131,23 @@ require __DIR__ . '/../../includes/header.php';
                                         'lagledelse'=> 'Lagledelse',
                                         default     => '–',
                                     }) ?>
+                                    &nbsp;·&nbsp; Nivå <?= (int)($s['nivaa'] ?? 0) ?>
+                                    &nbsp;·&nbsp; <?= (int)$s['antall_treninger'] ?> trening<?= $s['antall_treninger'] !== 1 ? 'er' : '' ?>
                                 </div>
                             </div>
                         </div>
                         <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
                             <a href="<?= url('admin/spillere/rediger') ?>?id=<?= $s['id'] ?>"
                                class="knapp knapp--sekunder knapp--liten">Rediger</a>
-                            <?php if ($s['lag_aktiv']): ?>
                             <form method="POST" style="display:contents">
                                 <?= csrf_felt() ?>
-                                <input type="hidden" name="handling" value="deaktiver">
+                                <input type="hidden" name="handling" value="slett">
                                 <input type="hidden" name="spiller_id" value="<?= $s['id'] ?>">
                                 <button type="submit" class="knapp knapp--fare knapp--liten"
-                                        data-slett-bekreft="Deaktivere <?= h($s['fornavn'] . ' ' . $s['etternavn']) ?> i dette laget?">
-                                    Deaktiver
+                                        data-slett-bekreft="Slette <?= h($s['fornavn'] . ' ' . $s['etternavn']) ?> (ID <?= $s['id'] ?>) permanent? Deltakelseshistorikk slettes også.">
+                                    Slett
                                 </button>
                             </form>
-                            <?php endif; ?>
                         </div>
                     </div>
                     <?php endforeach; ?>

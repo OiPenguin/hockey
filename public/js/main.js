@@ -340,7 +340,7 @@ function initBildeLightbox() {
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (document.querySelector('.rekke-wrapper')) {
+    if (document.querySelector('.rekke-wrapper, .ventesone__liste')) {
         DragDrop.init();
         document.querySelectorAll('.posisjon-slot, .ventesone__liste').forEach(oppdaterSlotKlasse);
     }

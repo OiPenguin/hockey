@@ -577,4 +577,11 @@ return [
     'mp_ekstern_kamp_rad'        => 'Ekstern kamp',
     'mp_total_rad'               => 'Totalt',
     'mp_ingen_spillerprofil_stat'=> 'Koble kontoen til en spillerprofil for å se statistikk.',
+
+    // Profilbilde
+    'profilbilde'               => 'Profilbilde',
+    'last_opp_bilde'            => 'Last opp bilde',
+    'bytt_bilde'                => 'Bytt bilde',
+    'slett_bilde'               => 'Slett bilde',
+    'bilde_tips'                => 'JPEG, PNG eller WebP · maks 15 MB · beskjæres automatisk til 300×300',
 ];

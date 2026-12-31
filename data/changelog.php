@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.54 (31.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Profilbilde for spillere: last opp, bytt og slett bilde fra spillerprofilen</li>
+            <li>Avatarer vises i spillerlisten, på rekkeoppsett og vis-rekker (med lightbox ved klikk)</li>
+            <li>Kampsekretariat: slett kamp krever nå å skrive SLETT i bekreftelsesboks (demo-kamper beholder enkel bekreftelse)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.53 (31.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Kampsekretariat: optimalisert for to samtidige operatører — automatisk synkronisering hvert 5. sekund</li>

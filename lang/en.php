@@ -577,4 +577,11 @@ return [
     'mp_ekstern_kamp_rad'        => 'External game',
     'mp_total_rad'               => 'Total',
     'mp_ingen_spillerprofil_stat'=> 'Link your account to a player profile to see statistics.',
+
+    // Profile picture
+    'profilbilde'               => 'Profile picture',
+    'last_opp_bilde'            => 'Upload picture',
+    'bytt_bilde'                => 'Change picture',
+    'slett_bilde'               => 'Delete picture',
+    'bilde_tips'                => 'JPEG, PNG or WebP · max 15 MB · auto-cropped to 300×300',
 ];

@@ -176,7 +176,7 @@ $spond_ukjente = $_SESSION['spond_ukjente_' . $trening_id] ?? [];
 
 // Hent deltakere for denne treningsøkten (med per-lag data)
 $deltakere = $pdo->prepare(
-    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn,
+    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.bilde,
             ls.nivaa, ls.posisjon1, ls.posisjon2, ls.posisjon3,
             ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
      FROM spillere s
@@ -187,6 +187,7 @@ $deltakere = $pdo->prepare(
 );
 $deltakere->execute([$lag_id, $trening_id]);
 $deltakere = $deltakere->fetchAll();
+$bilder    = array_column($deltakere, 'bilde', 'id');
 
 // Hent alle aktive spillere for dette laget (for å legge til manuelt)
 $sp_stmt = $pdo->prepare(
@@ -712,6 +713,7 @@ require __DIR__ . '/../../../includes/header.php';
                                 <div class="spiller-brikke" draggable="true"
                                      data-spiller-id="<?= $spiller['id'] ?>"
                                      title="<?= h($spiller['fornavn'] . ' ' . $spiller['etternavn']) ?>">
+                                    <?= spiller_avatar_html($bilder[$spiller['id']] ?? null, $visningsnavn[$spiller['id']] ?? $spiller['fornavn'], 22) ?>
                                     <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
                                 </div>
                             <?php else: ?>
@@ -736,6 +738,7 @@ require __DIR__ . '/../../../includes/header.php';
                                 <div class="spiller-brikke" draggable="true"
                                      data-spiller-id="<?= $spiller['id'] ?>"
                                      title="<?= h($spiller['fornavn'] . ' ' . $spiller['etternavn']) ?>">
+                                    <?= spiller_avatar_html($bilder[$spiller['id']] ?? null, $visningsnavn[$spiller['id']] ?? $spiller['fornavn'], 22) ?>
                                     <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
                                 </div>
                             <?php else: ?>

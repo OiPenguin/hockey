@@ -52,7 +52,7 @@ if ($filter_aktivitet) {
 $where_sql = implode(' AND ', $where);
 
 $stmt = $pdo->prepare(
-    "SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.epost, s.telefon,
+    "SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.epost, s.telefon, s.bilde,
             ls.nivaa, ls.draktnummer, ls.posisjon1, ls.spillerstatus,
             ls.foretrukket_medspiller1, ls.foretrukket_medspiller2,
             ls.aktiv, ls.bruker_id
@@ -206,8 +206,9 @@ require __DIR__ . '/../../includes/header.php';
                         <?php foreach ($spillere as $s): ?>
                             <tr class="<?= !$s['aktiv'] ? 'rad--inaktiv' : '' ?>" data-navn="<?= h(mb_strtolower($s['etternavn'] . ' ' . $s['fornavn'])) ?>">
                                 <td style="min-width:160px;white-space:nowrap">
-                                    <span class="spiller-navn">
-                                        <strong><?= h($s['etternavn']) ?></strong>, <?= h($s['fornavn']) ?>
+                                    <span class="spiller-navn" style="display:inline-flex;align-items:center;gap:0.4rem">
+                                        <?= spiller_avatar_html($s['bilde'] ?? null, $s['fornavn'] . ' ' . $s['etternavn'], 28) ?>
+                                        <span><strong><?= h($s['etternavn']) ?></strong>, <?= h($s['fornavn']) ?></span>
                                         <?php if ($s['bruker_id']): ?>
                                             <span title="Koblet til brukerkonto" style="color:var(--farge-primaer);font-size:0.65rem;vertical-align:middle">●</span>
                                         <?php endif; ?>

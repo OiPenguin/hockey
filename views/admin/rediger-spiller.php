@@ -261,6 +261,30 @@ require __DIR__ . '/../../includes/header.php';
             <?php endif; ?>
 
             <?php if (!$er_ny): ?>
+            <div class="kort kort--kompakt" style="margin-bottom:1rem">
+                <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+                    <div id="spiller-avatar-vis">
+                        <?= spiller_avatar_html($spiller['bilde'] ?? null, ($spiller['fornavn'] ?? '') . ' ' . ($spiller['etternavn'] ?? ''), 80) ?>
+                    </div>
+                    <div>
+                        <div style="font-weight:600;margin-bottom:0.3rem"><?= h(t('profilbilde')) ?></div>
+                        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">
+                            <label class="knapp knapp--sekunder knapp--liten" style="cursor:pointer">
+                                <?= h($spiller['bilde'] ? t('bytt_bilde') : t('last_opp_bilde')) ?>
+                                <input type="file" id="bilde-fil" accept="image/*" style="display:none">
+                            </label>
+                            <?php if ($spiller['bilde']): ?>
+                            <button type="button" id="bilde-slett-knapp" class="knapp knapp--fare knapp--liten"><?= h(t('slett_bilde')) ?></button>
+                            <?php endif; ?>
+                            <span id="bilde-status" style="font-size:0.85rem;color:var(--gra-500)"></span>
+                        </div>
+                        <div class="hint" style="margin-top:0.3rem"><?= h(t('bilde_tips')) ?></div>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <?php if (!$er_ny): ?>
             <?php $er_skjult = !empty($spiller['skjul_statistikk']); ?>
             <div class="kort kort--kompakt" style="margin-bottom:1rem;border-left:3px solid <?= $er_skjult ? 'var(--farge-adv,#b7791f)' : 'var(--gra-200)' ?>">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
@@ -441,6 +465,79 @@ require __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 <script>
+<?php if (!$er_ny): ?>
+(function () {
+    const SPILLER_ID  = <?= $id ?>;
+    const CSRF        = <?= json_encode(csrf_generer()) ?>;
+    const API_URL     = <?= json_encode(url('admin/spillere/bilde')) ?>;
+    const filInput    = document.getElementById('bilde-fil');
+    const avVis       = document.getElementById('spiller-avatar-vis');
+    const statusEl    = document.getElementById('bilde-status');
+    const slettKnapp  = document.getElementById('bilde-slett-knapp');
+
+    function visStatus(melding, feil = false) {
+        statusEl.textContent = melding;
+        statusEl.style.color = feil ? 'var(--farge-fare,#c0392b)' : 'var(--gra-500)';
+    }
+
+    function oppdaterAvatar(url) {
+        if (url) {
+            avVis.innerHTML = '<img src="' + url + '" class="spiller-avatar" style="width:80px;height:80px" data-lightbox="' + url + '">';
+            if (slettKnapp) slettKnapp.style.display = '';
+        } else {
+            location.reload();
+        }
+    }
+
+    if (filInput) {
+        filInput.addEventListener('change', async () => {
+            if (!filInput.files.length) return;
+            visStatus('Laster opp…');
+            const fd = new FormData();
+            fd.append('handling', 'last_opp');
+            fd.append('spiller_id', SPILLER_ID);
+            fd.append('csrf_token', CSRF);
+            fd.append('bilde', filInput.files[0]);
+            try {
+                const svar = await fetch(API_URL, { method: 'POST', body: fd });
+                const data = await svar.json();
+                if (data.ok) {
+                    oppdaterAvatar(data.url);
+                    visStatus('Bilde lagret.');
+                } else {
+                    visStatus(data.feil || 'Feil ved opplasting', true);
+                }
+            } catch (e) {
+                visStatus('Nettverksfeil', true);
+            }
+            filInput.value = '';
+        });
+    }
+
+    if (slettKnapp) {
+        slettKnapp.addEventListener('click', async () => {
+            if (!confirm('Slette profilbildet?')) return;
+            visStatus('Sletter…');
+            const fd = new FormData();
+            fd.append('handling', 'slett');
+            fd.append('spiller_id', SPILLER_ID);
+            fd.append('csrf_token', CSRF);
+            try {
+                const svar = await fetch(API_URL, { method: 'POST', body: fd });
+                const data = await svar.json();
+                if (data.ok) {
+                    location.reload();
+                } else {
+                    visStatus(data.feil || 'Feil ved sletting', true);
+                }
+            } catch (e) {
+                visStatus('Nettverksfeil', true);
+            }
+        });
+    }
+})();
+<?php endif; ?>
+
 function filtrerMedspillere(inp, selectId) {
     const filter = inp.value.toLowerCase().trim();
     const sel = document.getElementById(selectId);

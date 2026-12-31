@@ -145,15 +145,23 @@ require __DIR__ . '/../../../includes/header.php';
                                                 data-slett-bekreft="Nullstille demokampen? Alle mål og perioder slettes og kampen starter på nytt.">↺</button>
                                     </form>
                                 <?php endif; ?>
+                                <?php if ($k['er_demo']): ?>
                                 <form method="POST" style="display:contents">
                                     <?= csrf_felt() ?>
                                     <input type="hidden" name="handling" value="slett">
                                     <input type="hidden" name="kamp_id" value="<?= $k['id'] ?>">
                                     <button type="submit" class="knapp knapp--fare knapp--liten"
-                                            data-slett-bekreft="Slette kampen <?= h(dato_no($k['dato'])) ?>? Alle mål og periodedata slettes.">
+                                            data-slett-bekreft="Slette demokampen? Alle data slettes permanent.">
                                         Slett
                                     </button>
                                 </form>
+                                <?php else: ?>
+                                <button type="button" class="knapp knapp--fare knapp--liten"
+                                        data-slett-kamp="<?= $k['id'] ?>"
+                                        data-slett-info="<?= h(dato_no($k['dato']) . ($k['motstander'] ? ' mot ' . $k['motstander'] : ' (intern kamp)') . '. Alle mål og periodedata slettes permanent.') ?>">
+                                    Slett
+                                </button>
+                                <?php endif; ?>
                                 </div>
                             </td>
                         </tr>
@@ -165,4 +173,54 @@ require __DIR__ . '/../../../includes/header.php';
         </div>
     </div>
 </div>
+<dialog id="slett-kamp-dialog" class="ks-modal">
+    <form method="POST" id="slett-kamp-form">
+        <?= csrf_felt() ?>
+        <input type="hidden" name="handling" value="slett">
+        <input type="hidden" name="kamp_id" id="slett-kamp-id">
+        <h2>Slett kamp</h2>
+        <p id="slett-kamp-info" style="margin:0 0 1rem;color:var(--gra-700,#555);font-size:0.9rem"></p>
+        <p style="margin:0 0 0.4rem;font-size:0.9rem">Skriv <strong>SLETT</strong> for å bekrefte:</p>
+        <input type="text" id="slett-kamp-input" autocomplete="off" placeholder="SLETT"
+               style="width:100%;box-sizing:border-box;margin-bottom:1rem;padding:0.5rem 0.75rem;
+                      border:1px solid var(--gra-300,#ccc);border-radius:var(--radius-s,4px);font-size:1rem">
+        <div style="display:flex;gap:0.5rem;justify-content:flex-end">
+            <button type="button" id="slett-kamp-avbryt" class="knapp knapp--sekunder">Avbryt</button>
+            <button type="submit" id="slett-kamp-bekreft" class="knapp knapp--fare" disabled>Slett kamp</button>
+        </div>
+    </form>
+</dialog>
+<style>
+dialog.ks-modal { border:none; border-radius:var(--radius-m,8px); padding:1.5rem; max-width:420px; width:90vw; box-shadow:0 8px 32px rgba(0,0,0,0.25); margin:auto; }
+dialog.ks-modal::backdrop { background:rgba(0,0,0,0.5); }
+dialog.ks-modal h2 { margin:0 0 1rem; font-size:1.1rem; }
+</style>
+<script>
+(function () {
+    const dialog    = document.getElementById('slett-kamp-dialog');
+    const kampId    = document.getElementById('slett-kamp-id');
+    const infoEl    = document.getElementById('slett-kamp-info');
+    const tekstEl   = document.getElementById('slett-kamp-input');
+    const bekreft   = document.getElementById('slett-kamp-bekreft');
+    const avbryt    = document.getElementById('slett-kamp-avbryt');
+
+    document.querySelectorAll('[data-slett-kamp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            kampId.value       = btn.dataset.slettKamp;
+            infoEl.textContent = btn.dataset.slettInfo;
+            tekstEl.value      = '';
+            bekreft.disabled   = true;
+            dialog.showModal();
+            tekstEl.focus();
+        });
+    });
+
+    tekstEl.addEventListener('input', () => {
+        bekreft.disabled = tekstEl.value !== 'SLETT';
+    });
+
+    avbryt.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+})();
+</script>
 <?php require __DIR__ . '/../../../includes/footer.php'; ?>

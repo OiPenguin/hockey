@@ -34,7 +34,7 @@ if (!$trening) {
 require_once __DIR__ . '/../includes/algoritme.php';
 
 $sp_stmt = $pdo->prepare(
-    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1, ls.nivaa
+    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.bilde, ls.posisjon1, ls.nivaa
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
      WHERE s.aktiv = 1
@@ -49,7 +49,7 @@ $lagrede_rekker->execute([$trening_id]);
 $lagrede_rekker = $lagrede_rekker->fetchAll();
 
 $deltakere = $pdo->prepare(
-    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, ls.posisjon1, ls.nivaa,
+    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.bilde, ls.posisjon1, ls.nivaa,
             ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
@@ -174,8 +174,8 @@ require __DIR__ . '/../../../includes/header.php';
         <div style="display:flex;align-items:center;gap:var(--gap-m)">
             <div class="keeper-etikett">Keeper</div>
             <div class="spiller-brikke" style="pointer-events:none">
+                <?= spiller_avatar_html($kamp_keeper_vis['bilde'] ?? null, $visningsnavn[$kamp_keeper_vis['id']] ?? $kamp_keeper_vis['fornavn'], 22) ?>
                 <span class="posisjon-slot__navn"><?= h($visningsnavn[$kamp_keeper_vis['id']] ?? $kamp_keeper_vis['fornavn']) ?></span>
-                
             </div>
         </div>
     </div>
@@ -194,8 +194,8 @@ require __DIR__ . '/../../../includes/header.php';
                     <div class="posisjon-slot__etikett"><?= h($posisjoner[$pos]) ?></div>
                     <?php if ($spiller): ?>
                         <div class="spiller-brikke">
+                            <?= spiller_avatar_html($spiller['bilde'] ?? null, $visningsnavn[$spiller['id']] ?? $spiller['fornavn'], 22) ?>
                             <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
-                            
                         </div>
                     <?php else: ?><div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div><?php endif; ?>
                 </div>
@@ -208,8 +208,8 @@ require __DIR__ . '/../../../includes/header.php';
                     <div class="posisjon-slot__etikett"><?= h($posisjoner[$pos]) ?></div>
                     <?php if ($spiller): ?>
                         <div class="spiller-brikke">
+                            <?= spiller_avatar_html($spiller['bilde'] ?? null, $visningsnavn[$spiller['id']] ?? $spiller['fornavn'], 22) ?>
                             <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
-                            
                         </div>
                     <?php else: ?><div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div><?php endif; ?>
                 </div>
@@ -287,8 +287,8 @@ require __DIR__ . '/../../../includes/header.php';
                 <div class="posisjon-slot <?= $keeper ? 'har-spiller' : '' ?>" style="pointer-events:none;min-width:120px">
                     <?php if ($keeper): ?>
                         <div class="spiller-brikke">
+                            <?= spiller_avatar_html($keeper['bilde'] ?? null, $visningsnavn[$keeper['id']] ?? $keeper['fornavn'], 22) ?>
                             <span class="posisjon-slot__navn"><?= h($visningsnavn[$keeper['id']] ?? $keeper['fornavn']) ?></span>
-                            
                         </div>
                     <?php else: ?>
                         <div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div>

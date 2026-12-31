@@ -1233,3 +1233,37 @@ input.flatpickr-input[readonly] {
 }
 .nokkelinfo__etikett { font-size: 0.8rem; color: var(--gra-600); }
 .nokkelinfo__verdi   { font-size: 1.05rem; font-weight: 700; color: var(--svart); }
+
+/* ─── Spilleravatar ──────────────────────────────────────────────────────── */
+.spiller-avatar {
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+img.spiller-avatar { cursor: zoom-in; }
+.spiller-avatar--init {
+    background: var(--farge-primaer);
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    user-select: none;
+}
+.spiller-brikke { display: flex; align-items: center; gap: 0.3rem; }
+
+/* ─── Bildelightbox ──────────────────────────────────────────────────────── */
+#bilde-lightbox {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none; align-items: center; justify-content: center;
+    z-index: 9999; cursor: zoom-out;
+}
+#bilde-lightbox.aktiv { display: flex; }
+#bilde-lightbox img {
+    max-width: 90vw; max-height: 90vh;
+    border-radius: 8px;
+    box-shadow: 0 8px 48px rgba(0,0,0,0.5);
+}

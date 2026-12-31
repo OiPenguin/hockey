@@ -773,3 +773,24 @@ function bygg_visningsnavn(array $spillere): array {
     }
     return $navn;
 }
+
+function spiller_avatar_html(?string $bilde, string $navn, int $size = 32): string {
+    if ($bilde) {
+        $url = rtrim(APP_URL, '/') . '/public/uploads/bilder/' . rawurlencode($bilde);
+        return '<img src="' . h($url) . '" alt="" class="spiller-avatar" loading="lazy"'
+             . ' style="width:' . $size . 'px;height:' . $size . 'px"'
+             . ' data-lightbox="' . h($url) . '">';
+    }
+    $deler = array_values(array_filter(explode(' ', trim($navn))));
+    if (count($deler) >= 2) {
+        $init = mb_strtoupper(mb_substr($deler[0], 0, 1)) . mb_strtoupper(mb_substr(end($deler), 0, 1));
+    } elseif ($deler) {
+        $init = mb_strtoupper(mb_substr($deler[0], 0, 2));
+    } else {
+        $init = '?';
+    }
+    $fs = max(10, (int)round($size * 0.38));
+    return '<span class="spiller-avatar spiller-avatar--init"'
+         . ' style="width:' . $size . 'px;height:' . $size . 'px;font-size:' . $fs . 'px">'
+         . h($init) . '</span>';
+}

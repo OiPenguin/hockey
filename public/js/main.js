@@ -314,6 +314,29 @@ function initTabellEtiketter() {
     });
 }
 
+// ─── Bildelightbox ───────────────────────────────────────────────────────────
+
+function initBildeLightbox() {
+    let lb = document.getElementById('bilde-lightbox');
+    if (!lb) {
+        lb = document.createElement('div');
+        lb.id = 'bilde-lightbox';
+        lb.innerHTML = '<img src="" alt="Spillerbilde">';
+        document.body.appendChild(lb);
+    }
+    const img = lb.querySelector('img');
+    document.addEventListener('click', e => {
+        const kilde = e.target.closest('[data-lightbox]');
+        if (!kilde) return;
+        img.src = kilde.dataset.lightbox;
+        lb.classList.add('aktiv');
+    });
+    lb.addEventListener('click', () => lb.classList.remove('aktiv'));
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') lb.classList.remove('aktiv');
+    });
+}
+
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -329,4 +352,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initVisPassord();
     initMobilmeny();
     initTabellEtiketter();
+    initBildeLightbox();
 });

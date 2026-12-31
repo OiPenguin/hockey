@@ -217,6 +217,24 @@ if ($spiller) {
     } catch (Exception $e) {}
 }
 
+// Varsler-innstillinger (admin/superadmin)
+$varsler_lag = [];
+$varsler_paa = [];
+if (har_rolle(2)) {
+    if (har_rolle(3)) {
+        $vs = db()->prepare('SELECT id, navn FROM lag WHERE aktiv = 1 ORDER BY navn');
+        $vs->execute();
+        $varsler_lag = $vs->fetchAll();
+    } else {
+        $vs = db()->prepare('SELECT id, navn FROM lag WHERE id = ? LIMIT 1');
+        $vs->execute([$bruker['lag_id']]);
+        $varsler_lag = $vs->fetchAll();
+    }
+    $bv = db()->prepare("SELECT lag_id, aktiv FROM bruker_varsler WHERE bruker_id = ? AND varsel_type = 'registrering'");
+    $bv->execute([$bruker['id']]);
+    foreach ($bv->fetchAll() as $bvr) $varsler_paa[(int)$bvr['lag_id']] = (bool)$bvr['aktiv'];
+}
+
 // Aktiv fane — standard personalia; POST-feil styrer til riktig fane
 $aktiv_fane = $_GET['fane'] ?? 'personalia';
 
@@ -332,6 +350,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
            ->execute([$bruker['id']]);
         flash_sett('ok', t('tofaktor_deaktivert'));
         redirect('min-profil?fane=personalia');
+
+    } elseif ($handling === 'varsler' && har_rolle(2)) {
+        $pa_lag = array_map('intval', (array)($_POST['varsel_lag'] ?? []));
+        foreach ($varsler_lag as $vl) {
+            $lid    = (int)$vl['id'];
+            $aktiv  = in_array($lid, $pa_lag) ? 1 : 0;
+            db()->prepare(
+                "INSERT INTO bruker_varsler (bruker_id, varsel_type, lag_id, aktiv) VALUES (?, 'registrering', ?, ?)
+                 ON CONFLICT(bruker_id, varsel_type, lag_id) DO UPDATE SET aktiv = excluded.aktiv"
+            )->execute([$bruker['id'], $lid, $aktiv]);
+        }
+        flash_sett('ok', t('varsler_lagret'));
+        redirect('min-profil?fane=varsler');
     }
 }
 
@@ -339,6 +370,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $gyldige = ['personalia'];
 if ($spiller) $gyldige[] = 'statistikk';
 foreach ($lag_profiler as $lp) $gyldige[] = 'lag-' . $lp['id'];
+if (har_rolle(2)) $gyldige[] = 'varsler';
 if (!in_array($aktiv_fane, $gyldige)) $aktiv_fane = 'personalia';
 
 // Farger for Personalia (bruker aktiv lag sitt tema)
@@ -392,6 +424,12 @@ require __DIR__ . '/../includes/header.php';
             <?= h($lp['navn']) ?>
         </button>
         <?php endforeach; ?>
+        <?php if (har_rolle(2)): ?>
+        <button class="fane-knapp<?= $aktiv_fane === 'varsler' ? ' fane-knapp--aktiv' : '' ?>"
+                data-fane="varsler">
+            <?= h(t('varsler_fane')) ?>
+        </button>
+        <?php endif; ?>
     </div>
 
     <!-- FANE: Personalia -->
@@ -833,6 +871,37 @@ require __DIR__ . '/../includes/header.php';
 
     </div><!-- /fane-lag-<?= $lp['id'] ?> -->
     <?php endforeach; ?>
+
+    <?php if (har_rolle(2)): ?>
+    <!-- FANE: Varsler -->
+    <div id="fane-varsler" class="fane-innhold" <?= $aktiv_fane !== 'varsler' ? 'hidden' : '' ?>>
+        <div class="kort">
+            <div class="kort__tittel"><?= h(t('varsler_registrering_tittel')) ?></div>
+            <p style="color:var(--gra-500);font-size:0.9rem;margin:0.5rem 0 1rem">
+                <?= h(t('varsler_registrering_beskrivelse')) ?>
+            </p>
+            <?php if (har_rolle(3) && count($varsler_lag) > 1): ?>
+            <p style="font-size:0.875rem;font-weight:600;margin-bottom:0.75rem"><?= h(t('varsler_superadmin_intro')) ?></p>
+            <?php endif; ?>
+            <form method="POST" action="<?= url('min-profil') ?>?fane=varsler">
+                <?= csrf_felt() ?>
+                <input type="hidden" name="handling" value="varsler">
+                <div style="display:flex;flex-direction:column;gap:0.75rem;margin-bottom:1.25rem">
+                    <?php foreach ($varsler_lag as $vl):
+                        $lid = (int)$vl['id'];
+                        $paa = $varsler_paa[$lid] ?? true;
+                    ?>
+                    <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.95rem">
+                        <input type="checkbox" name="varsel_lag[]" value="<?= $lid ?>" <?= $paa ? 'checked' : '' ?>>
+                        <?= h($vl['navn']) ?>
+                    </label>
+                    <?php endforeach; ?>
+                </div>
+                <button type="submit" class="knapp knapp--primaer"><?= h(t('lagre')) ?></button>
+            </form>
+        </div>
+    </div>
+    <?php endif; ?>
 
 <?php if (har_rolle(2)): ?>
     </div>

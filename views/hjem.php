@@ -21,21 +21,22 @@ if ($vis_velkommen && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['handling
     redirect('');
 }
 
-// Hent siste 3 treninger – kun for innloggede
+// Hent siste 3 gjennomførte aktiviteter – kun for innloggede
 $siste = [];
 if (er_innlogget()) {
+    $i_dag = (new DateTimeImmutable('now', new DateTimeZone('Europe/Oslo')))->format('Y-m-d');
     $siste_stmt = $pdo->prepare(
         "SELECT t.dato, t.starttid, t.type, t.motstander, s.navn AS sted_navn,
                 COUNT(d.id) AS antall
          FROM treninger t
          LEFT JOIN steder s ON s.id = t.sted_id
          LEFT JOIN deltakelse d ON d.trening_id = t.id
-         WHERE t.lag_id = ?
+         WHERE t.lag_id = ? AND t.dato < ?
          GROUP BY t.id
          ORDER BY t.dato DESC
          LIMIT 3"
     );
-    $siste_stmt->execute([$lag_id]);
+    $siste_stmt->execute([$lag_id, $i_dag]);
     $siste = $siste_stmt->fetchAll();
 }
 

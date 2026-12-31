@@ -601,6 +601,21 @@ $migreringer = [
             }
         }
     ],
+    '1.9.60' => [
+        'bruker_varsler: personlige e-postvarselinnstillinger per bruker og lag',
+        function(HockeyDb $pdo): void {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS bruker_varsler (
+                    bruker_id    INTEGER NOT NULL REFERENCES brukere(id) ON DELETE CASCADE,
+                    varsel_type  TEXT    NOT NULL DEFAULT 'registrering',
+                    lag_id       INTEGER NOT NULL,
+                    aktiv        INTEGER NOT NULL DEFAULT 1,
+                    PRIMARY KEY (bruker_id, varsel_type, lag_id)
+                )
+            ");
+            $pdo->exec("CREATE INDEX IF NOT EXISTS idx_bruker_varsler ON bruker_varsler (bruker_id, varsel_type)");
+        }
+    ],
 ];
 
 $pdo = db();

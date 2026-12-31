@@ -108,12 +108,18 @@ if ($steg === 'passord' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                        . "<p><a href='" . htmlspecialchars($admin_url) . "' style='background:#1a5276;color:white;padding:0.6rem 1.2rem;border-radius:4px;text-decoration:none'>Administrer brukere</a></p>";
 
                 $admins_stmt = db()->prepare(
-                    'SELECT epost FROM brukere
+                    'SELECT id, epost FROM brukere
                      WHERE aktiv = 1 AND epost IS NOT NULL AND epost != ""
                      AND ((lag_id = ? AND rolle >= 2) OR (rolle >= 3 AND lag_id IS NULL))'
                 );
                 $admins_stmt->execute([$lag_id]);
                 foreach ($admins_stmt->fetchAll() as $adm) {
+                    $vav = db()->prepare(
+                        "SELECT aktiv FROM bruker_varsler WHERE bruker_id = ? AND varsel_type = 'registrering' AND lag_id = ?"
+                    );
+                    $vav->execute([$adm['id'], $lag_id]);
+                    $vav_rad = $vav->fetch();
+                    if ($vav_rad && (int)$vav_rad['aktiv'] === 0) continue;
                     send_epost($adm['epost'], $emne, $tekst, $html);
                 }
             } catch (Exception $_e) {

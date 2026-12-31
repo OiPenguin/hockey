@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.60 (31.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Varsler: admin og superadmin kan nå slå av/på e-postvarsler ved ny brukerregistrering fra «Min profil» (superadmin: separat per lag)</li>
+            <li>Dashboard-kort: «Treninger» og «Kamper» viser nå kun gjennomførte aktiviteter (ikke fremtidige)</li>
+            <li>Forside: «Siste aktivitet» viser nå kun gjennomførte aktiviteter</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.59 (31.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Registreringsvarsler: superadmin (lag_id=NULL) ble ikke inkludert i e-postvarsler ved ny brukerregistrering — nå fikset</li>

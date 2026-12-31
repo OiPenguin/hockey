@@ -88,10 +88,10 @@ $dash_stats = null;
 if ($kan_redigere) {
     $sp_st = $pdo->prepare('SELECT COUNT(*) FROM lag_spillere WHERE lag_id = ? AND aktiv = 1');
     $sp_st->execute([$lag_id_dash]);
-    $tr_st = $pdo->prepare("SELECT COUNT(*) FROM treninger WHERE lag_id = ? AND type = 'trening'");
-    $tr_st->execute([$lag_id_dash]);
-    $ka_st = $pdo->prepare("SELECT COUNT(*) FROM treninger WHERE lag_id = ? AND type = 'kamp'");
-    $ka_st->execute([$lag_id_dash]);
+    $tr_st = $pdo->prepare("SELECT COUNT(*) FROM treninger WHERE lag_id = ? AND type = 'trening' AND dato < ?");
+    $tr_st->execute([$lag_id_dash, $i_dag]);
+    $ka_st = $pdo->prepare("SELECT COUNT(*) FROM treninger WHERE lag_id = ? AND type = 'kamp' AND dato < ?");
+    $ka_st->execute([$lag_id_dash, $i_dag]);
     $dash_stats = [
         'spillere'  => (int)$sp_st->fetchColumn(),
         'treninger' => (int)$tr_st->fetchColumn(),

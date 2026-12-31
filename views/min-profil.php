@@ -10,7 +10,7 @@ $lp_stmt = db()->prepare(
     'SELECT l.id, l.navn, l.slug,
             ls.posisjon1, ls.posisjon2, ls.posisjon3, ls.draktnummer,
             ls.foretrukket_medspiller1, ls.foretrukket_medspiller2, ls.spiller_id,
-            s.fornavn, s.etternavn, s.visningsnavn,
+            s.fornavn, s.etternavn, s.visningsnavn, s.bilde,
             s.epost AS spiller_epost, s.telefon, s.adresse, s.id AS spillere_id
      FROM lag_spillere ls
      JOIN lag l ON l.id = ls.lag_id AND l.aktiv = 1
@@ -396,6 +396,31 @@ require __DIR__ . '/../includes/header.php';
 
     <!-- FANE: Personalia -->
     <div id="fane-personalia" class="fane-innhold" <?= $aktiv_fane !== 'personalia' ? 'hidden' : '' ?>>
+
+        <!-- Profilbilde -->
+        <?php if ($spiller): ?>
+        <div class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
+            <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+                <div id="mp-avatar-vis">
+                    <?= spiller_avatar_html($spiller['bilde'] ?? null, ($spiller['fornavn'] ?? '') . ' ' . ($spiller['etternavn'] ?? ''), 80) ?>
+                </div>
+                <div>
+                    <div style="font-weight:600;margin-bottom:0.3rem"><?= h(t('profilbilde')) ?></div>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">
+                        <label class="knapp knapp--sekunder knapp--liten" style="cursor:pointer">
+                            <?= h(($spiller['bilde'] ?? null) ? t('bytt_bilde') : t('last_opp_bilde')) ?>
+                            <input type="file" id="mp-bilde-fil" accept="image/*" style="display:none">
+                        </label>
+                        <?php if ($spiller['bilde'] ?? null): ?>
+                        <button type="button" id="mp-bilde-slett" class="knapp knapp--fare knapp--liten"><?= h(t('slett_bilde')) ?></button>
+                        <?php endif; ?>
+                        <span id="mp-bilde-status" style="font-size:0.85rem;color:var(--gra-500)"></span>
+                    </div>
+                    <div class="hint" style="margin-top:0.3rem"><?= h(t('bilde_tips')) ?></div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
 
         <!-- Navn og kontakt -->
         <div class="kort kort--kompakt" style="margin-bottom:var(--gap-m)">
@@ -815,6 +840,22 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 </div>
 
+<?php if ($spiller): ?>
+<dialog id="mp-crop-dialog" style="border:none;border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,.2);padding:1.5rem;max-width:380px;width:95vw">
+    <div style="font-weight:600;margin-bottom:1rem"><?= h(t('profilbilde')) ?></div>
+    <canvas id="mp-crop-canvas" width="300" height="300"
+            style="display:block;margin:0 auto 1rem;cursor:move;border-radius:var(--radius-s);border:2px solid var(--gra-200);touch-action:none;max-width:100%"></canvas>
+    <div style="margin-bottom:0.75rem">
+        <label style="font-size:0.8rem;color:var(--gra-500);display:block;margin-bottom:0.3rem">Zoom</label>
+        <input type="range" id="mp-crop-zoom" min="1" max="3" step="0.05" value="1" style="width:100%">
+    </div>
+    <p style="font-size:0.8rem;color:var(--gra-500);margin-bottom:1rem">Dra bildet for å posisjonere, zoom for å tilpasse.</p>
+    <div style="display:flex;gap:0.5rem;justify-content:flex-end">
+        <button type="button" id="mp-crop-avbryt" class="knapp knapp--sekunder"><?= h(t('avbryt')) ?></button>
+        <button type="button" id="mp-crop-bekreft" class="knapp knapp--primaer"><?= h(t('lagre')) ?></button>
+    </div>
+</dialog>
+<?php endif; ?>
 <style>
 .fane-knapp {
     padding: 0.5rem 1rem;
@@ -850,6 +891,98 @@ function filtrerMedspillere(inp, selectId) {
     // Auto-velg ved nøyaktig ett treff
     if (filter && treff === 1 && eneste) sel.value = eneste.value;
 }
+
+<?php if ($spiller): ?>
+(function () {
+    const CSRF       = <?= json_encode(csrf_generer()) ?>;
+    const API_URL    = <?= json_encode(url('min-profil/bilde')) ?>;
+    const filInput   = document.getElementById('mp-bilde-fil');
+    const avVis      = document.getElementById('mp-avatar-vis');
+    const statusEl   = document.getElementById('mp-bilde-status');
+    const slettKnapp = document.getElementById('mp-bilde-slett');
+    const cropDlg    = document.getElementById('mp-crop-dialog');
+    const cropCanvas = document.getElementById('mp-crop-canvas');
+    const cropCtx    = cropCanvas.getContext('2d');
+    const cropZoom   = document.getElementById('mp-crop-zoom');
+    const cropImg    = new Image();
+    let panX = 0, panY = 0, zoomF = 1;
+    let isDragging = false, lastX = 0, lastY = 0;
+
+    function visStatus(melding, feil = false) {
+        if (!statusEl) return;
+        statusEl.textContent = melding;
+        statusEl.style.color = feil ? 'var(--farge-fare,#c0392b)' : 'var(--gra-500)';
+    }
+    function baseScale() { return Math.max(300 / cropImg.naturalWidth, 300 / cropImg.naturalHeight); }
+    function tegnCrop() {
+        const scale = zoomF * baseScale();
+        const iw = cropImg.naturalWidth * scale, ih = cropImg.naturalHeight * scale;
+        cropCtx.clearRect(0, 0, 300, 300);
+        cropCtx.drawImage(cropImg, panX + (300 - iw) / 2, panY + (300 - ih) / 2, iw, ih);
+    }
+    function begrens() {
+        const scale = zoomF * baseScale();
+        const iw = cropImg.naturalWidth * scale, ih = cropImg.naturalHeight * scale;
+        panX = Math.max(-(iw - 300) / 2, Math.min((iw - 300) / 2, panX));
+        panY = Math.max(-(ih - 300) / 2, Math.min((ih - 300) / 2, panY));
+    }
+    cropCanvas.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; });
+    document.addEventListener('mousemove', e => { if (!isDragging) return; panX += e.clientX - lastX; panY += e.clientY - lastY; lastX = e.clientX; lastY = e.clientY; begrens(); tegnCrop(); });
+    document.addEventListener('mouseup', () => { isDragging = false; });
+    cropCanvas.addEventListener('touchstart', e => { e.preventDefault(); const t = e.touches[0]; lastX = t.clientX; lastY = t.clientY; }, {passive:false});
+    cropCanvas.addEventListener('touchmove', e => { e.preventDefault(); const t = e.touches[0]; panX += t.clientX - lastX; panY += t.clientY - lastY; lastX = t.clientX; lastY = t.clientY; begrens(); tegnCrop(); }, {passive:false});
+    cropZoom.addEventListener('input', () => { zoomF = parseFloat(cropZoom.value); begrens(); tegnCrop(); });
+
+    if (filInput) {
+        filInput.addEventListener('change', () => {
+            const f = filInput.files[0];
+            if (!f) return;
+            panX = panY = 0; zoomF = 1; cropZoom.value = 1;
+            const reader = new FileReader();
+            reader.onload = e => { cropImg.onload = () => { begrens(); tegnCrop(); }; cropImg.src = e.target.result; };
+            reader.readAsDataURL(f);
+            cropDlg.showModal();
+        });
+    }
+    document.getElementById('mp-crop-bekreft').addEventListener('click', async () => {
+        cropDlg.close();
+        visStatus('Laster opp…');
+        cropCanvas.toBlob(async blob => {
+            const fd = new FormData();
+            fd.append('handling', 'last_opp');
+            fd.append('csrf_token', CSRF);
+            fd.append('bilde', blob, 'crop.jpg');
+            try {
+                const svar = await fetch(API_URL, { method: 'POST', body: fd });
+                const data = await svar.json();
+                if (data.ok) {
+                    avVis.innerHTML = '<img src="' + data.url + '" class="spiller-avatar" style="width:80px;height:80px" data-lightbox="' + data.url + '">';
+                    visStatus('Bilde lagret.');
+                    if (slettKnapp) slettKnapp.style.display = '';
+                } else { visStatus(data.feil || 'Feil ved opplasting', true); }
+            } catch (e) { visStatus('Nettverksfeil', true); }
+            if (filInput) filInput.value = '';
+        }, 'image/jpeg', 0.9);
+    });
+    document.getElementById('mp-crop-avbryt').addEventListener('click', () => { cropDlg.close(); if (filInput) filInput.value = ''; });
+
+    if (slettKnapp) {
+        slettKnapp.addEventListener('click', async () => {
+            if (!confirm('Slette profilbildet?')) return;
+            visStatus('Sletter…');
+            const fd = new FormData();
+            fd.append('handling', 'slett');
+            fd.append('csrf_token', CSRF);
+            try {
+                const svar = await fetch(API_URL, { method: 'POST', body: fd });
+                const data = await svar.json();
+                if (data.ok) { location.reload(); }
+                else { visStatus(data.feil || 'Feil ved sletting', true); }
+            } catch (e) { visStatus('Nettverksfeil', true); }
+        });
+    }
+})();
+<?php endif; ?>
 
 document.querySelectorAll('.fane-knapp').forEach(btn => {
     btn.addEventListener('click', () => {

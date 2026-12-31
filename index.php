@@ -118,6 +118,7 @@ $kjernruter = [
     'admin/spillere/hurtig'      => __DIR__ . '/views/admin/hurtig-spiller.php',
     'admin/spillere/auto-passiv' => __DIR__ . '/views/admin/auto-passiv.php',
     'admin/spillere/bilde'       => __DIR__ . '/views/admin/api-spiller-bilde.php',
+    'admin/spillere/duplikater'  => __DIR__ . '/views/admin/spiller-duplikater.php',
     'admin/del'              => __DIR__ . '/views/admin/del.php',
     'manifest.json'          => __DIR__ . '/views/manifest.php',
     'admin/import'    => __DIR__ . '/views/admin/import-spillere.php',
@@ -137,13 +138,14 @@ $kjernruter = [
     'admin/onboarding'  => __DIR__ . '/views/admin/onboarding.php',
     'admin/sesonger'    => __DIR__ . '/views/admin/sesonger.php',
     'min-profil'       => __DIR__ . '/views/min-profil.php',
+    'min-profil/bilde' => __DIR__ . '/views/api-min-profil-bilde.php',
     'hjelp'            => __DIR__ . '/views/hjelp/index.php',
 ];
 
 $alle_ruter = array_merge($kjernruter, $modulruter);
 
 // Logg sidevisning for innloggede brukere (hopper over støyruter)
-$_logg_skip = ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'totp-oppsett', 'bekreft-totp', 'registrer', 'velg-lag', 'manifest.json', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live', 'api/ks-pub', 'api/backup-cron', 'kampsekretariat/live-pub', 'kampsekretariat/scoreboard', 'admin/spillere/bilde', 'admin/spillere/hurtig'];
+$_logg_skip = ['logg-inn', 'logg-ut', 'glemt-passord', 'nytt-passord', 'engangskode', 'totp-oppsett', 'bekreft-totp', 'registrer', 'velg-lag', 'manifest.json', 'api/spond-cron', 'api/rekker-cron', 'api/ks-live', 'api/ks-pub', 'api/backup-cron', 'kampsekretariat/live-pub', 'kampsekretariat/scoreboard', 'admin/spillere/bilde', 'admin/spillere/hurtig', 'min-profil/bilde'];
 if (er_innlogget() && !in_array($rute, $_logg_skip, true) && isset($alle_ruter[$rute])) {
     try {
         db()->prepare('INSERT INTO sidevisninger (lag_id, bruker_id, rute) VALUES (?, ?, ?)')

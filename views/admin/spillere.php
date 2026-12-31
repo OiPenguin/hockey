@@ -102,6 +102,7 @@ require __DIR__ . '/../../includes/header.php';
                     <a href="<?= url('admin/spillere/rediger') ?>" class="knapp knapp--primaer"><?= h(t('ny_spiller')) ?></a>
                     <a href="<?= url('admin/import') ?>" class="knapp knapp--sekunder"><?= h(t('meny_importer')) ?></a>
                     <a href="<?= url('admin/spillere/auto-passiv') ?>" class="knapp knapp--sekunder" title="<?= h(t('auto_passiv_tittel')) ?>"><?= h(t('auto_passiv')) ?></a>
+                    <a href="<?= url('admin/spillere/duplikater') ?>" class="knapp knapp--sekunder" title="Finn spillere som kan være registrert to ganger">Duplikatsjekk</a>
                 </div>
             </div>
 

@@ -9,6 +9,16 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.55 (31.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Profilbilde: beskjær-dialog etter bildevelger — dra og zoom for å posisjonere</li>
+            <li>Profilbilde: vises og kan lastes opp fra Min profil (for spillere med koblet brukerkonto)</li>
+            <li>Rekkeoppsett: draktnummer (#N) vises i spillerbrikker der det er registrert</li>
+            <li>Duplikatsjekk: ny side under Admin → Spillere for å finne mulig dobbelregistrerte spillere</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.54 (31.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Profilbilde for spillere: last opp, bytt og slett bilde fra spillerprofilen</li>

@@ -464,6 +464,22 @@ require __DIR__ . '/../../includes/header.php';
         </div>
     </div>
 </div>
+<?php if (!$er_ny): ?>
+<dialog id="crop-dialog" style="border:none;border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,.2);padding:1.5rem;max-width:380px;width:95vw">
+    <div style="font-weight:600;margin-bottom:1rem">Beskjær bilde</div>
+    <canvas id="crop-canvas" width="300" height="300"
+            style="display:block;margin:0 auto 1rem;cursor:move;border-radius:var(--radius-s);border:2px solid var(--gra-200);touch-action:none;max-width:100%"></canvas>
+    <div style="margin-bottom:0.75rem">
+        <label style="font-size:0.8rem;color:var(--gra-500);display:block;margin-bottom:0.3rem">Zoom</label>
+        <input type="range" id="crop-zoom" min="1" max="3" step="0.05" value="1" style="width:100%">
+    </div>
+    <p style="font-size:0.8rem;color:var(--gra-500);margin-bottom:1rem">Dra bildet for å posisjonere, zoom for å tilpasse.</p>
+    <div style="display:flex;gap:0.5rem;justify-content:flex-end">
+        <button type="button" id="crop-avbryt" class="knapp knapp--sekunder">Avbryt</button>
+        <button type="button" id="crop-bekreft" class="knapp knapp--primaer">Bekreft</button>
+    </div>
+</dialog>
+<?php endif; ?>
 <script>
 <?php if (!$er_ny): ?>
 (function () {
@@ -489,28 +505,76 @@ require __DIR__ . '/../../includes/header.php';
         }
     }
 
-    if (filInput) {
-        filInput.addEventListener('change', async () => {
-            if (!filInput.files.length) return;
-            visStatus('Laster opp…');
+    // Crop-håndtering
+    const cropDlg    = document.getElementById('crop-dialog');
+    const cropCanvas = document.getElementById('crop-canvas');
+    const cropCtx    = cropCanvas.getContext('2d');
+    const cropZoom   = document.getElementById('crop-zoom');
+    const cropImg    = new Image();
+    let panX = 0, panY = 0, zoomF = 1;
+    let isDragging = false, lastX = 0, lastY = 0;
+
+    function baseScale() {
+        return Math.max(300 / cropImg.naturalWidth, 300 / cropImg.naturalHeight);
+    }
+    function tegnCrop() {
+        const scale = zoomF * baseScale();
+        const iw = cropImg.naturalWidth * scale;
+        const ih = cropImg.naturalHeight * scale;
+        cropCtx.clearRect(0, 0, 300, 300);
+        cropCtx.drawImage(cropImg, panX + (300 - iw) / 2, panY + (300 - ih) / 2, iw, ih);
+    }
+    function begrens() {
+        const scale = zoomF * baseScale();
+        const iw = cropImg.naturalWidth * scale;
+        const ih = cropImg.naturalHeight * scale;
+        panX = Math.max(-(iw - 300) / 2, Math.min((iw - 300) / 2, panX));
+        panY = Math.max(-(ih - 300) / 2, Math.min((ih - 300) / 2, panY));
+    }
+
+    cropCanvas.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; });
+    document.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        panX += e.clientX - lastX; panY += e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        begrens(); tegnCrop();
+    });
+    document.addEventListener('mouseup', () => { isDragging = false; });
+    cropCanvas.addEventListener('touchstart', e => { e.preventDefault(); const t = e.touches[0]; lastX = t.clientX; lastY = t.clientY; }, {passive:false});
+    cropCanvas.addEventListener('touchmove', e => { e.preventDefault(); const t = e.touches[0]; panX += t.clientX - lastX; panY += t.clientY - lastY; lastX = t.clientX; lastY = t.clientY; begrens(); tegnCrop(); }, {passive:false});
+    cropZoom.addEventListener('input', () => { zoomF = parseFloat(cropZoom.value); begrens(); tegnCrop(); });
+
+    function aapneCropDialog(file) {
+        panX = panY = 0; zoomF = 1; cropZoom.value = 1;
+        const reader = new FileReader();
+        reader.onload = e => { cropImg.onload = () => { begrens(); tegnCrop(); }; cropImg.src = e.target.result; };
+        reader.readAsDataURL(file);
+        cropDlg.showModal();
+    }
+
+    document.getElementById('crop-bekreft').addEventListener('click', async () => {
+        cropDlg.close();
+        visStatus('Laster opp…');
+        cropCanvas.toBlob(async blob => {
             const fd = new FormData();
             fd.append('handling', 'last_opp');
             fd.append('spiller_id', SPILLER_ID);
             fd.append('csrf_token', CSRF);
-            fd.append('bilde', filInput.files[0]);
+            fd.append('bilde', blob, 'crop.jpg');
             try {
                 const svar = await fetch(API_URL, { method: 'POST', body: fd });
                 const data = await svar.json();
-                if (data.ok) {
-                    oppdaterAvatar(data.url);
-                    visStatus('Bilde lagret.');
-                } else {
-                    visStatus(data.feil || 'Feil ved opplasting', true);
-                }
-            } catch (e) {
-                visStatus('Nettverksfeil', true);
-            }
-            filInput.value = '';
+                if (data.ok) { oppdaterAvatar(data.url); visStatus('Bilde lagret.'); }
+                else { visStatus(data.feil || 'Feil ved opplasting', true); }
+            } catch (e) { visStatus('Nettverksfeil', true); }
+        }, 'image/jpeg', 0.9);
+    });
+    document.getElementById('crop-avbryt').addEventListener('click', () => { cropDlg.close(); filInput.value = ''; });
+
+    if (filInput) {
+        filInput.addEventListener('change', () => {
+            const f = filInput.files[0];
+            if (f) aapneCropDialog(f);
         });
     }
 
@@ -525,14 +589,9 @@ require __DIR__ . '/../../includes/header.php';
             try {
                 const svar = await fetch(API_URL, { method: 'POST', body: fd });
                 const data = await svar.json();
-                if (data.ok) {
-                    location.reload();
-                } else {
-                    visStatus(data.feil || 'Feil ved sletting', true);
-                }
-            } catch (e) {
-                visStatus('Nettverksfeil', true);
-            }
+                if (data.ok) { location.reload(); }
+                else { visStatus(data.feil || 'Feil ved sletting', true); }
+            } catch (e) { visStatus('Nettverksfeil', true); }
         });
     }
 })();

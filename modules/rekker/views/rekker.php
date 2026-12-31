@@ -177,7 +177,7 @@ $spond_ukjente = $_SESSION['spond_ukjente_' . $trening_id] ?? [];
 // Hent deltakere for denne treningsøkten (med per-lag data)
 $deltakere = $pdo->prepare(
     'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.bilde,
-            ls.nivaa, ls.posisjon1, ls.posisjon2, ls.posisjon3,
+            ls.draktnummer, ls.nivaa, ls.posisjon1, ls.posisjon2, ls.posisjon3,
             ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
@@ -188,6 +188,7 @@ $deltakere = $pdo->prepare(
 $deltakere->execute([$lag_id, $trening_id]);
 $deltakere = $deltakere->fetchAll();
 $bilder    = array_column($deltakere, 'bilde', 'id');
+$numre     = array_column($deltakere, 'draktnummer', 'id');
 
 // Hent alle aktive spillere for dette laget (for å legge til manuelt)
 $sp_stmt = $pdo->prepare(
@@ -344,8 +345,8 @@ if (!$vis_tom && !empty($trening['spond_event_id']) && empty($_GET['juster']) &&
                     }
                     // Hent deltakere på nytt etter sync
                     $d2 = $pdo->prepare(
-                        'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn,
-                                ls.nivaa, ls.posisjon1, ls.posisjon2, ls.posisjon3,
+                        'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.bilde,
+                                ls.draktnummer, ls.nivaa, ls.posisjon1, ls.posisjon2, ls.posisjon3,
                                 ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
                          FROM spillere s
                          JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
@@ -355,6 +356,8 @@ if (!$vis_tom && !empty($trening['spond_event_id']) && empty($_GET['juster']) &&
                     );
                     $d2->execute([$lag_id, $trening_id]);
                     $deltakere = $d2->fetchAll();
+                    $bilder    = array_column($deltakere, 'bilde', 'id');
+                    $numre     = array_column($deltakere, 'draktnummer', 'id');
                     $auto_sync_nye = count($deltakere) - $count_foer;
                 }
             }
@@ -714,6 +717,7 @@ require __DIR__ . '/../../../includes/header.php';
                                      data-spiller-id="<?= $spiller['id'] ?>"
                                      title="<?= h($spiller['fornavn'] . ' ' . $spiller['etternavn']) ?>">
                                     <?= spiller_avatar_html($bilder[$spiller['id']] ?? null, $visningsnavn[$spiller['id']] ?? $spiller['fornavn'], 22) ?>
+                                    <?php if ($numre[$spiller['id']] ?? null): ?><span style="font-size:0.68rem;color:var(--gra-400);font-weight:600;white-space:nowrap">#<?= (int)$numre[$spiller['id']] ?></span><?php endif; ?>
                                     <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
                                 </div>
                             <?php else: ?>
@@ -739,6 +743,7 @@ require __DIR__ . '/../../../includes/header.php';
                                      data-spiller-id="<?= $spiller['id'] ?>"
                                      title="<?= h($spiller['fornavn'] . ' ' . $spiller['etternavn']) ?>">
                                     <?= spiller_avatar_html($bilder[$spiller['id']] ?? null, $visningsnavn[$spiller['id']] ?? $spiller['fornavn'], 22) ?>
+                                    <?php if ($numre[$spiller['id']] ?? null): ?><span style="font-size:0.68rem;color:var(--gra-400);font-weight:600;white-space:nowrap">#<?= (int)$numre[$spiller['id']] ?></span><?php endif; ?>
                                     <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
                                 </div>
                             <?php else: ?>

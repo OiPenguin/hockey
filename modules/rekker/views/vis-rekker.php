@@ -34,7 +34,7 @@ if (!$trening) {
 require_once __DIR__ . '/../includes/algoritme.php';
 
 $sp_stmt = $pdo->prepare(
-    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.bilde, ls.posisjon1, ls.nivaa
+    'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.bilde, ls.posisjon1, ls.nivaa, ls.draktnummer
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
      WHERE s.aktiv = 1
@@ -50,7 +50,7 @@ $lagrede_rekker = $lagrede_rekker->fetchAll();
 
 $deltakere = $pdo->prepare(
     'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.bilde, ls.posisjon1, ls.nivaa,
-            ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
+            ls.draktnummer, ls.spillerstatus, ls.foretrukket_medspiller1, ls.foretrukket_medspiller2
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
      JOIN deltakelse d ON d.spiller_id = s.id AND d.trening_id = ?
@@ -195,6 +195,7 @@ require __DIR__ . '/../../../includes/header.php';
                     <?php if ($spiller): ?>
                         <div class="spiller-brikke">
                             <?= spiller_avatar_html($spiller['bilde'] ?? null, $visningsnavn[$spiller['id']] ?? $spiller['fornavn'], 22) ?>
+                            <?php if ($spiller['draktnummer'] ?? null): ?><span style="font-size:0.68rem;color:var(--gra-400);font-weight:600;white-space:nowrap">#<?= (int)$spiller['draktnummer'] ?></span><?php endif; ?>
                             <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
                         </div>
                     <?php else: ?><div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div><?php endif; ?>
@@ -209,6 +210,7 @@ require __DIR__ . '/../../../includes/header.php';
                     <?php if ($spiller): ?>
                         <div class="spiller-brikke">
                             <?= spiller_avatar_html($spiller['bilde'] ?? null, $visningsnavn[$spiller['id']] ?? $spiller['fornavn'], 22) ?>
+                            <?php if ($spiller['draktnummer'] ?? null): ?><span style="font-size:0.68rem;color:var(--gra-400);font-weight:600;white-space:nowrap">#<?= (int)$spiller['draktnummer'] ?></span><?php endif; ?>
                             <span class="posisjon-slot__navn"><?= h($visningsnavn[$spiller['id']] ?? $spiller['fornavn']) ?></span>
                         </div>
                     <?php else: ?><div class="posisjon-slot__navn" style="color:var(--gra-200)">–</div><?php endif; ?>

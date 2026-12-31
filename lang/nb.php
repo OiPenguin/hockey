@@ -583,5 +583,5 @@ return [
     'last_opp_bilde'            => 'Last opp bilde',
     'bytt_bilde'                => 'Bytt bilde',
     'slett_bilde'               => 'Slett bilde',
-    'bilde_tips'                => 'JPEG, PNG eller WebP · maks 15 MB · beskjæres automatisk til 300×300',
+    'bilde_tips'                => 'JPEG, PNG eller WebP · maks 15 MB · dra for å posisjonere',
 ];

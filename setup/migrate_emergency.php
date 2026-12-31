@@ -615,6 +615,24 @@ if ($db_versjon < 1953) {
     echo "Migrering 1.9.53 ferdig.\n";
 }
 
+// --- Migrering 1.9.60 (versjon 1960) ---
+if ($db_versjon < 1960) {
+    $run('bruker_varsler', "CREATE TABLE IF NOT EXISTS bruker_varsler (
+        bruker_id    INTEGER NOT NULL REFERENCES brukere(id) ON DELETE CASCADE,
+        varsel_type  TEXT    NOT NULL DEFAULT 'registrering',
+        lag_id       INTEGER NOT NULL,
+        aktiv        INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY (bruker_id, varsel_type, lag_id)
+    )");
+    $run('idx_bruker_varsler', "CREATE INDEX IF NOT EXISTS idx_bruker_varsler ON bruker_varsler (bruker_id, varsel_type)");
+    $lag_rs = $db->query('SELECT id FROM lag');
+    while ($lr = $lag_rs->fetchArray(SQLITE3_ASSOC)) {
+        $db->exec("INSERT OR REPLACE INTO innstillinger (lag_id, nokkel, verdi) VALUES ({$lr['id']}, 'db_versjon', '1960')");
+    }
+    $db_versjon = 1960;
+    echo "Migrering 1.9.60 ferdig.\n";
+}
+
 $db->exec('PRAGMA foreign_keys = ON');
 $db->close();
 

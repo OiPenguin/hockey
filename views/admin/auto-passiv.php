@@ -9,7 +9,7 @@ $maks_fremmote     = max(0, min(5,  (int)($_GET['m'] ?? 0)));
 
 // Siste N treninger for dette laget
 $siste_stmt = $pdo->prepare(
-    'SELECT id, dato FROM treninger WHERE lag_id = ? ORDER BY dato DESC LIMIT ?'
+    "SELECT id, dato FROM treninger WHERE lag_id = ? AND dato <= date('now') ORDER BY dato DESC LIMIT ?"
 );
 $siste_stmt->execute([$lag_id, $antall_treninger]);
 $siste_treninger = $siste_stmt->fetchAll();

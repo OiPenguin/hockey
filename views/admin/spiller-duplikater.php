@@ -32,7 +32,7 @@ $stmt = $pdo->prepare(
     'SELECT s.id, s.fornavn, s.etternavn, s.visningsnavn, s.bilde,
             ls.draktnummer, ls.spillerstatus, ls.posisjon1, ls.aktiv AS lag_aktiv,
             ls.nivaa, ls.bruker_id,
-            (SELECT COUNT(*) FROM deltakelse d WHERE d.spiller_id = s.id) AS antall_treninger
+            (SELECT COUNT(*) FROM deltakelse d JOIN treninger t ON t.id = d.trening_id WHERE d.spiller_id = s.id AND t.dato <= date('now')) AS antall_treninger
      FROM spillere s
      JOIN lag_spillere ls ON ls.spiller_id = s.id AND ls.lag_id = ?
      WHERE s.aktiv = 1

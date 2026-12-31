@@ -9,6 +9,15 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.57 (31.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Statistikk og auto-passiv: fremtidige kamper og treninger teller ikke lenger med i oppmøtestatistikk</li>
+            <li>Duplikatsjekk: antall treninger viser nå kun gjennomførte aktiviteter</li>
+            <li>DB: navn og draktnummer rettet for Hans Magnus Lindgren (#24) og Hans-Kristian Kjos Sørensen (#9); duplikate spilleroppføringer slettet</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.56 (31.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Dra og slipp: rettet feil som hindret dra/slipp på kamprekker-siden</li>

@@ -69,6 +69,17 @@ $_lang          = aktiv_spraak();
                     <?= h($modul['nav']['tittel']) ?>
                 </a>
             <?php endforeach; ?>
+            <?php if (er_innlogget() && !har_rolle(2) && modul_aktiv('rekker')):
+                $_nr = aktiv_rute(); ?>
+                <a href="<?= url('rekker') ?>"
+                   class="toppmeny__lenke<?= str_starts_with($_nr, 'rekker') && $_nr !== 'rekker/statistikk' ? ' toppmeny__lenke--aktiv' : '' ?>">
+                    <?= h(t('treninger_nav')) ?>
+                </a>
+                <a href="<?= url('rekker/statistikk') ?>"
+                   class="toppmeny__lenke<?= $_nr === 'rekker/statistikk' ? ' toppmeny__lenke--aktiv' : '' ?>">
+                    <?= h(t('statistikk_nav')) ?>
+                </a>
+            <?php endif; ?>
         </nav>
 
         <div class="toppmeny__bruker">

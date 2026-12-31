@@ -9,6 +9,13 @@ require __DIR__ . '/../includes/header.php';
     <h1 class="sidetopp__tittel">Endringslogg</h1>
 
     <div class="kort" style="margin-bottom:1.5rem">
+        <div class="kort__tittel">v1.9.58 (31.12.2026)</div>
+        <ul style="margin:0.5rem 0 0 1.5rem">
+            <li>Navigasjon: «Treninger» og «Statistikk» vises nå i toppmeny på PC for rolle-1-brukere (var tidligere kun tilgjengelig via hamburgermeny på mobil)</li>
+        </ul>
+    </div>
+
+    <div class="kort" style="margin-bottom:1.5rem">
         <div class="kort__tittel">v1.9.57 (31.12.2026)</div>
         <ul style="margin:0.5rem 0 0 1.5rem">
             <li>Statistikk og auto-passiv: fremtidige kamper og treninger teller ikke lenger med i oppmøtestatistikk</li>
